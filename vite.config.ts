@@ -161,8 +161,8 @@ export default defineConfig(({ command, mode }) => {
           "icons/icon.svg",
         ],
         manifest: {
-          name: "Enough Money",
-          short_name: "Enough Money",
+          name: "EnoughMoney",
+          short_name: "EnoughMoney",
           description: "A simple envelope-style budgeting app.",
           // Changed from "/" in v0.43.0. The id stays "/" (where the app
           // lived until then) and does not follow the base: it is only the

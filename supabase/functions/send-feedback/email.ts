@@ -61,7 +61,7 @@ export function birdEmail({
   return {
     from,
     to: [to],
-    subject: "Enough Money feedback",
+    subject: "EnoughMoney feedback",
     text: `${message}\n\n--\nFrom: ${userEmail}\nSent: ${sentAt.toISOString()}\n`,
     reply_to: [userEmail],
     category: "transactional",

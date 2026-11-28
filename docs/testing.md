@@ -1,6 +1,6 @@
 # Testing and the test database
 
-Enough Money has two Supabase projects (named from its old name, Budget Buddy). Automated tests only ever touch the
+EnoughMoney has two Supabase projects (named from its old name, Budget Buddy). Automated tests only ever touch the
 test project. Every script that writes test data checks its target first
 (`scripts/testTarget.ts`) and refuses anything but the test project or a
 local Supabase.

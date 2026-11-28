@@ -16,7 +16,7 @@ export function UpdateBanner({
 }) {
   return (
     <div className="update-banner" role="status">
-      <p>A new version of Enough Money is available.</p>
+      <p>A new version of EnoughMoney is available.</p>
       {notes.length > 0 && (
         <ul className="update-notes" aria-label="What's new">
           {notes.map((note) => (

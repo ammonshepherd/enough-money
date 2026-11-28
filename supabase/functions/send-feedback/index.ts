@@ -8,7 +8,7 @@
  *   BIRD_API_KEY   Bird workspace key with emails:write ("bk_us1_…")
  *   FEEDBACK_TO    where feedback goes (the owner's inbox)
  *   FEEDBACK_FROM  sender on a domain verified in Bird,
- *                  e.g. "Enough Money <feedback@enoughmoney.app>"
+ *                  e.g. "EnoughMoney <feedback@enoughmoney.app>"
  *
  * SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
  */

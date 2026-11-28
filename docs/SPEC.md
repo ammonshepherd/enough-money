@@ -1,4 +1,4 @@
-# Enough Money — specification
+# EnoughMoney — specification
 
 What the app does and how it is built, in enough detail to rebuild it. Three
 sources together are the full picture; when they disagree, fix the docs:
@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.58.0.
+Version described: 0.58.1.
 
 ## 1. Purpose
 
@@ -83,7 +83,7 @@ always show what the store holds.
   see `docs/testing.md`.
 - `vite.config.ts`: `base: "/app/"`, `vite-plugin-pwa` with
   `registerType: "prompt"` (a new build waits for the new version banner,
-  §5 App shell), manifest (name/short name "Enough Money",
+  §5 App shell), manifest (name/short name "EnoughMoney",
   `start_url`/`scope` = base, `id` = `/` (kept from before v0.43.0 so
   installs keep their identity), `display: standalone`, background `#faf8fc`,
   theme `#4b2a68`, icons per CLAUDE.md), `__APP_VERSION__` from `package.json`,
@@ -101,7 +101,7 @@ always show what the store holds.
   and `sitePlugin` copies `landing/` to `dist/`.
 - `landing/`: the landing page at the site root, plain static files (rules
   in `landing/README.md`). Since v0.45.1 it holds the content: a hero
-  ("Enough Money." and "No matter how much money you make, it is
+  ("EnoughMoney." and "No matter how much money you make, it is
   enough."), "Why it's different" (first, since v0.54.2, every month
   starts with a plan; then envelopes can't go negative, no autopilot,
   leftover money becomes Saved, debt stays in view), "How it
@@ -316,7 +316,7 @@ These are implemented in `budgetMath.ts` and the controllers:
 ### App shell
 
 - Max width 30rem, centred; on wider screens it floats as a rounded card.
-- Header: icon + "Enough Money" (links to `#budget`), an Install button when
+- Header: icon + "EnoughMoney" (links to `#budget`), an Install button when
   the browser offers installing, and, signed in, the page menu at the top
   right. Since v0.36.0 the header shows no version (Manage → About does;
   the desktop sidebar still shows it).
@@ -339,7 +339,7 @@ These are implemented in `budgetMath.ts` and the controllers:
   the panel).
 - New version banner (`useAppUpdate`, `UpdateBanner`): once a newer deploy
   has downloaded, a white card floats over the top of the screen, signed in
-  or not: "A new version of Enough Money is available." with Later (hides it
+  or not: "A new version of EnoughMoney is available." with Later (hides it
   until the next check) and Refresh (switches to the new version and
   reloads). Under that sentence it lists what's new (v0.56.0): the note of
   each version newer than the running one, newest first, at most 3, from
@@ -351,7 +351,7 @@ These are implemented in `budgetMath.ts` and the controllers:
   whenever it comes back on screen, besides the browser's own check on
   load; offline it does nothing.
 - Bottom navigation (fixed): Budget, Accounts, Manage, with icons; the
-  current page is highlighted. Page title is "⟨Page⟩ | Enough Money".
+  current page is highlighted. Page title is "⟨Page⟩ | EnoughMoney".
 - Hash routes (`src/models/routes.ts`): `#budget`, `#budget/YYYY-MM`,
   `#accounts` (the list), `#accounts/all` (All accounts open),
   `#accounts/<account id>` (one account open), each Accounts route with an
@@ -375,7 +375,7 @@ These are implemented in `budgetMath.ts` and the controllers:
   (`SHADES` in `src/models/cardDebtShades.ts`), picked at random once per
   page load, so it changes with every refresh; the text is near-black or
   white, whichever reads better (at least 4.5:1). Hidden at $0.00 or less.
-- States: "Loading Enough Money…", sign-in, create household, or the app.
+- States: "Loading EnoughMoney…", sign-in, create household, or the app.
 
 ### Desktop layout (1000px and up)
 
@@ -385,7 +385,7 @@ live by `useDesktop`), App adds `.desktop` to the shell; below that, or
 signed out, everything is as above.
 
 - No header or bottom bar. A sidebar on the left (`aside` "Sidebar",
-  16rem): the logo, "Enough Money" and the version; the pages ("Primary
+  16rem): the logo, "EnoughMoney" and the version; the pages ("Primary
   navigation"), with every open account listed under Accounts (since
   v0.35.1, `sidebarAccounts` in `src/models/accounts.ts`): All accounts and
   the budget accounts (Checking, then Credit cards, each by name), then,
@@ -478,7 +478,7 @@ after a `#`, which the hash routing would read as a page.
 
 The emails' HTML (v0.52.1) is kept in `supabase/templates/` and pasted
 into the dashboard (its README lists each file and subject): the coin logo
-and "Enough Money" above a white card with a purple top edge, one purple
+and "EnoughMoney" above a white card with a purple top edge, one purple
 button with the plain link under it, a security note, and a footer saying
 why the email was sent. The invite also shows a picture of the Budget
 page's envelopes (`landing/email/envelopes.jpg`, served at
@@ -1042,7 +1042,7 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
     Match system, Light or Dark, and the theme colour since v0.49.0; see
     §8), Account Info ("Your display name, email and password", below),
     Household (its line is the household's name; below), and Sign Out
-    ("Leave Enough Money on this device", a button with no chevron; a
+    ("Leave EnoughMoney on this device", a button with no chevron; a
     phone also has it in the page menu).
   - **Budget:** Envelopes (`#manage/groups`, "Add, rename and order groups
     and envelopes"), Import Envelope Plan ("Upload Planned amounts for a
@@ -1052,7 +1052,7 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
   - **Transactions:** Payees ("Names suggested when you add a
     transaction"), Tags ("Labels for your transactions"), Income Rules
     ("Mark matching deposits as Income").
-  - **Information:** About Enough Money ("What the app is for"; a short
+  - **Information:** About EnoughMoney ("What the app is for"; a short
     page saying what the app is, with a link to enoughmoney.app and the
     version), Give Feedback ("Report a problem or suggest an idea";
     v0.47.0), and Version with the version number (not a link).
@@ -1200,7 +1200,7 @@ none chosen, Envelopes is open.
   Function (`supabase/functions/send-feedback/`), which checks the user is
   signed in (Supabase Auth), checks the message, and sends it through
   Bird's email API (`POST /v1/email/messages`, the Bird workspace that
-  sends the sign-in emails): plain text, the fixed subject "Enough Money
+  sends the sign-in emails): plain text, the fixed subject "EnoughMoney
   feedback", the sender's email and the time under the message, Reply-To
   the sender. The Bird key and the addresses are function secrets
   (`BIRD_API_KEY`, `FEEDBACK_TO`, `FEEDBACK_FROM`; see the function's

@@ -34,7 +34,7 @@ test("bottom navigation switches pages and updates the URL hash", async ({ page 
     await expect(page).toHaveURL(new RegExp(`#${name.toLowerCase()}(/\\d{4}-\\d{2})?$`));
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
-    await expect(page).toHaveTitle(`${name} | Enough Money`);
+    await expect(page).toHaveTitle(`${name} | EnoughMoney`);
   }
 });
 
@@ -116,7 +116,7 @@ test("Manage lists its options; each opens its own page, and Back returns to the
     "Payees",
     "Tags",
     "Income Rules",
-    "About Enough Money",
+    "About EnoughMoney",
     "Give Feedback",
     "Version",
   ]);
@@ -160,9 +160,9 @@ test("Manage lists its options; each opens its own page, and Back returns to the
   await expect(page).toHaveURL(/#manage$/);
 
   // About opens a page; Version opens nothing.
-  await list.getByRole("link", { name: /^About Enough Money/ }).click();
+  await list.getByRole("link", { name: /^About EnoughMoney/ }).click();
   await expect(page).toHaveURL(/#manage\/about$/);
-  await expect(page.getByRole("region", { name: "About Enough Money" })).toContainText(
+  await expect(page.getByRole("region", { name: "About EnoughMoney" })).toContainText(
     /Version \d+\.\d+\.\d+/,
   );
 });

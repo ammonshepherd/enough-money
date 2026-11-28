@@ -71,5 +71,5 @@ test("a file that is not a backup is explained", async ({ page }) => {
   await card
     .getByLabel("Backup file")
     .setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("[1]") });
-  await expect(card).toContainText("not an Enough Money backup file");
+  await expect(card).toContainText("not an EnoughMoney backup file");
 });

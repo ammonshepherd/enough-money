@@ -159,7 +159,7 @@ describe("validateBackup", () => {
 
   it("refuses files that are not a backup this version can read", () => {
     expect(() => parseBackup("not json")).toThrow("not a JSON file");
-    expect(() => parseBackup('{"format":"other"}')).toThrow("not an Enough Money backup");
+    expect(() => parseBackup('{"format":"other"}')).toThrow("not an EnoughMoney backup");
     expect(() => parseBackup(JSON.stringify({ ...sample(), version: 2 }))).toThrow("version");
     refuses((b) => delete (b as Partial<Backup>).transactions, "transactions list is missing");
     refuses((b) => (b.household.name = " "), "household name");

@@ -5,13 +5,13 @@ these files: each one is pasted into the dashboard of the production project
 (Authentication → Emails), with its subject. `supabase/config.toml` does not
 use them either (local development only, and nothing sends email there).
 
-| Dashboard template                      | File                                 | Subject                          |
-| --------------------------------------- | ------------------------------------ | -------------------------------- |
-| Invite user                             | `invite.html`                        | You're invited to Enough Money   |
-| Reset password                          | `recovery.html`                      | Reset your Enough Money password |
-| Change email address                    | `email_change.html`                  | Confirm your email change        |
-| Password changed (security notice)      | `password_changed_notification.html` | Your password was changed        |
-| Email address changed (security notice) | `email_changed_notification.html`    | Your email address was changed   |
+| Dashboard template                      | File                                 | Subject                         |
+| --------------------------------------- | ------------------------------------ | ------------------------------- |
+| Invite user                             | `invite.html`                        | You're invited to EnoughMoney   |
+| Reset password                          | `recovery.html`                      | Reset your EnoughMoney password |
+| Change email address                    | `email_change.html`                  | Confirm your email change       |
+| Password changed (security notice)      | `password_changed_notification.html` | Your password was changed       |
+| Email address changed (security notice) | `email_changed_notification.html`    | Your email address was changed  |
 
 The two security notices are sent only while they are turned on under
 Authentication → Emails → Security notifications.
