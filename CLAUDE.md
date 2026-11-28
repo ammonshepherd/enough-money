@@ -1,7 +1,7 @@
 # EnoughMoney — guide for Claude
 
 Envelope-budgeting Progressive Web App for a small household (called Budget
-Buddy until v0.37.0, then Enough Money, two words, until v0.57.1; backups
+Buddy until v0.37.0, then Enough Money, two words, until v0.58.1; backups
 made before v0.59.0 carry the old format name `budget-buddy-backup`, which
 restore still reads). The owner is
 learning Vite, React and TypeScript: explain new concepts briefly in PR
@@ -546,8 +546,11 @@ non-card budget balances − all envelope money (P included)`.
   imported bank descriptions and transfers are never listed. Picking a
   payee fills only Payee (no envelope, direction or amount). Manage →
   Payees renames (every transaction with the name too; a name in use
-  merges the two, `rename_payee`) and deletes (off the list only). No
-  budget math.
+  merges the two, `rename_payee`), merges (v0.58.0, `merge_payees`:
+  Merge on a row picks the payee to keep; ticked payees merge into one of
+  their names or a new one; a payee already named so joins in, and every
+  transaction with one of their names takes it) and deletes (off the list
+  only). No budget math.
 - A card payment the cover prompt cannot cover is never suggested as Uncategorized
   (that would hide the cash it spent): assign or add income first.
 
@@ -580,7 +583,7 @@ writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transactions`,
-`move_transactions`, `redate_transactions`, `rename_payee`, `reorder_category_groups`, `reorder_categories`,
+`move_transactions`, `redate_transactions`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
 `export_backup`, `restore_backup`). Triggers create, rename and protect
 each credit card's payment envelope and reject allocations (and goals) to it;
 another lists typed payees (`remember_payee`). Imported transactions carry an

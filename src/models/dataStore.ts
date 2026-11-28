@@ -210,6 +210,13 @@ export interface DataStore {
    * case). A name another payee has already merges the two into one.
    */
   renamePayee(payeeId: string, name: string): Promise<void>;
+  /**
+   * Merges several saved payees (at least two, at most `MAX_PAYEE_MERGE`)
+   * into one named `name`; every transaction with one of their names
+   * (ignoring case) takes it. Another payee already named so joins in. The
+   * payee kept is the one with the name, else the first.
+   */
+  mergePayees(payeeIds: string[], name: string): Promise<void>;
   /** Takes a payee off the saved list; its transactions keep their payee. */
   deletePayee(payeeId: string): Promise<void>;
 

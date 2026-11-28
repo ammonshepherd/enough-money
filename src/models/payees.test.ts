@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { UserFacingError } from "./dataStore";
 import {
+  MAX_PAYEE_MERGE,
   MAX_PAYEE_NAME,
+  applyPayeeMerge,
   cleanPayeeName,
+  planPayeeMerge,
   findPayee,
   payeeUseCounts,
   remembersPayee,
@@ -102,5 +105,46 @@ describe("suggestPayees", () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, name: `Shop ${i}` }));
     expect(suggestPayees(many, new Map(), "shop")).toHaveLength(8);
     expect(suggestPayees(many, new Map(), "shop", 3)).toHaveLength(3);
+  });
+});
+
+describe("planPayeeMerge", () => {
+  it("keeps the payee with the name, joining one that is not chosen", () => {
+    const merge = planPayeeMerge(payees, ["2", "4"], " costco ");
+    expect(merge.name).toBe("costco");
+    expect(merge.keep.id).toBe("1");
+    expect(merge.payees.map((p) => p.id)).toEqual(["2", "4", "1"]);
+  });
+
+  it("keeps the first chosen for a new name", () => {
+    const merge = planPayeeMerge(payees, ["4", "2", "4"], "Shops");
+    expect(merge.keep.id).toBe("4");
+    expect(merge.payees.map((p) => p.id)).toEqual(["4", "2"]);
+  });
+
+  it("refuses fewer than two, too many, an unknown payee or a blank name", () => {
+    expect(() => planPayeeMerge(payees, ["1", "1"], "X")).toThrow(/at least two/);
+    const many = Array.from({ length: MAX_PAYEE_MERGE + 1 }, (_, i) => `${i}`);
+    expect(() => planPayeeMerge(payees, many, "X")).toThrow(/at most 500/);
+    expect(() => planPayeeMerge(payees, ["1", "9"], "X")).toThrow(/Payee not found/);
+    expect(() => planPayeeMerge(payees, ["1", "2"], " ")).toThrow(UserFacingError);
+  });
+});
+
+describe("applyPayeeMerge", () => {
+  it("leaves one payee named so, and renames every transaction with their names", () => {
+    const merge = planPayeeMerge(payees, ["1", "2"], "Shops");
+    const after = applyPayeeMerge(merge, payees, [
+      { payee: " costco " },
+      { payee: "corner café" },
+      { payee: "SHOPS" },
+      { payee: "Target" },
+    ]);
+    expect(after.payees).toEqual([
+      { id: "1", name: "Shops" },
+      { id: "3", name: "Bank of Co-op" },
+      { id: "4", name: "Target" },
+    ]);
+    expect(after.transactions.map((t) => t.payee)).toEqual(["Shops", "Shops", "Shops", "Target"]);
   });
 });

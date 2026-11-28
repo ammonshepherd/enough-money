@@ -18,7 +18,7 @@ checking accounts gets a job in envelopes; spending comes out of envelopes;
 credit card spending is set aside in a payment envelope per card. Bank and card
 CSV exports are imported and reviewed. Works on a phone first, installable,
 hosted on Cloudflare at `https://enoughmoney.app/app/` (since v0.43.0; the
-site root is a landing page, `landing/`) with Supabase as the back end. Called Budget Buddy until v0.37.0 and Enough Money until v0.57.1; until
+site root is a landing page, `landing/`) with Supabase as the back end. Called Budget Buddy until v0.37.0 and Enough Money until v0.58.1; until
 v0.59.0 backups and the device's saved settings kept the Budget Buddy name
 (see Backup in §5 and Light and dark in §8).
 
@@ -203,6 +203,7 @@ SQL functions (all `security invoker` except `create_household`):
 | `reorder_category_groups(household, ids)`                      | Saves the order of the household's groups; the list must name every group once.                                                                                                                                                                                                                                                                 |
 | `reorder_categories(group, ids)`                               | Saves the order of a group's envelopes; the list must name every envelope of the group once.                                                                                                                                                                                                                                                    |
 | `export_backup(household)`                                     | Returns the whole household as one backup JSON object (one statement, so a consistent snapshot); see "Backup" under Manage.                                                                                                                                                                                                                     |
+| `merge_payees(payees, name)`                                   | Merges 2–500 saved payees into one named as given; every transaction whose payee is one of their names (ignoring case and outer spaces) takes it. Another payee already named so joins in. The one kept has the name, else is the first listed. Returns its id.                                                                                 |
 | `rename_payee(payee, name)`                                    | Renames a saved payee and every transaction whose payee is its name (ignoring case and outer spaces). A name another payee has (ignoring case) merges them: that one stays, spelled as typed, and both payees' transactions take the spelling. Returns the id left.                                                                             |
 | `restore_backup(household, backup)`                            | Loads a backup into an empty household, all or nothing (cards inserted closed so the trigger-made payment envelopes can be swapped for the exported ones); renames the household.                                                                                                                                                               |
 
@@ -1146,6 +1147,18 @@ none chosen, Envelopes is open.
   it? N transactions will be named “X”.") and merges the two. Delete asks
   ("Stop suggesting “X”? Its N transactions keep the name.") and only
   takes it off the list; typing the name again lists it again.
+  Merging (v0.58.0, `merge_payees`): each row also has a tick box and,
+  with two payees or more, Merge. Merge works in place: "Merge into" (the
+  payee picker, offering the other payees), what will happen ("“Y” leaves
+  the list. N transactions will be named “X”."), Merge (only once the
+  typed name is another payee) and Cancel. Ticked payees (kept through a
+  search) show a bar, "N ticked", with Merge… from two on and × to
+  untick; Merge… opens "Name to keep" above the list: each ticked name
+  with its count (the most used chosen first) or Another name (typed),
+  what will happen ("N payees become one. “Z” is already a payee and
+  joins in. N transactions will be named “X”."), Merge N payees and
+  Cancel. A merge keeps the payee that has the name (else the first) and
+  renames every transaction with one of their names, imported ones too.
 - **Backup** (`src/models/backup.ts`, `useBackup`, `BackupExport` in
   `src/views/Backup.tsx`): "Export all data" saves `enough-money-backup-YYYY-MM-DD.json` (format
   `enough-money-backup`, version 1; files made before v0.59.0 say
