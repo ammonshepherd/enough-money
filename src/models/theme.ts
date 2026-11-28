@@ -19,9 +19,9 @@ export const THEME_CHOICE_LABELS: Record<ThemeChoice, string> = {
   dark: "Dark",
 };
 
-export const themeKey = (userId: string) => `bb.theme.mode.${userId}`;
+export const themeKey = (userId: string) => `em.theme.mode.${userId}`;
 /** The last choice on this device, whoever made it. theme-boot.js reads this key. */
-export const DEVICE_THEME_KEY = "bb.theme.device";
+export const DEVICE_THEME_KEY = "em.theme.device";
 
 /** The media query for a device set to dark. */
 export const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";

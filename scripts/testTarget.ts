@@ -1,10 +1,10 @@
 /**
  * Safety guard for anything that writes test data. Seeding and the
  * integration/UI tests against a real database may only run against the
- * budget-buddy-test project or a local Supabase, never production.
+ * enough-money-test project or a local Supabase, never production.
  */
 
-/** The hosted test project (budget-buddy-test). Production is lkaurrcarzzkbqdwqfge. */
+/** The hosted test project (enough-money-test). Production is lkaurrcarzzkbqdwqfge. */
 export const TEST_PROJECT_REF = "kiqbgjgvptgknmboazaq";
 
 const ALLOWED_HOSTS = [`${TEST_PROJECT_REF}.supabase.co`, "127.0.0.1", "localhost"];

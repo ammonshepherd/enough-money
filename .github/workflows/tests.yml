@@ -37,9 +37,9 @@ jobs:
       VITE_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.TEST_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TEST_SUPABASE_SERVICE_ROLE_KEY }}
-      TEST_USER_A_EMAIL: test-a@budgetbuddy.test
+      TEST_USER_A_EMAIL: test-a@enoughmoney.test
       TEST_USER_A_PASSWORD: ${{ secrets.TEST_USER_A_PASSWORD }}
-      TEST_USER_B_EMAIL: test-b@budgetbuddy.test
+      TEST_USER_B_EMAIL: test-b@enoughmoney.test
       TEST_USER_B_PASSWORD: ${{ secrets.TEST_USER_B_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

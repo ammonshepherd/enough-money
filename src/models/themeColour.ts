@@ -333,13 +333,13 @@ export function themeColours(picked: Hex): ThemeColours {
 
 // ---- Remembering the choice --------------------------------------------------
 
-export const themeColourKey = (userId: string) => `bb.theme.colour.${userId}`;
+export const themeColourKey = (userId: string) => `em.theme.colour.${userId}`;
 /**
  * The variables of the last colour used on this device, as JSON
  * ({ light: {...}, dark: {...} }), which public/theme-boot.js applies
  * before the first paint.
  */
-export const DEVICE_COLOUR_VARS_KEY = "bb.theme.colourVars";
+export const DEVICE_COLOUR_VARS_KEY = "em.theme.colourVars";
 
 /** This user's colour on this device; the default purple when none. */
 export function loadThemeColour(storage: KeyValueStorage | null, userId: string): Hex {

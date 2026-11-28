@@ -14,7 +14,7 @@ const group = (page: Page, name: string) => page.getByRole("region", { name, exa
 const toggle = (page: Page, name: string) =>
   group(page, name).locator(".group-heading h2").getByRole("button");
 const stored = (page: Page) =>
-  page.evaluate(() => localStorage.getItem("bb.budget.collapsedGroups.memory-user"));
+  page.evaluate(() => localStorage.getItem("em.budget.collapsedGroups.memory-user"));
 
 test.beforeEach(async ({ page }) => {
   await signInWithHousehold(page);

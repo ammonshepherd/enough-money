@@ -15,7 +15,7 @@ export const DESKTOP_QUERY = `(min-width: ${DESKTOP_MIN_WIDTH}px)`;
 export type Sidebar = "nav" | "panel";
 
 export const sidebarKey = (sidebar: Sidebar, userId: string) =>
-  `bb.layout.${sidebar}Collapsed.${userId}`;
+  `em.layout.${sidebar}Collapsed.${userId}`;
 
 /** Whether this sidebar was left collapsed on this device; false when unknown. */
 export function loadSidebarCollapsed(
@@ -44,7 +44,7 @@ export function saveSidebarCollapsed(
   }
 }
 
-export const compactRowsKey = (userId: string) => `bb.budget.compactRows.${userId}`;
+export const compactRowsKey = (userId: string) => `em.budget.compactRows.${userId}`;
 
 /**
  * Whether the Budget page's envelope rows were left compact (name, Saved and
@@ -71,7 +71,7 @@ export function saveCompactRows(
   }
 }
 
-export const accountPaneKey = (userId: string) => `bb.accounts.paneCollapsed.${userId}`;
+export const accountPaneKey = (userId: string) => `em.accounts.paneCollapsed.${userId}`;
 
 /**
  * Whether an open account's info pane was left collapsed (name and Current

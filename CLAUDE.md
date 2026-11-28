@@ -1,9 +1,9 @@
 # EnoughMoney — guide for Claude
 
 Envelope-budgeting Progressive Web App for a small household (called Budget
-Buddy until v0.37.0, then Enough Money, two words, until v0.58.1; the
-Supabase projects, test emails and the backup format name keep the Budget
-Buddy name). The owner is
+Buddy until v0.37.0, then Enough Money, two words, until v0.58.1; backups
+made before v0.59.0 carry the old format name `budget-buddy-backup`, which
+restore still reads). The owner is
 learning Vite, React and TypeScript: explain new concepts briefly in PR
 descriptions and when asked, without being condescending.
 
@@ -20,8 +20,8 @@ always describes the app as of that version (including §9, not built yet).
   `registerType: "prompt"`: a new deploy never reloads the app by itself; a
   banner offers Refresh (`src/controllers/useAppUpdate.ts`, decided in v0.32.0).
 - Supabase (Postgres + email auth + Row Level Security). Production project
-  ref: `lkaurrcarzzkbqdwqfge` ("budget-buddy"). Test project ref:
-  `kiqbgjgvptgknmboazaq` ("budget-buddy-test"), used only by tests; see
+  ref: `lkaurrcarzzkbqdwqfge` ("enough-money"). Test project ref:
+  `kiqbgjgvptgknmboazaq` ("enough-money-test"), used only by tests; see
   `docs/testing.md`.
 - Vitest (unit/integration) and Playwright (UI).
 - Hash routing, so any static host serves every page from one `index.html`.

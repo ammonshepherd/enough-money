@@ -26,7 +26,7 @@ test("export everything, then restore it into a new empty household", async ({ p
     format: string;
     transactions: { payee: string; amount: number }[];
   };
-  expect(file.format).toBe("budget-buddy-backup");
+  expect(file.format).toBe("enough-money-backup");
   expect(file.transactions).toEqual([
     expect.objectContaining({ payee: "Corner Shop", amount: -1234 }),
   ]);

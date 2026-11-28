@@ -1,6 +1,6 @@
 # EnoughMoney
 
-EnoughMoney (called Budget Buddy until v0.37.0, and Enough Money until v0.58.1) is a mobile-first, installable envelope-budgeting web app for a small household, at
+EnoughMoney is a mobile-first, installable envelope-budgeting web app for a small household, at
 <https://enoughmoney.app/app/> (the landing page is <https://enoughmoney.app>).
 
 The full description of how it works is in [`docs/SPEC.md`](docs/SPEC.md); the decided

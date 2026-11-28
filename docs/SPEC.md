@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.58.1.
+Version described: 0.59.0.
 
 ## 1. Purpose
 
@@ -18,8 +18,9 @@ checking accounts gets a job in envelopes; spending comes out of envelopes;
 credit card spending is set aside in a payment envelope per card. Bank and card
 CSV exports are imported and reviewed. Works on a phone first, installable,
 hosted on Cloudflare at `https://enoughmoney.app/app/` (since v0.43.0; the
-site root is a landing page, `landing/`) with Supabase as the back end. Called Budget Buddy until v0.37.0; the Supabase projects, test emails
-and the backup format name keep the old name.
+site root is a landing page, `landing/`) with Supabase as the back end. Called Budget Buddy until v0.37.0 and Enough Money until v0.58.1; until
+v0.59.0 backups and the device's saved settings kept the Budget Buddy name
+(see Backup in §5 and Light and dark in §8).
 
 ## 2. Project structure
 
@@ -397,7 +398,7 @@ signed out, everything is as above.
   icons (names kept for screen readers). From 1000 to 1199px it always shows
   icons only and has no Collapse button.
 - Collapsed sidebars are remembered per device and user in localStorage
-  (`bb.layout.navCollapsed.<userId>`, `bb.layout.panelCollapsed.<userId>`,
+  (`em.layout.navCollapsed.<userId>`, `em.layout.panelCollapsed.<userId>`,
   "1" or "0"; unreadable means expanded), never in Supabase.
 - Transactions are added from the right-hand panel (since v0.38.1), not the
   sidebar or the list: "+ Add transaction" heads the panel on Budget and
@@ -437,7 +438,7 @@ now leaves the token unused and goes to Sign in. After the tap it shows
 12 characters, `checkNewPassword`) before anything else. Then the usual
 Create household page follows, so each invited person gets their own
 household. Until the password is saved, a reload or sign-in on that device
-comes back to it (`bb.auth.passwordNeeded.<user>` in localStorage). A used
+comes back to it (`em.auth.passwordNeeded.<user>` in localStorage). A used
 or expired link returns to Sign in with "This link has expired or was
 already used…". Adding a user with a password (Add user, "Auto confirm")
 still works too.
@@ -541,7 +542,7 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   `aria-controls`); open, the bar shows no numbers; collapsed, the chevron
   points right and the bar shows "N envelopes" and the group's total left
   ("$650.33", heard as "$650.33 remaining"). Collapsed groups are kept in
-  localStorage under `bb.budget.collapsedGroups.<userId>` (a JSON array of
+  localStorage under `em.budget.collapsedGroups.<userId>` (a JSON array of
   group ids; ids of deleted groups are pruned on the next save; unreadable
   storage means all open), so they stay collapsed across reloads, pages,
   months and renames; new groups start open. Collapsing saves an open
@@ -558,7 +559,7 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   `menuitemcheckbox` with a green tick when on): every envelope shows only line 1 (name, Saved, the due day and what is
   left); Planned, Spent (and Assigned on a desktop), Refunded and Short are hidden until it is
   switched off (the sheet still shows them). Kept in localStorage under
-  `bb.budget.compactRows.<userId>` ("1" or "0"; unreadable means off).
+  `em.budget.compactRows.<userId>` ("1" or "0"; unreadable means off).
 - Envelope rows as in CLAUDE.md. Spent shows with a minus ("−$45.20", a true
   minus sign; "$0.00" when nothing is spent), in the cell's usual colour;
   so does every other Spent amount (the sheet's Spent field and plan line,
@@ -776,7 +777,7 @@ $0.00 balance.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
     1, then only that balance on one line (BALANCE TODAY on All
     accounts); the other figures and Import CSV are hidden. Kept in
-    localStorage under `bb.accounts.paneCollapsed.<userId>` ("1" or "0";
+    localStorage under `em.accounts.paneCollapsed.<userId>` ("1" or "0";
     unreadable means open), for every account.
 - Search and sort (since v0.33.0, `TransactionSearch.tsx`,
   `transactionSearch.ts`, display only), pinned with the pane, between it
@@ -1160,7 +1161,8 @@ none chosen, Envelopes is open.
   renames every transaction with one of their names, imported ones too.
 - **Backup** (`src/models/backup.ts`, `useBackup`, `BackupExport` in
   `src/views/Backup.tsx`): "Export all data" saves `enough-money-backup-YYYY-MM-DD.json` (format
-  `budget-buddy-backup`, its name from before the rename; version 1) and
+  `enough-money-backup`, version 1; files made before v0.59.0 say
+  `budget-buddy-backup`, which Restore still reads) and
   says what it holds (counts and the
   months with transactions or a stored Planned/Assigned/Released). The file
   mirrors the tables without `household_id`: household name, accounts (closed
@@ -1279,11 +1281,14 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
 - Font: Inter, falling back to the system UI font.
 - Light and dark (v0.48.0): Manage → Appearance offers Match system (the
   default), Light and Dark, remembered per device and user in localStorage
-  (`bb.theme.mode.<user>`, `src/models/theme.ts`; never in Supabase). The
+  (`em.theme.mode.<user>`, `src/models/theme.ts`; never in Supabase). The
   theme is `data-theme` on `<html>`, set by `useTheme`; the device also
-  keeps its last choice (`bb.theme.device`), which `public/theme-boot.js`
+  keeps its last choice (`em.theme.device`), which `public/theme-boot.js`
   (a plain script in `index.html`, before the app loads) applies so the
-  sign-in page and a dark device never flash light. Dark changes only the
+  sign-in page and a dark device never flash light. Every localStorage key
+  the app keeps starts with `em.`; until v0.59.0 they started with `bb.`
+  (Budget Buddy), and `theme-boot.js` renames any it finds first, keeping
+  an `em.` key already there. Dark changes only the
   colour variables in `01-tokens.css` (`:root[data-theme="dark"]`); the
   browser bar (`meta theme-color`) takes `--browser-bar`. Colours used as
   a fill and as text have a `-text` twin (`--brand-text`), lighter in dark.
@@ -1300,8 +1305,8 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
   colour, darkened only until white text on it and it on its tint read
   (WCAG AA, 4.5:1; "Adjusted for readability" then says so). A red or green
   pick shows a warning (they also mean money out and in). Meaning colours
-  never change. Kept per device and user (`bb.theme.colour.<user>`); the
-  device keeps the last colour's variables (`bb.theme.colourVars`), which
+  never change. Kept per device and user (`em.theme.colour.<user>`); the
+  device keeps the last colour's variables (`em.theme.colourVars`), which
   `theme-boot.js` sets before the first paint. Purple sets nothing, so the
   CSS is the default.
 - Colours (v0.46.4): every colour is a variable named for its role in

@@ -8,7 +8,7 @@
 /** The part of `Storage` used here, so tests can pass a fake. */
 export type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 
-export const collapsedGroupsKey = (userId: string) => `bb.budget.collapsedGroups.${userId}`;
+export const collapsedGroupsKey = (userId: string) => `em.budget.collapsedGroups.${userId}`;
 
 /** The browser's localStorage, or null where it cannot even be reached. */
 export function browserStorage(): KeyValueStorage | null {
