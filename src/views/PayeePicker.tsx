@@ -2,7 +2,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { MAX_PAYEE_NAME, type Payee } from "../models/payees";
 
 /**
- * The transaction form's Payee field: free text, with the household's saved
+ * The transaction form's Payee field (and Manage → Payees' Merge into): free text, with the household's saved
  * payees that match what is typed dropping down under it (`suggest`, see
  * `suggestPayees`). Tap one, or use the arrow keys and Enter; Enter with
  * none highlighted saves the form as usual, and Escape closes the list.
@@ -11,10 +11,13 @@ export function PayeePicker({
   value,
   onChange,
   suggest,
+  label = "Payee",
 }: {
   value: string;
   onChange: (payee: string) => void;
   suggest: (typed: string) => Payee[];
+  /** The field's label (Manage → Payees uses "Merge into"). */
+  label?: string;
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -53,7 +56,7 @@ export function PayeePicker({
 
   return (
     <div className="field field-payee payee-picker">
-      <label htmlFor={id}>Payee</label>
+      <label htmlFor={id}>{label}</label>
       <input
         id={id}
         role="combobox"

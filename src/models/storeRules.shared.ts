@@ -722,4 +722,68 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect(now.payees).toEqual([]);
     expect(now.names).toEqual(Array(3).fill(`${prefix} OTHER`));
   });
+
+  it("merges several payees into one name, with any payee already named so", async () => {
+    const { store, householdId, ids, prefix } = await setUp(makeStore);
+    const typed = (payee: string) =>
+      store.saveTransaction(householdId, {
+        accountId: ids.checking,
+        date: "2026-10-05",
+        amount: -1_000,
+        payee,
+        memo: "",
+        isIncome: false,
+        allocations: [],
+      });
+    for (const name of ["Amzn", "amzn", "Amazon.com", "AMAZON", "Bakery", "Cafe"]) {
+      await typed(`${prefix} ${name}`);
+    }
+    const state = async () => {
+      const data = (await store.load())!;
+      const mine = (name: string) => name.startsWith(prefix);
+      return {
+        payees: data.payees.filter((p) => mine(p.name)),
+        names: data.transactions
+          .filter((t) => t.accountId === ids.checking && mine(t.payee))
+          .map((t) => t.payee)
+          .sort(),
+      };
+    };
+    const idOf = async (name: string) =>
+      (await state()).payees.find((p) => p.name === `${prefix} ${name}`)!.id;
+
+    // "AMAZON" is not chosen but has the name: it joins and is the one kept.
+    const amazon = await idOf("AMAZON");
+    await store.mergePayees([await idOf("Amzn"), await idOf("Amazon.com")], ` ${prefix} Amazon `);
+    let now = await state();
+    expect(now.payees.map((p) => [p.id === amazon, p.name]).sort()).toEqual([
+      [false, `${prefix} Bakery`],
+      [false, `${prefix} Cafe`],
+      [true, `${prefix} Amazon`],
+    ]);
+    expect(now.names).toEqual([
+      ...Array(4).fill(`${prefix} Amazon`),
+      `${prefix} Bakery`,
+      `${prefix} Cafe`,
+    ]);
+
+    // A new name: the first chosen is kept.
+    const bakery = await idOf("Bakery");
+    await store.mergePayees([bakery, await idOf("Cafe")], `${prefix} Food`);
+    now = await state();
+    expect(now.payees.map((p) => [p.id === bakery, p.name]).sort()).toEqual([
+      [false, `${prefix} Amazon`],
+      [true, `${prefix} Food`],
+    ]);
+    expect(now.names.filter((n) => n === `${prefix} Food`)).toHaveLength(2);
+
+    await rejects(store.mergePayees([bakery], `${prefix} X`), /at least two/);
+    await rejects(store.mergePayees([bakery, bakery], `${prefix} X`), /at least two/);
+    await rejects(store.mergePayees([bakery, amazon], "  "), /name/);
+    await rejects(
+      store.mergePayees([bakery, crypto.randomUUID()], `${prefix} X`),
+      /Payee not found/,
+    );
+    expect((await state()).payees).toHaveLength(2);
+  });
 }

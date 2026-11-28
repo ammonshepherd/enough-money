@@ -561,3 +561,73 @@ button.manage-row:hover {
 .theme-preview .primary-button {
   justify-self: start;
 }
+
+/* Manage → Payees (v0.58.0): tick boxes, the merge bar and its form. A row
+   being renamed or merged gives its whole width to the form. */
+
+.payee-edit {
+  display: block;
+}
+
+.payee-tick {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.payee-tick input {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.payee-tick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-list > li.selected {
+  background: var(--row-selected);
+}
+
+.payee-bar {
+  margin-block: 0.75rem;
+  border-radius: 12px;
+}
+
+.payee-merge {
+  margin-block-end: 0.75rem;
+}
+
+.payee-merge-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payee-merge-choices legend {
+  margin-block-end: 0.35rem;
+  padding: 0;
+  font-weight: 750;
+}
+
+.payee-merge-choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.payee-merge-choice input {
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.payee-merge-choice .item-detail {
+  margin-inline-start: auto;
+}

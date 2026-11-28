@@ -112,3 +112,57 @@ test("Manage renames, merges and deletes payees", async ({ page }) => {
   await expect(activityRow(page, "Fitness Club")).toBeVisible();
   await expect(activityRow(page, "corner market")).toHaveCount(2);
 });
+
+test("Merge puts one payee into another, or ticked payees into one name", async ({ page }) => {
+  await add(page, "Amzn Mktp", "12.00");
+  await add(page, "Amazon", "8.00");
+  await add(page, "Cafe Roma", "4.00");
+  await add(page, "Roma Cafe", "5.00");
+  await add(page, "Cafe  Roma Downtown", "6.00");
+
+  await openManage(page, "Payees");
+  const section = payeesSection(page);
+  const list = section.getByRole("list", { name: "Payees" });
+
+  // A: Merge on a row, picking the payee to keep by typing.
+  await section.getByRole("button", { name: "Merge payee Amzn Mktp" }).click();
+  const form = section.getByRole("form", { name: "Merge payee Amzn Mktp" });
+  const into = form.getByRole("combobox", { name: "Merge into" });
+  await expect(form.getByRole("button", { name: "Merge" })).toBeDisabled();
+  await into.fill("ama");
+  await form
+    .getByRole("listbox", { name: "Suggestions" })
+    .getByRole("option", { name: "Amazon" })
+    .click();
+  await expect(form).toContainText("2 transactions will be named “Amazon”.");
+  await form.getByRole("button", { name: "Merge" }).click();
+  await expect(list.getByRole("listitem")).toHaveText([
+    /Amazon.*2 transactions/,
+    /Cafe {2}Roma Downtown/,
+    /Cafe Roma/,
+    /Roma Cafe/,
+  ]);
+
+  // B: tick several, then merge them into a new name.
+  await section.getByLabel("Tick payee Cafe Roma", { exact: true }).check();
+  const bar = section.getByRole("toolbar", { name: "Ticked payees" });
+  await expect(bar).toContainText("1 ticked");
+  await expect(bar.getByRole("button", { name: "Merge…" })).toHaveCount(0);
+  await section.getByLabel("Tick payee Roma Cafe").check();
+  await section.getByLabel("Tick payee Cafe  Roma Downtown").check();
+  await bar.getByRole("button", { name: "Merge…" }).click();
+  const merge = section.getByRole("form", { name: "Merge ticked payees" });
+  await merge.getByLabel("Another name").check();
+  await merge.getByLabel("New name").fill("Roma");
+  await expect(merge).toContainText("3 payees become one. 3 transactions will be named “Roma”.");
+  await merge.getByRole("button", { name: "Merge 3 payees" }).click();
+  await expect(bar).toBeHidden();
+  await expect(list.getByRole("listitem")).toHaveText([
+    /Amazon.*2 transactions/,
+    /Roma.*3 transactions/,
+  ]);
+
+  await openAccount(page, "Checking");
+  await expect(activityRow(page, "Roma")).toHaveCount(3);
+  await expect(activityRow(page, "Amazon")).toHaveCount(2);
+});
