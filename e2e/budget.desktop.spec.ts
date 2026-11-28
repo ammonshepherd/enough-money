@@ -69,7 +69,7 @@ test("a sidebar takes the place of the header and the bottom bar", async ({ page
   await expect(page).toHaveURL(/#accounts\/\d{4}-\d\d$/);
   expect(
     await page.evaluate(() =>
-      Object.entries(localStorage).find(([key]) => key.startsWith("bb.layout.navCollapsed.")),
+      Object.entries(localStorage).find(([key]) => key.startsWith("em.layout.navCollapsed.")),
     ),
   ).toEqual([expect.any(String), "1"]);
   await sidebar.getByRole("button", { name: "Expand sidebar" }).click();

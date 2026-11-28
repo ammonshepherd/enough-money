@@ -25,7 +25,7 @@ type Client = SupabaseClient<Database>;
 
 export const HOUSEHOLD_A = "Test Household A";
 export const HOUSEHOLD_B = "Test Household B";
-const DEFAULT_EMAILS = { a: "test-a@budgetbuddy.test", b: "test-b@budgetbuddy.test" };
+const DEFAULT_EMAILS = { a: "test-a@enoughmoney.test", b: "test-b@enoughmoney.test" };
 
 interface Result {
   error: { message: string } | null;

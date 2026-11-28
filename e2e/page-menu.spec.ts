@@ -125,7 +125,7 @@ test("Accounts: fold dates, collapse the info pane, sort income first", async ({
   await expect(menuOption(menu, "Collapse info pane")).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   expect(
-    await page.evaluate(() => localStorage.getItem("bb.accounts.paneCollapsed.memory-user")),
+    await page.evaluate(() => localStorage.getItem("em.accounts.paneCollapsed.memory-user")),
   ).toBe("1");
   await choosePageMenu(page, "Collapse info pane");
   await expect(pane.locator(".account-figure dt")).toHaveText([

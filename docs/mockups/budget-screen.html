@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Budget screen mockup</title>
 <!--
-  Budget Buddy — Budget screen mockup (static reference, design "J").
+  EnoughMoney — Budget screen mockup (static reference, design "J").
   Companion to budget-screen-redesign-spec.md. Visual reference only:
   amounts are sample data (Saved values and Available to Assign are placeholders).
   Working here: sticky Available to Assign card; collapsible groups remembered in localStorage.
@@ -343,7 +343,7 @@
 </div>
 <script>
   // Collapsed groups are remembered per device. The real app should key this by user id too (see spec).
-  var KEY = 'bb.budget.collapsedGroups';
+  var KEY = 'em.budget.collapsedGroups';
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
   function save(ids) { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) {} }
   var collapsed = load();

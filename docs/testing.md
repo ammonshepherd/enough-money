@@ -1,13 +1,13 @@
 # Testing and the test database
 
-EnoughMoney has two Supabase projects (named from its old name, Budget Buddy). Automated tests only ever touch the
+EnoughMoney has two Supabase projects. Automated tests only ever touch the
 test project. Every script that writes test data checks its target first
 (`scripts/testTarget.ts`) and refuses anything but the test project or a
 local Supabase.
 
 |               | Production                                | Test                                     |
 | ------------- | ----------------------------------------- | ---------------------------------------- |
-| Name          | `budget-buddy`                            | `budget-buddy-test`                      |
+| Name          | `enough-money`                            | `enough-money-test`                      |
 | Project ref   | `lkaurrcarzzkbqdwqfge`                    | `kiqbgjgvptgknmboazaq`                   |
 | Used by       | the app on enoughmoney.app, `npm run dev` | integration tests, `test:ui:db`, seeding |
 | Settings file | `.env.local` / Actions **variables**      | `.env.test` / Actions **secrets**        |
@@ -33,7 +33,7 @@ need a database.
 
 1. `cp .env.test.example .env.test` (it is gitignored).
 2. Paste the test project's **secret / service-role key** into
-   `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → `budget-buddy-test` →
+   `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → `enough-money-test` →
    Project Settings → API Keys).
 3. Run `npm run db:seed:test`. The first run generates strong passwords for
    the two test users and writes them into `.env.test`.
@@ -60,8 +60,8 @@ or if a production build points at the test project.
 
 | User                      | Household        | Data                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test-a@budgetbuddy.test` | Test Household A | Test Checking ($2,500.00 opening) and Test Visa ($300.00 owed); Bills (Rent, Utilities) and Everyday (Groceries, Dining Out, Fun Money) with Planned and Assigned last month and this month and $3,000.00 of Expected income in each; salary income and a "salary" income rule; categorized spending; an Uncategorized charge; a split; a card payment (transfer); a card credit |
-| `test-b@budgetbuddy.test` | Test Household B | B Checking, one envelope (B Groceries), income and one expense: used to prove A cannot see or change it                                                                                                                                                                                                                                                                          |
+| `test-a@enoughmoney.test` | Test Household A | Test Checking ($2,500.00 opening) and Test Visa ($300.00 owed); Bills (Rent, Utilities) and Everyday (Groceries, Dining Out, Fun Money) with Planned and Assigned last month and this month and $3,000.00 of Expected income in each; salary income and a "salary" income rule; categorized spending; an Uncategorized charge; a split; a card payment (transfer); a card credit |
+| `test-b@enoughmoney.test` | Test Household B | B Checking, one envelope (B Groceries), income and one expense: used to prove A cannot see or change it                                                                                                                                                                                                                                                                          |
 
 Run it again any time; the integration tests run it before every run.
 

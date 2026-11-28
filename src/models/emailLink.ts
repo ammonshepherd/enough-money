@@ -108,7 +108,7 @@ export function checkNewPassword(password: string, confirm: string): string {
   return password;
 }
 
-export const passwordNeededKey = (userId: string) => `bb.auth.passwordNeeded.${userId}`;
+export const passwordNeededKey = (userId: string) => `em.auth.passwordNeeded.${userId}`;
 
 /** Which link this user followed and still has to set a password for, or null. */
 export function loadPasswordNeeded(

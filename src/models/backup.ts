@@ -22,9 +22,10 @@ import { MAX_PAYEE_NAME, payeeKey } from "./payees";
 import { MAX_TAGS_PER_TRANSACTION, MAX_TAG_NAME, TAG_COLORS, tagKey, type TagColor } from "./tags";
 import type { BudgetData } from "./types";
 
-// The app was called Budget Buddy until v0.37.0. The format name stays, so
-// older backup files (and restore_backup in the database) still match it.
-export const BACKUP_FORMAT = "budget-buddy-backup";
+export const BACKUP_FORMAT = "enough-money-backup";
+/** The format name before v0.59.0 (the app was called Budget Buddy until
+ * v0.37.0). Files with it still restore: they are read as BACKUP_FORMAT. */
+export const OLD_BACKUP_FORMAT = "budget-buddy-backup";
 export const BACKUP_VERSION = 1;
 
 export interface BackupAccount {
@@ -215,9 +216,10 @@ const timestamp = (v: unknown) =>
 
 /** Throws a BackupError when a value is not a usable backup; otherwise it is one. */
 export function validateBackup(value: unknown): Backup {
-  if (!isObject(value) || value.format !== BACKUP_FORMAT) {
+  if (!isObject(value) || (value.format !== BACKUP_FORMAT && value.format !== OLD_BACKUP_FORMAT)) {
     return fail("it is not an EnoughMoney backup file.");
   }
+  value.format = BACKUP_FORMAT;
   if (value.version !== BACKUP_VERSION) {
     return fail(
       `it was made by a different version of the backup format (${String(value.version)}).`,

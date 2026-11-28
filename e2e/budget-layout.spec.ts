@@ -141,7 +141,7 @@ test("Compact rows shows only name, Saved and what is left, and is remembered", 
   await expect(row.locator(".cell.spent")).toBeHidden();
   await expect(row.locator(".saved-chip")).toBeVisible();
   await expect(row.locator(".envelope-left")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("bb.budget.compactRows.memory-user"))).toBe(
+  expect(await page.evaluate(() => localStorage.getItem("em.budget.compactRows.memory-user"))).toBe(
     "1",
   );
 

@@ -71,7 +71,7 @@ Making the mockups:
 ## App shell
 
 - **Left sidebar navigation** (about 220px) replaces the bottom nav: logo +
-  "Budget Buddy" + version at the top, then Budget, Accounts, Activity,
+  "EnoughMoney" + version at the top, then Budget, Accounts, Activity,
   Settings with their icons, the current page highlighted. Install button and
   signed-in household at the bottom.
 - **Both sidebars collapse to icons** (decision 6). The left one shrinks to a

@@ -13,7 +13,7 @@ import {
 /** A small valid backup: checking, a card with its payment envelope, a split, a transfer. */
 function sample(): Backup {
   return {
-    format: "budget-buddy-backup",
+    format: "enough-money-backup",
     version: 1,
     exported_at: "2030-02-01T12:00:00Z",
     household: { name: "Home" },
@@ -155,6 +155,11 @@ function refuses(change: (b: Backup) => void, text: string) {
 describe("validateBackup", () => {
   it("accepts a valid backup", () => {
     expect(validateBackup(sample())).toEqual(sample());
+  });
+
+  it("reads files from before v0.59.0 under the new format name", () => {
+    const old = { ...sample(), format: "budget-buddy-backup" };
+    expect(validateBackup(old)).toEqual(sample());
   });
 
   it("refuses files that are not a backup this version can read", () => {
