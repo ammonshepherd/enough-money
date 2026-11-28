@@ -1,14 +1,14 @@
 import { APP_VERSION } from "../models/appInfo";
 
-/** Manage → About Enough Money (v0.52.0): what the app is, and its version. */
+/** Manage → About EnoughMoney (v0.52.0): what the app is, and its version. */
 export function About() {
   return (
     <section className="list-card about-page" aria-labelledby="about-title">
       <div className="section-heading">
-        <h2 id="about-title">About Enough Money</h2>
+        <h2 id="about-title">About EnoughMoney</h2>
       </div>
       <p>
-        Enough Money is an envelope budget for your household. Money that comes in is assigned to
+        EnoughMoney is an envelope budget for your household. Money that comes in is assigned to
         envelopes, and spending comes out of them, so an envelope never runs short: a transaction
         waits until its envelope has enough.
       </p>

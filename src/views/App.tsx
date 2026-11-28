@@ -98,7 +98,7 @@ export function App() {
                 <button
                   className="icon-button"
                   type="button"
-                  aria-label="Install Enough Money"
+                  aria-label="Install EnoughMoney"
                   onClick={install}
                 >
                   <InstallIcon />
@@ -120,7 +120,7 @@ export function App() {
         ) : emailLink.state.status === "checking" ? (
           <Message text="Checking your link..." />
         ) : (
-          session.status === "loading" && <Message text="Loading Enough Money..." />
+          session.status === "loading" && <Message text="Loading EnoughMoney..." />
         )}
         {session.status === "error" && <Message error={session.error} />}
         {session.status === "signedOut" && !linkOpen && (
@@ -159,9 +159,9 @@ export function App() {
 
 function Brand() {
   return (
-    <a className="brand" href="#budget" aria-label="Enough Money home">
+    <a className="brand" href="#budget" aria-label="EnoughMoney home">
       <img src={`${import.meta.env.BASE_URL}icons/icon.svg`} alt="" width="36" height="36" />
-      <span>Enough Money</span>
+      <span>EnoughMoney</span>
     </a>
   );
 }
@@ -438,8 +438,8 @@ function SidebarFoot({
         <button
           className="sidebar-install"
           type="button"
-          aria-label="Install Enough Money"
-          title="Install Enough Money"
+          aria-label="Install EnoughMoney"
+          title="Install EnoughMoney"
           onClick={install}
         >
           <InstallIcon />

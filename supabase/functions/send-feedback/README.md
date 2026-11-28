@@ -21,7 +21,7 @@ Secrets) or with the CLI. Never commit them or give them a `VITE_` prefix.
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
 | `BIRD_API_KEY`  | A Bird workspace key with the `emails:write` scope (`bk_us1_…` or `bk_eu1_…`; the region picks the API host) |
 | `FEEDBACK_TO`   | The inbox that receives feedback                                                                             |
-| `FEEDBACK_FROM` | A sender on a domain verified in Bird, e.g. `Enough Money <feedback@enoughmoney.app>`                        |
+| `FEEDBACK_FROM` | A sender on a domain verified in Bird, e.g. `EnoughMoney <feedback@enoughmoney.app>`                         |
 
 Supabase provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` itself.
 
@@ -45,6 +45,6 @@ no valid token before the function runs.
 ## What it sends
 
 The body is plain text: the message, then `--`, the sender's email and the
-time it was sent. The subject is always "Enough Money feedback", and
+time it was sent. The subject is always "EnoughMoney feedback", and
 Reply-To is the sender. Problems go to the function's logs (Bird's status
 and answer, never the message itself).

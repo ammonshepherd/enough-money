@@ -169,7 +169,7 @@ const GROUPS: { title: string; options: Option[] }[] = [
     options: [
       {
         section: "about",
-        title: "About Enough Money",
+        title: "About EnoughMoney",
         description: "What the app is for",
         Icon: InfoIcon,
         Page: About,
@@ -270,7 +270,7 @@ export function ManagePage({
                     </span>
                     <span className="settings-row-copy">
                       <strong>Sign Out</strong>
-                      <small>Leave Enough Money on this device</small>
+                      <small>Leave EnoughMoney on this device</small>
                     </span>
                   </button>
                 </li>

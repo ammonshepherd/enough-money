@@ -1,8 +1,9 @@
-# Enough Money — guide for Claude
+# EnoughMoney — guide for Claude
 
 Envelope-budgeting Progressive Web App for a small household (called Budget
-Buddy until v0.37.0; the Supabase projects, test emails and the backup format
-name keep the old name). The owner is
+Buddy until v0.37.0, then Enough Money, two words, until v0.57.1; the
+Supabase projects, test emails and the backup format name keep the Budget
+Buddy name). The owner is
 learning Vite, React and TypeScript: explain new concepts briefly in PR
 descriptions and when asked, without being condescending.
 
@@ -342,7 +343,7 @@ non-card budget balances − all envelope money (P included)`.
   Display name, Change email and Change password; Household, whose line is
   its name; Sign Out), Budget (Envelopes, Import Envelope Plan, Backup,
   Restore from Backup in red), Transactions (Payees, Tags, Income Rules)
-  and Information (About Enough Money, a short page; Give Feedback;
+  and Information (About EnoughMoney, a short page; Give Feedback;
   Version, not a link). Change password and Change email (v0.51.0) both
   check the current password first, an email another account uses is
   refused by Supabase Auth, and the email changes only once the links sent

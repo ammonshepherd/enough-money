@@ -84,7 +84,7 @@ and only signed-in household members can use it.
    - rate limit (e.g. 5 an hour per user; easiest with the table from C,
      counting rows);
    - send **plain text** (no HTML, so nothing the user types can inject
-     markup); a fixed subject like `[Enough Money] Problem from <household>`
+     markup); a fixed subject like `[EnoughMoney] Problem from <household>`
      with no user text in it; **Reply-To** set to the user's email so you
      can just hit Reply;
    - answer the browser's CORS preflight, allowing only

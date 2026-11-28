@@ -43,7 +43,7 @@ describe("birdHost", () => {
 
 describe("birdEmail", () => {
   const email = birdEmail({
-    from: "Enough Money <feedback@enoughmoney.app>",
+    from: "EnoughMoney <feedback@enoughmoney.app>",
     to: "owner@mail.test",
     userEmail: "user@mail.test",
     message: "Line one\nSubject: not a header",
@@ -52,9 +52,9 @@ describe("birdEmail", () => {
 
   it("sends plain text with a fixed subject and the user as Reply-To", () => {
     expect(email).toMatchObject({
-      from: "Enough Money <feedback@enoughmoney.app>",
+      from: "EnoughMoney <feedback@enoughmoney.app>",
       to: ["owner@mail.test"],
-      subject: "Enough Money feedback",
+      subject: "EnoughMoney feedback",
       reply_to: ["user@mail.test"],
       category: "transactional",
     });

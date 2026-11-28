@@ -216,7 +216,7 @@ const timestamp = (v: unknown) =>
 /** Throws a BackupError when a value is not a usable backup; otherwise it is one. */
 export function validateBackup(value: unknown): Backup {
   if (!isObject(value) || value.format !== BACKUP_FORMAT) {
-    return fail("it is not an Enough Money backup file.");
+    return fail("it is not an EnoughMoney backup file.");
   }
   if (value.version !== BACKUP_VERSION) {
     return fail(

@@ -67,7 +67,7 @@ function ChangeDisplayName({ budget, displayName }: { budget: Budget; displayNam
           />
         </label>
         <p id="display-name-hint" className="field-hint">
-          What Enough Money calls you. Leave it empty to be greeted by your email.
+          What EnoughMoney calls you. Leave it empty to be greeted by your email.
         </p>
         <div className="form-actions">
           <button className="primary-button" type="submit" disabled={save.pending}>
