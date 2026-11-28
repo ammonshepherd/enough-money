@@ -20,7 +20,14 @@ import { checkExpectedIncome, nameKey } from "./envelopePlan";
 import { checkDueDay } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { checkGoalDetails, checkGoalEnvelope } from "./goals";
-import { cleanPayeeName, findPayee, payeeKey, remembersPayee } from "./payees";
+import {
+  applyPayeeMerge,
+  cleanPayeeName,
+  findPayee,
+  payeeKey,
+  planPayeeMerge,
+  remembersPayee,
+} from "./payees";
 import {
   cleanDisplayName,
   EMAIL_TAKEN,
@@ -594,6 +601,14 @@ export function createMemoryStore(): DataStore {
         const key = payeeKey(tx.payee);
         if (key === old || key === payeeKey(clean)) tx.payee = clean;
       }
+    },
+    async mergePayees(payeeIds, name) {
+      const b = budget();
+      // Like merge_payees; transactions are changed in place.
+      const merge = planPayeeMerge(b.payees, payeeIds, name);
+      const after = applyPayeeMerge(merge, b.payees, b.transactions);
+      b.payees = after.payees;
+      after.transactions.forEach((t, i) => (b.transactions[i]!.payee = t.payee));
     },
     async deletePayee(payeeId) {
       const b = budget();
