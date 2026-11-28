@@ -27,7 +27,7 @@ import { fetchAll } from "./fetchAll";
 import { checkExpectedIncome } from "./envelopePlan";
 import type { Cents } from "./money";
 import { checkGoalDetails } from "./goals";
-import { cleanPayeeName } from "./payees";
+import { checkPayeeMerge, cleanPayeeName } from "./payees";
 import { asTagColor, cleanTagDetails, duplicateTagMessage } from "./tags";
 import { asImportFormat } from "./transactionImport";
 
@@ -637,6 +637,16 @@ export function createSupabaseStore(
         p_id: payeeId,
         p_name: cleanPayeeName(name),
       });
+      check(error);
+    },
+
+    async mergePayees(payeeIds, name) {
+      checkPayeeMerge(payeeIds);
+      const { error } = await db().rpc("merge_payees", {
+        p_ids: payeeIds,
+        p_name: cleanPayeeName(name),
+      });
+      if (error?.code === "P0002") throw new UserFacingError("Payee not found");
       check(error);
     },
 

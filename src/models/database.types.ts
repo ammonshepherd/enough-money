@@ -590,6 +590,7 @@ export type Database = {
         Args: { p_date: string; p_ids: string[] }
         Returns: number
       }
+      merge_payees: { Args: { p_ids: string[]; p_name: string }; Returns: string }
       rename_payee: { Args: { p_id: string; p_name: string }; Returns: string }
       reorder_categories: {
         Args: { p_category_ids: string[]; p_group_id: string }
