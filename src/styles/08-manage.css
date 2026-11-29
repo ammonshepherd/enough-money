@@ -631,3 +631,10 @@ button.manage-row:hover {
 .payee-merge-choice .item-detail {
   margin-inline-start: auto;
 }
+
+/* Manage → Household (v0.60.0): Join and Decline side by side on an invite to the user. */
+.invite-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}

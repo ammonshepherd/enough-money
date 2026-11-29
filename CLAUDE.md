@@ -54,7 +54,9 @@ always describes the app as of that version (including §9, not built yet).
   `CLOUDFLARE_ACCOUNT_ID` (variable) deploy. Supabase Auth Site URL must be
   `https://enoughmoney.app/app/`, and the redirect URLs must include it.
   Public sign-up and every provider but email stay off. People are
-  invited from the dashboard (Invite user, v0.50.0): the Invite user,
+  invited from the dashboard (Invite user, v0.50.0) or, into a household,
+  from Manage → Household (v0.60.0, the `invite-household-member` Edge
+  Function, which sends the same Invite user email): the Invite user,
   Reset password and Change email address email templates link to
   `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=invite|recovery|email_change`
   (never `{{ .ConfirmationURL }}`, whose `#` session clashes with hash
@@ -75,7 +77,9 @@ always describes the app as of that version (including §9, not built yet).
   through its API, Give Feedback messages: the `send-feedback` Edge Function
   (`supabase/functions/send-feedback/`, deployed by hand, README there)
   holds the Bird key and addresses as function secrets. The browser never
-  calls Bird.
+  calls Bird. `invite-household-member` (v0.60.0, deployed by hand, README
+  there) uses the project's own secret key, which Supabase gives every
+  function; it never reaches the browser.
 
 ## Architecture: keep MVC
 
@@ -551,6 +555,20 @@ non-card budget balances − all envelope money (P included)`.
   their names or a new one; a payee already named so joins in, and every
   transaction with one of their names takes it) and deletes (off the list
   only). No budget math.
+- Household people (decided in v0.60.0, `src/models/household.ts`):
+  Manage → Household lists the members by email (never display names)
+  and the emails invited. A household holds at most 5 people, counting
+  invites. Only the owner (who made it) invites (Send invite, through the
+  `invite-household-member` Edge Function: it records the invite as the
+  user, then Supabase Auth sends its Invite user email; an email that
+  already has an account gets none and sees the invite when it signs
+  in), cancels invites and removes members; a member may leave; the owner
+  never leaves. Invites to the user show on Create household and on
+  Manage → Household with Join and Decline. Joining needs the user's own
+  household (if any) to hold no budget data (`private.household_is_empty`,
+  the tables restore checks) and nobody else; it is then deleted. No data
+  is ever merged, and membership changes no budget math. Backup carries
+  neither members nor invites.
 - A card payment the cover prompt cannot cover is never suggested as Uncategorized
   (that would hide the cash it spent): assign or add income first.
 
@@ -578,13 +596,17 @@ The PR #4 prototype was replaced in v0.2.0 by the migrations in
 `supabase/migrations/` (applied to the dev project; file names match the
 project's migration history). Tables: households, household_members, accounts,
 category_groups, categories (= envelopes), category_months, transactions,
-transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, payees, month_plans. Every table has household-scoped RLS; multi-row
+transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, payees, month_plans, household_invites. Every table has household-scoped RLS; multi-row
 writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transactions`,
 `move_transactions`, `redate_transactions`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
-`export_backup`, `restore_backup`). Triggers create, rename and protect
+`export_backup`, `restore_backup`, and the household people functions
+`invite_household_member`, `cancel_household_invite`, `household_people`,
+`my_household_invites`, `accept_household_invite`,
+`decline_household_invite`, `remove_household_member`, `leave_household`,
+which are `security definer` to read Supabase Auth's emails). Triggers create, rename and protect
 each credit card's payment envelope and reject allocations (and goals) to it;
 another lists typed payees (`remember_payee`). Imported transactions carry an
 `import_key` (unique per account) for duplicate prevention; each account keeps

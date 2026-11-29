@@ -15,7 +15,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -226,6 +226,38 @@ export type Database = {
           },
           {
             foreignKeyName: "envelope_goals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_invites: {
+        Row: {
+          created_at: string
+          email: string
+          household_id: string
+          id: string
+          invited_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          household_id: string
+          id?: string
+          invited_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          household_id?: string
+          id?: string
+          invited_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invites_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
@@ -552,6 +584,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_household_invite: {
+        Args: { p_invite_id: string }
+        Returns: string
+      }
       adjust_category_month: {
         Args: {
           p_assigned_delta?: number
@@ -561,9 +597,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      cancel_household_invite: {
+        Args: { p_invite_id: string }
+        Returns: undefined
+      }
       create_household: { Args: { p_name: string }; Returns: string }
+      decline_household_invite: {
+        Args: { p_invite_id: string }
+        Returns: undefined
+      }
       delete_transactions: { Args: { p_ids: string[] }; Returns: number }
       export_backup: { Args: { p_household_id: string }; Returns: Json }
+      household_people: {
+        Args: { p_household_id: string }
+        Returns: {
+          email: string
+          role: string
+          user_id: string
+        }[]
+      }
       import_envelope_plan: {
         Args: { p_household_id: string; p_month: string; p_rows: Json }
         Returns: undefined
@@ -572,7 +624,16 @@ export type Database = {
         Args: { p_account_id: string; p_format: Json; p_rows: Json }
         Returns: number
       }
+      invite_household_member: {
+        Args: { p_email: string; p_household_id: string }
+        Returns: string
+      }
+      leave_household: { Args: { p_household_id: string }; Returns: undefined }
       mark_income: { Args: { p_ids: string[] }; Returns: number }
+      merge_payees: {
+        Args: { p_ids: string[]; p_name: string }
+        Returns: string
+      }
       move_between_envelopes: {
         Args: {
           p_amount: number
@@ -586,11 +647,23 @@ export type Database = {
         Args: { p_account_id: string; p_ids: string[] }
         Returns: number
       }
+      my_household_invites: {
+        Args: never
+        Returns: {
+          created_at: string
+          household_name: string
+          id: string
+          invited_by_email: string
+        }[]
+      }
       redate_transactions: {
         Args: { p_date: string; p_ids: string[] }
         Returns: number
       }
-      merge_payees: { Args: { p_ids: string[]; p_name: string }; Returns: string }
+      remove_household_member: {
+        Args: { p_household_id: string; p_user_id: string }
+        Returns: undefined
+      }
       rename_payee: { Args: { p_id: string; p_name: string }; Returns: string }
       reorder_categories: {
         Args: { p_category_ids: string[]; p_group_id: string }
@@ -641,3 +714,4 @@ export type Database = {
     }
   }
 }
+

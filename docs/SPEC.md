@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.59.1.
+Version described: 0.60.0.
 
 ## 1. Purpose
 
@@ -35,7 +35,7 @@ src/styles/       all styling: index.css imports one file per area (tokens, base
                   layout, controls, sheets, then each page), in order
 public/icons/     app icons (see CLAUDE.md "App icons")
 supabase/migrations/  every schema change, applied in order
-supabase/functions/   Edge Functions (send-feedback, v0.47.0)
+supabase/functions/   Edge Functions (send-feedback, v0.47.0; invite-household-member, v0.60.0)
 docs/mockups/     static design mockups (reference only, not shipped)
 e2e/              Playwright UI tests (in-memory store)
 e2e-db/           Playwright UI tests against the test database
@@ -162,7 +162,7 @@ visitors get nothing.
 | Table                     | Key columns and rules                                                                                                                                                                                                                                                   |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `households`              | name (1–100 chars). Created only by `create_household`.                                                                                                                                                                                                                 |
-| `household_members`       | household, user (one household per user), role `owner`/`member`.                                                                                                                                                                                                        |
+| `household_members`       | household, user (one household per user), role `owner` (who made it) or `member` (joined by invite, v0.60.0).                                                                                                                                                           |
 | `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.               |
 | `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                            |
 | `categories` (envelopes)  | group, name, `position`, `card_account_id` (set on a card's payment envelope; unique per card), `due_day` (1–31 or null, v0.57.0; display only). Deletable only with no transactions; deleting removes its months (their Assigned returns to Available to Assign).      |
@@ -175,6 +175,7 @@ visitors get nothing.
 | `envelope_goals`          | envelope, `amount` (> 0), `goal_date`, `archived_at` (null = active). At most one active goal per envelope (partial unique index); never on a card's payment envelope (trigger). Cascades when the envelope is deleted. Display only (v0.44.0).                         |
 | `month_plans`             | (household, `YYYY-MM`) → `expected_income` (0 to 999,999,999,999 cents): the month's Expected income (v0.55.0). No row = not set (no limit on Planned). Display only: the limit is the app's check.                                                                     |
 | `payees`                  | name (1–200 chars, trimmed; unique per household ignoring case). The saved payees the form suggests (v0.45.0); transactions keep their payee as text, with no link to this table. Filled by a trigger (below); deleting one changes no transaction.                     |
+| `household_invites`       | household, `email` (lowercased; unique per household), `invited_by`. An email invited to join (v0.60.0); deleted when accepted, declined or cancelled. Members can read their household's; written only by the invite functions.                                        |
 
 Database checks (constraint triggers, deferred to commit where noted):
 `is_transfer = (transfer_id is not null)`; a transfer is exactly two rows in
@@ -185,7 +186,7 @@ has no allocations, is never Income and never a transfer (deferred, v0.34.0).
 Foreign keys that mark something "in use" are deferred `no action`, so deleting
 a whole household cascades but deleting a used account/envelope/group fails.
 
-SQL functions (all `security invoker` except `create_household`):
+SQL functions (all `security invoker` except `create_household` and the household people functions, which read Supabase Auth's emails):
 
 | Function                                                       | Does                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -208,6 +209,14 @@ SQL functions (all `security invoker` except `create_household`):
 | `merge_payees(payees, name)`                                   | Merges 2–500 saved payees into one named as given; every transaction whose payee is one of their names (ignoring case and outer spaces) takes it. Another payee already named so joins in. The one kept has the name, else is the first listed. Returns its id.                                                                                 |
 | `rename_payee(payee, name)`                                    | Renames a saved payee and every transaction whose payee is its name (ignoring case and outer spaces). A name another payee has (ignoring case) merges them: that one stays, spelled as typed, and both payees' transactions take the spelling. Returns the id left.                                                                             |
 | `restore_backup(household, backup)`                            | Loads a backup into an empty household, all or nothing (cards inserted closed so the trigger-made payment envelopes can be swapped for the exported ones); renames the household.                                                                                                                                                               |
+| `invite_household_member(household, email)`                    | The owner records an invite (v0.60.0): a valid email not already a member or invited; at most 5 people counting invites. Called by the `invite-household-member` Edge Function, which then sends the email. Returns the invite's id.                                                                                                            |
+| `cancel_household_invite(invite)`                              | The owner takes an invite back.                                                                                                                                                                                                                                                                                                                 |
+| `household_people(household)`                                  | The household's members with their emails and roles, owner first (members only).                                                                                                                                                                                                                                                                |
+| `my_household_invites()`                                       | Invites to the signed-in user's email, with the household's name and the inviter's email.                                                                                                                                                                                                                                                       |
+| `accept_household_invite(invite)`                              | Joins the invite's household as a member. The user's own household, if any, must hold nothing (the tables `restore_backup` checks) and nobody else; it is deleted.                                                                                                                                                                              |
+| `decline_household_invite(invite)`                             | The invited user deletes an invite to them.                                                                                                                                                                                                                                                                                                     |
+| `remove_household_member(household, user)`                     | The owner takes a member (never the owner) out; the removed person keeps their sign-in and has no household.                                                                                                                                                                                                                                    |
+| `leave_household(household)`                                   | A member (not the owner) leaves.                                                                                                                                                                                                                                                                                                                |
 
 Triggers also: keep an account's `type` and `on_budget` as added;
 create/rename/protect each card's payment envelope (in the
@@ -443,7 +452,8 @@ household. Until the password is saved, a reload or sign-in on that device
 comes back to it (`em.auth.passwordNeeded.<user>` in localStorage). A used
 or expired link returns to Sign in with "This link has expired or was
 already used…". Adding a user with a password (Add user, "Auto confirm")
-still works too.
+still works too. An invite from the dashboard joins no household; one
+sent from Manage → Household (v0.60.0, below) does.
 
 Forgot password? (under Sign in) asks for an email and sends Supabase's
 Reset password email (`resetPasswordForEmail`); the page says the same
@@ -491,7 +501,10 @@ changed security notices use the same look and link only to the app.
 ### Create household
 
 One field, "Household name", and Create. Shown when the signed-in user has no
-household yet.
+household yet. Above it, "Invites to you" (v0.60.0) lists invites to the
+user's email ("Join ⟨household⟩", "Invited by ⟨email⟩") with Join and
+Decline; joining opens that household's budget. Nothing shows without an
+invite.
 
 ### Budget
 
@@ -1101,6 +1114,38 @@ enough to take the account over.
 close the sheet. Beside the desktop list, saving says "The household’s
 name was saved." and Cancel or Escape put the name back.
 
+Below the name (v0.60.0, `src/models/household.ts`,
+`useHouseholdPeople`, `HouseholdPeople`), **People** ("N of 5") lists the
+members by email (the owner first, "Owner" or "Member", "(you)" after the
+user's own) and then the emails invited ("Invited, not joined yet").
+Everyone in a household sees and changes the same budget; a household
+holds at most 5 people, counting invites. Display names are never shown
+to other members. Only the owner (who made the household) sees "Invite
+someone by email" and Send invite, Remove on each member (with a
+confirmation) and Cancel invite on each invite; once full, the form is
+off and says "The household is full: 5 people, counting invites." A
+member sees Leave household instead (with a confirmation), after which
+they have no household (Create household, with any invites). The owner
+cannot leave or be removed, and ownership cannot be handed on.
+
+Send invite calls the `invite-household-member` Edge Function
+(`supabase/functions/invite-household-member/`, deployed by hand): as the
+user it records the invite (`invite_household_member`, which checks
+everything), then with the project's secret key asks Supabase Auth to send
+its Invite user email (the same template as the dashboard's, through
+Bird). It says "Invite sent to ⟨email⟩." An email that already has an
+account gets no email ("… already has an EnoughMoney account, so no email
+was sent. They'll see the invite the next time they sign in. Let them
+know."). If the email can't be sent, the invite is taken back.
+
+The invited person follows the link as in Sign in (You're invited, Choose
+a password) and then sees the invite on the Create household page. Someone
+who already has a household sees "Invites to you" on Manage → Household:
+joining swaps their household for the other, so it works only while
+theirs holds no budget data (accounts, envelopes, rules, tags, payees,
+Expected income) and nobody else; otherwise it says why. A joined member
+can do everything in the budget, including Backup and Restore.
+
 On a phone (v0.52.0) an option opens in a bottom sheet over the list,
 which stays behind it with the greeting and Credit card debt strip: a
 handle, a "Manage" eyebrow and a × Close button head the option's page,
@@ -1378,9 +1423,9 @@ Decided or wanted, but not in the app:
   own branch).
 - Tracking accounts: transfers between two tracking accounts, a total for
   the Tracking group, a net worth figure, closing one with a balance left.
-- Inviting someone into your household from the app (today an invite
-  from the Supabase dashboard creates a new household, v0.50.0), perhaps
-  with a limit of 5 members per household.
+- Household people (v0.60.0): handing ownership to a member, an email
+  telling someone with an account that they were invited, merging a
+  household that already holds a budget into another.
 - Editing an income rule (delete and re-add instead).
 - Budget page: an icon chosen per envelope (every row shows the same
   envelope icon, `EnvelopeIcon`; Manage shows none); the page menu on a

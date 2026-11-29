@@ -21,6 +21,16 @@ import { checkDueDay } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { checkGoalDetails, checkGoalEnvelope } from "./goals";
 import {
+  checkInvite,
+  JOIN_MESSAGES,
+  sortMembers,
+  type HouseholdInvite,
+  type HouseholdMember,
+  type HouseholdPeople,
+  type IncomingInvite,
+  type MemberRole,
+} from "./household";
+import {
   applyPayeeMerge,
   cleanPayeeName,
   findPayee,
@@ -64,6 +74,20 @@ export function createMemoryStore(): DataStore {
   let displayName = "";
   const otherAccounts = new Set(["taken@example.com"]);
   let data: BudgetData | null = null;
+  // The household's other people and invites (the signed-in user is added
+  // as owner or member when listed), and invites to emails from households
+  // the UI tests pretend exist: "joiner@example.com" has one waiting.
+  let role: MemberRole = "owner";
+  let otherMembers: HouseholdMember[] = [];
+  let invites: HouseholdInvite[] = [];
+  let incoming: (IncomingInvite & { email: string })[] = [
+    {
+      id: "invite-parkers",
+      email: "joiner@example.com",
+      householdName: "The Parkers",
+      invitedBy: "pat@example.com",
+    },
+  ];
   const listeners = new Set<(s: UserSession | null) => void>();
   const id = () => crypto.randomUUID();
 
@@ -160,6 +184,26 @@ export function createMemoryStore(): DataStore {
     return txs;
   };
 
+  const emptyHousehold = (name: string): BudgetData => ({
+    household: { id: id(), name },
+    accounts: [],
+    groups: [],
+    envelopes: [],
+    envelopeMonths: [],
+    transactions: [],
+    incomeRules: [],
+    tags: [],
+    goals: [],
+    payees: [],
+    monthPlans: [],
+  });
+  /** The household's people, the signed-in user among them. */
+  const people = (): HouseholdPeople => {
+    budget();
+    const me: HouseholdMember = { userId: session!.userId, email: session!.email, role };
+    return { members: sortMembers([me, ...otherMembers]), invites };
+  };
+
   const checkCurrentPassword = (typed: string) => {
     if (!session) throw new UserFacingError("Sign in first");
     if (password !== null && typed !== password) throw new UserFacingError(WRONG_PASSWORD);
@@ -237,19 +281,10 @@ export function createMemoryStore(): DataStore {
     },
     async createHousehold(name) {
       if (data) throw new UserFacingError("You already belong to a household");
-      data = {
-        household: { id: id(), name },
-        accounts: [],
-        groups: [],
-        envelopes: [],
-        envelopeMonths: [],
-        transactions: [],
-        incomeRules: [],
-        tags: [],
-        goals: [],
-        payees: [],
-        monthPlans: [],
-      };
+      role = "owner";
+      otherMembers = [];
+      invites = [];
+      data = emptyHousehold(name);
     },
     async renameHousehold(_householdId, name) {
       // The database's check on households.name.
@@ -258,6 +293,75 @@ export function createMemoryStore(): DataStore {
         throw new UserFacingError("A household name must be 1–100 characters");
       }
       budget().household.name = name;
+    },
+
+    async loadPeople() {
+      return structuredClone(people());
+    },
+    // Like the invite-household-member function: the database's checks, then
+    // an email unless the address already has an account.
+    async inviteMember(_householdId, text) {
+      budget();
+      const email = checkInvite(people(), session!.userId, text);
+      invites.push({ id: id(), email });
+      return otherAccounts.has(email) ? "existingAccount" : "emailed";
+    },
+    async cancelInvite(inviteId) {
+      if (role !== "owner" || !invites.some((i) => i.id === inviteId)) {
+        throw new UserFacingError("Invite not found");
+      }
+      invites = invites.filter((i) => i.id !== inviteId);
+    },
+    async removeMember(_householdId, userId) {
+      budget();
+      if (role !== "owner")
+        throw new UserFacingError("Only the household's owner can remove people");
+      if (!otherMembers.some((m) => m.userId === userId && m.role !== "owner")) {
+        throw new UserFacingError("Member not found");
+      }
+      otherMembers = otherMembers.filter((m) => m.userId !== userId);
+    },
+    async leaveHousehold() {
+      budget();
+      if (role === "owner") throw new UserFacingError("The owner can't leave the household");
+      data = null;
+      otherMembers = [];
+      invites = [];
+    },
+    async incomingInvites() {
+      if (!session) throw new UserFacingError("Sign in first");
+      const email = normalizeEmail(session.email);
+      return incoming
+        .filter((i) => i.email === email)
+        .map(({ id: inviteId, householdName, invitedBy }) => ({
+          id: inviteId,
+          householdName,
+          invitedBy,
+        }));
+    },
+    // Like accept_household_invite: one's own household must hold no budget
+    // and nobody else. The household joined starts empty here.
+    async acceptInvite(inviteId) {
+      if (!session) throw new UserFacingError("Sign in first");
+      const invite = incoming.find(
+        (i) => i.id === inviteId && i.email === normalizeEmail(session!.email),
+      );
+      if (!invite) throw new UserFacingError(JOIN_MESSAGES.notFound);
+      if (data && otherMembers.length > 0) throw new UserFacingError(JOIN_MESSAGES.shared);
+      if (data && !isEmptyHousehold(data)) throw new UserFacingError(JOIN_MESSAGES.notEmpty);
+      incoming = incoming.filter((i) => i !== invite);
+      data = emptyHousehold(invite.householdName);
+      invites = [];
+      role = "member";
+      otherMembers = [{ userId: id(), email: invite.invitedBy, role: "owner" }];
+    },
+    async declineInvite(inviteId) {
+      if (!session) throw new UserFacingError("Sign in first");
+      const before = incoming.length;
+      incoming = incoming.filter(
+        (i) => !(i.id === inviteId && i.email === normalizeEmail(session!.email)),
+      );
+      if (incoming.length === before) throw new UserFacingError(JOIN_MESSAGES.notFound);
     },
 
     async addAccount(_householdId, { onBudget = true, ...account }) {

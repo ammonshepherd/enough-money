@@ -23,6 +23,11 @@ export interface Budget {
   ) => Promise<void>;
   createHousehold: (name: string) => Promise<void>;
   reload: () => Promise<void>;
+  /**
+   * Runs something against the store that is not budget data, such as the
+   * household's people (Manage → Household), without reloading the budget.
+   */
+  query: <T>(run: (store: DataStore) => Promise<T>) => Promise<T>;
   /** Emails a message to the owner (Manage → Send feedback); changes no data. */
   sendFeedback: (message: string) => Promise<void>;
   /** Manage → Account Info → Change password (the store checks the current one first); changes no data. */
@@ -88,6 +93,8 @@ export function useBudget(store: DataStore): Budget {
     [store, reload],
   );
 
+  const query = useCallback(<T>(run: (s: DataStore) => Promise<T>) => run(store), [store]);
+
   const sendFeedback = useCallback((message: string) => store.sendFeedback(message), [store]);
 
   const changePassword = useCallback(
@@ -106,6 +113,7 @@ export function useBudget(store: DataStore): Budget {
     change,
     createHousehold,
     reload,
+    query,
     sendFeedback,
     changePassword,
     changeEmail,
