@@ -16,7 +16,7 @@ export function PlanStart({ page, onUpload }: { page: Page; onUpload: () => void
     <section className="plan-start" aria-labelledby="plan-start-title">
       <h2 id="plan-start-title">No plan for {page.monthLabel} yet</h2>
       <p>
-        1. Set the income amount you expect to earn this month. Then planned money in each envelope
+        1. Set the income amount you expect to earn this month. Then Planned money in each envelope
         should only add up to that expected amount.
       </p>
       <ExpectedIncome page={page} />
