@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.60.0.
+Version described: 0.60.1.
 
 ## 1. Purpose
 
@@ -544,7 +544,7 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   groups → link to Manage → Envelopes.
 - "No plan for ⟨month⟩ yet" (a dashed purple card under the notices), when the
   month opens with every Planned at $0.00, in two steps, neither required:
-  "1. Set the income you expect this month…" with the suggested amounts and
+  "1. Set the income amount you expect to earn this month…" with the suggested amounts and
   the Expected income field (as in the plan strip's dialog), then "2. Fill in
   Planned…" with "Copy ⟨last month⟩’s Planned" and
   "Copy ⟨last month⟩’s Spent" (each only when last month has some; they fill
