@@ -786,4 +786,21 @@ export function storeRuleTests(makeStore: StoreFactory) {
     );
     expect((await state()).payees).toHaveLength(2);
   });
+
+  it("lists the owner and keeps the owner in the household", async () => {
+    const store = await makeStore();
+    const session = (await store.getSession())!;
+    const householdId = (await store.load())!.household.id;
+    const people = await store.loadPeople(householdId);
+    expect(people.members.find((m) => m.userId === session.userId)?.role).toBe("owner");
+    expect(people.members[0]?.role).toBe("owner");
+
+    await rejects(store.leaveHousehold(householdId), /owner can't leave/);
+    await rejects(store.removeMember(householdId, session.userId), /Member not found/);
+    await rejects(store.removeMember(householdId, crypto.randomUUID()), /Member not found/);
+    await rejects(store.cancelInvite(crypto.randomUUID()), /Invite not found/);
+    await rejects(store.acceptInvite(crypto.randomUUID()), /Invite not found/);
+    await rejects(store.declineInvite(crypto.randomUUID()), /Invite not found/);
+    expect((await store.load())!.household.id).toBe(householdId);
+  });
 }

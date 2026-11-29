@@ -24,6 +24,7 @@ import {
 import { checkDueDay } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { fetchAll } from "./fetchAll";
+import { cleanInviteEmail, sortMembers } from "./household";
 import { checkExpectedIncome } from "./envelopePlan";
 import type { Cents } from "./money";
 import { checkGoalDetails } from "./goals";
@@ -44,6 +45,23 @@ function check(error: PostgrestError | null): void {
     throw new UserFacingError(error.message);
   }
   throw new Error(`${error.message} (${error.code})`);
+}
+
+/**
+ * An Edge Function's failure as a readable error: the functions answer with
+ * { error: "…" }, written for people; no connection says to check it.
+ */
+async function functionError(error: unknown, notSent: string): Promise<never> {
+  if (error instanceof FunctionsHttpError) {
+    const body = (await (error.context as Response).json().catch(() => null)) as {
+      error?: unknown;
+    } | null;
+    if (typeof body?.error === "string") throw new UserFacingError(body.error);
+  }
+  if (error instanceof FunctionsFetchError) {
+    throw new UserFacingError(`${notSent} Check your connection and try again.`);
+  }
+  throw error;
 }
 
 function toSession(
@@ -358,6 +376,76 @@ export function createSupabaseStore(
         .select("id");
       check(error);
       if (!data?.length) throw new UserFacingError("Household not found");
+    },
+
+    async loadPeople(householdId) {
+      const [members, invites] = await Promise.all([
+        db().rpc("household_people", { p_household_id: householdId }),
+        db()
+          .from("household_invites")
+          .select("id, email")
+          .eq("household_id", householdId)
+          .order("created_at")
+          .order("id"),
+      ]);
+      check(members.error);
+      check(invites.error);
+      return {
+        members: sortMembers(
+          (members.data ?? []).map((m) => ({
+            userId: m.user_id,
+            email: m.email,
+            role: m.role === "owner" ? "owner" : "member",
+          })),
+        ),
+        invites: (invites.data ?? []).map((i) => ({ id: i.id, email: i.email })),
+      };
+    },
+
+    async inviteMember(householdId, email) {
+      const { data, error } = await db().functions.invoke("invite-household-member", {
+        body: { householdId, email: cleanInviteEmail(email) },
+      });
+      if (error) await functionError(error, "The invite couldn't be sent.");
+      const outcome = (data as { outcome?: unknown } | null)?.outcome;
+      return outcome === "existingAccount" ? "existingAccount" : "emailed";
+    },
+
+    async cancelInvite(inviteId) {
+      check((await db().rpc("cancel_household_invite", { p_invite_id: inviteId })).error);
+    },
+
+    async removeMember(householdId, userId) {
+      check(
+        (
+          await db().rpc("remove_household_member", {
+            p_household_id: householdId,
+            p_user_id: userId,
+          })
+        ).error,
+      );
+    },
+
+    async leaveHousehold(householdId) {
+      check((await db().rpc("leave_household", { p_household_id: householdId })).error);
+    },
+
+    async incomingInvites() {
+      const { data, error } = await db().rpc("my_household_invites");
+      check(error);
+      return (data ?? []).map((i) => ({
+        id: i.id,
+        householdName: i.household_name,
+        invitedBy: i.invited_by_email,
+      }));
+    },
+
+    async acceptInvite(inviteId) {
+      check((await db().rpc("accept_household_invite", { p_invite_id: inviteId })).error);
+    },
+
+    async declineInvite(inviteId) {
+      check((await db().rpc("decline_household_invite", { p_invite_id: inviteId })).error);
     },
 
     async addAccount(householdId, account) {
@@ -777,20 +865,7 @@ export function createSupabaseStore(
       const { error } = await db().functions.invoke("send-feedback", {
         body: { message: cleanFeedback(message) },
       });
-      if (!error) return;
-      if (error instanceof FunctionsHttpError) {
-        // The function answers with { error: "…" }, written for people.
-        const body = (await (error.context as Response).json().catch(() => null)) as {
-          error?: unknown;
-        } | null;
-        if (typeof body?.error === "string") throw new UserFacingError(body.error);
-      }
-      if (error instanceof FunctionsFetchError) {
-        throw new UserFacingError(
-          "Your feedback couldn't be sent. Check your connection and try again.",
-        );
-      }
-      throw error;
+      if (error) await functionError(error, "Your feedback couldn't be sent.");
     },
   };
 }

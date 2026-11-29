@@ -14,6 +14,7 @@ import { ErrorMessage, Sheet } from "../components";
 import { EnvelopeGroups } from "../EnvelopeGroups";
 import { EnvelopePlanImport } from "../EnvelopePlanImport";
 import { Feedback } from "../Feedback";
+import { HouseholdPeople, IncomingInvites } from "../HouseholdPeople";
 import { IncomeRules } from "../IncomeRules";
 import {
   ExportIcon,
@@ -39,6 +40,7 @@ import { TagSettings } from "../TagSettings";
 interface PageProps {
   budget: Budget;
   data: BudgetData;
+  userId: string;
   email: string;
   displayName: string;
   /** On a phone, closes the option's sheet (pages that finish, like Household, call it). */
@@ -57,16 +59,23 @@ interface Option {
   danger?: boolean;
 }
 
-/** Manage → Household: the household's name. In a phone's sheet, Save and Cancel close it. */
-function HouseholdPage({ budget, data, closeSheet }: PageProps) {
+/**
+ * Manage → Household: the household's name (in a phone's sheet, Save and
+ * Cancel close it), its people and invites, and invites to the user.
+ */
+function HouseholdPage({ budget, data, userId, closeSheet }: PageProps) {
   const household = useHousehold(budget, data);
   return (
-    <section className="list-card" aria-labelledby="household-title">
-      <div className="section-heading">
-        <h2 id="household-title">Household</h2>
-      </div>
-      <RenameHousehold name={household.name} onSave={household.rename} onDone={closeSheet} />
-    </section>
+    <div className="stack">
+      <section className="list-card" aria-labelledby="household-title">
+        <div className="section-heading">
+          <h2 id="household-title">Household</h2>
+        </div>
+        <RenameHousehold name={household.name} onSave={household.rename} onDone={closeSheet} />
+      </section>
+      <HouseholdPeople budget={budget} data={data} userId={userId} />
+      <IncomingInvites budget={budget} hasHousehold />
+    </div>
   );
 }
 
@@ -197,6 +206,7 @@ const OPTIONS = GROUPS.flatMap((g) => g.options);
 export function ManagePage({
   budget,
   data,
+  userId,
   email,
   displayName,
   onSignOut,
@@ -205,6 +215,7 @@ export function ManagePage({
 }: {
   budget: Budget;
   data: BudgetData;
+  userId: string;
   email: string;
   displayName: string;
   onSignOut: () => Promise<void>;
@@ -215,7 +226,7 @@ export function ManagePage({
   const signOut = useAsyncAction(onSignOut);
   const shown = section ?? (desktop ? "groups" : null);
   const option = OPTIONS.find((o) => o.section === shown) ?? null;
-  const pageProps = { budget, data, email, displayName };
+  const pageProps = { budget, data, userId, email, displayName };
 
   // Whether the open sheet was opened from the list here: closing it then
   // goes Back (so Back does not reopen it). Opened by a link from elsewhere

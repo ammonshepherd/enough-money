@@ -242,7 +242,9 @@ function SignedInApp({
     return frame(<p className="loading-message">Loading your budget...</p>);
   }
   if (state.status === "error") return frame(<ErrorMessage error={state.error} />);
-  if (!data) return frame(<CreateHouseholdPage onCreate={budget.createHousehold} />);
+  if (!data) {
+    return frame(<CreateHouseholdPage budget={budget} onCreate={budget.createHousehold} />);
+  }
 
   const pages: Record<Route, JSX.Element> = {
     // key: each month starts fresh (unused envelopes hidden, rows closed).
@@ -270,6 +272,7 @@ function SignedInApp({
       <ManagePage
         budget={budget}
         data={data}
+        userId={session.userId}
         email={session.email}
         displayName={session.displayName}
         onSignOut={store.signOut}

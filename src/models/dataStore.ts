@@ -7,6 +7,7 @@ import type { Backup } from "./backup";
 import type { EmailLink } from "./emailLink";
 import type { EnvelopePlanRow, PlannedAmount } from "./envelopePlan";
 import type { GoalDetails } from "./goals";
+import type { HouseholdPeople, IncomingInvite, InviteOutcome } from "./household";
 import type { Cents } from "./money";
 import type { Month } from "./month";
 import type { ImportedTransaction, ImportFormat } from "./transactionImport";
@@ -106,6 +107,31 @@ export interface DataStore {
   createHousehold(name: string): Promise<void>;
   /** Renames the household (1–100 characters once trimmed; Manage → the household's pencil). */
   renameHousehold(householdId: string, name: string): Promise<void>;
+
+  /** The household's members (with their emails) and the emails invited to join. */
+  loadPeople(householdId: string): Promise<HouseholdPeople>;
+  /**
+   * The owner invites an email (checkInvite's rules; at most
+   * MAX_HOUSEHOLD_PEOPLE counting invites), through the
+   * invite-household-member Edge Function, which also sends Supabase's
+   * Invite user email unless the email already has an account.
+   */
+  inviteMember(householdId: string, email: string): Promise<InviteOutcome>;
+  /** The owner takes an invite back. */
+  cancelInvite(inviteId: string): Promise<void>;
+  /** The owner takes a member (never the owner) out of the household. */
+  removeMember(householdId: string, userId: string): Promise<void>;
+  /** A member (not the owner) leaves; afterwards they have no household. */
+  leaveHousehold(householdId: string): Promise<void>;
+  /** Invites to the signed-in user's email, oldest first. */
+  incomingInvites(): Promise<IncomingInvite[]>;
+  /**
+   * Joins the invite's household as a member. The user's own household, if
+   * any, must hold no budget and nobody else (JOIN_MESSAGES); it is deleted.
+   */
+  acceptInvite(inviteId: string): Promise<void>;
+  /** Says no to an invite (it is deleted). */
+  declineInvite(inviteId: string): Promise<void>;
 
   addAccount(householdId: string, account: NewAccount): Promise<void>;
   /** Changes an account's name, opening balance and opening date. */
