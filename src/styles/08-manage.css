@@ -584,9 +584,23 @@ button.manage-row:hover {
   accent-color: var(--brand);
 }
 
-.payee-tick span {
+/* The name is a button: tapping it renames the payee in place. */
+.payee-name {
   overflow: hidden;
+  min-inline-size: 0;
+  padding: 0.3rem 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payee-name:hover {
+  text-decoration: underline;
 }
 
 .item-list > li.selected {
@@ -598,8 +612,8 @@ button.manage-row:hover {
   border-radius: 12px;
 }
 
-.payee-merge {
-  margin-block-end: 0.75rem;
+.payee-merge .form-actions {
+  align-items: center;
 }
 
 .payee-merge-choices {
@@ -630,6 +644,7 @@ button.manage-row:hover {
 
 .payee-merge-choice .item-detail {
   margin-inline-start: auto;
+  white-space: nowrap;
 }
 
 /* Manage → Household (v0.60.0): Join and Decline side by side on an invite to the user. */
