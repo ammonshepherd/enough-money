@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.60.1.
+Version described: 0.60.2.
 
 ## 1. Purpose
 
@@ -1186,26 +1186,25 @@ none chosen, Envelopes is open.
 - **Payees** (v0.45.0, `usePayees`, `PayeeSettings`): a short
   explanation; "Find a payee" (filters by part of the name, ignoring
   case); the saved payees alphabetically, 50 at a time ("Show N more (M
-  left)"), each with "N transactions" (or "No transactions"), Rename and
-  Delete. Rename works in place (Name, "Also renames it on its N
+  left)"), each a tick box, its name and "N transactions" (or "No
+  transactions"), and Delete (no Rename or Merge links since v0.60.2).
+  Tapping the name renames it in place (Name, "Also renames it on its N
   transactions.", Save, Cancel; Escape cancels) and renames the payee on
   every transaction with its name (`rename_payee`); a name another payee
   has (ignoring case) asks first ("“X” is already a payee. Merge “Y” into
   it? N transactions will be named “X”.") and merges the two. Delete asks
   ("Stop suggesting “X”? Its N transactions keep the name.") and only
   takes it off the list; typing the name again lists it again.
-  Merging (v0.58.0, `merge_payees`): each row also has a tick box and,
-  with two payees or more, Merge. Merge works in place: "Merge into" (the
-  payee picker, offering the other payees), what will happen ("“Y” leaves
-  the list. N transactions will be named “X”."), Merge (only once the
-  typed name is another payee) and Cancel. Ticked payees (kept through a
-  search) show a bar, "N ticked", with Merge… from two on and × to
-  untick; Merge… opens "Name to keep" above the list: each ticked name
-  with its count (the most used chosen first) or Another name (typed),
-  what will happen ("N payees become one. “Z” is already a payee and
-  joins in. N transactions will be named “X”."), Merge N payees and
-  Cancel. A merge keeps the payee that has the name (else the first) and
-  renames every transaction with one of their names, imported ones too.
+  Merging (v0.58.0, `merge_payees`; a sheet since v0.60.2): ticked payees
+  (kept through a search) show a bar, "N ticked", with Merge… from two on
+  and × to untick. Merge… opens the "Merge payees" sheet over the list
+  ("Merge N payees", × in the corner): "Name they will all take", each
+  ticked name with its count (the most used chosen first) or Another name
+  (typed), what will happen ("N payees become one. “Z” is already a payee
+  and joins in. N transactions will be named “X”."), Merge and Cancel.
+  ×, Cancel and Escape close it and keep the ticks; a merge unticks them.
+  A merge keeps the payee that has the name (else the first) and renames
+  every transaction with one of their names, imported ones too.
 - **Backup** (`src/models/backup.ts`, `useBackup`, `BackupExport` in
   `src/views/Backup.tsx`): "Export all data" saves `enough-money-backup-YYYY-MM-DD.json` (format
   `enough-money-backup`, version 1; files made before v0.59.0 say

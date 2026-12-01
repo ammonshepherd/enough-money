@@ -549,12 +549,12 @@ non-card budget balances − all envelope money (P included)`.
   when a typed transaction is saved or a transaction's payee changes;
   imported bank descriptions and transfers are never listed. Picking a
   payee fills only Payee (no envelope, direction or amount). Manage →
-  Payees renames (every transaction with the name too; a name in use
-  merges the two, `rename_payee`), merges (v0.58.0, `merge_payees`:
-  Merge on a row picks the payee to keep; ticked payees merge into one of
-  their names or a new one; a payee already named so joins in, and every
-  transaction with one of their names takes it) and deletes (off the list
-  only). No budget math.
+  Payees renames (tap the name; every transaction with the name too; a
+  name in use merges the two, `rename_payee`), merges (v0.58.0,
+  `merge_payees`; since v0.60.2 only by ticking two or more, then Merge…
+  opens a sheet: one of their names or a new one, Merge, Cancel or ×; a
+  payee already named so joins in, and every transaction with one of
+  their names takes it) and deletes (off the list only). No budget math.
 - Household people (decided in v0.60.0, `src/models/household.ts`):
   Manage → Household lists the members by email (never display names)
   and the emails invited. A household holds at most 5 people, counting

@@ -8,10 +8,9 @@ import {
   type RenamePlan,
 } from "../controllers/usePayees";
 import { messageOf } from "../controllers/errors";
-import { findPayee, MAX_PAYEE_NAME, payeeKey, suggestPayees } from "../models/payees";
+import { MAX_PAYEE_NAME } from "../models/payees";
 import type { BudgetData } from "../models/types";
-import { ErrorMessage } from "./components";
-import { PayeePicker } from "./PayeePicker";
+import { ErrorMessage, Sheet } from "./components";
 
 /** How many payees the list shows before "Show more". */
 const PAGE = 50;
@@ -31,8 +30,8 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
   const page = usePayees(budget, data);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
-  // One row at a time is renamed or merged in place.
-  const [editing, setEditing] = useState<{ id: string; mode: "rename" | "merge" } | null>(null);
+  // One row at a time is renamed in place (tap its name).
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [tickedIds, setTickedIds] = useState<ReadonlySet<string>>(new Set());
   const [mergingTicked, setMergingTicked] = useState(false);
   const remove = useAsyncAction(page.deletePayee);
@@ -40,7 +39,6 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
   const visible = matches.slice(0, shown);
   // Ticks survive a search; a payee gone from the list drops out.
   const ticked = page.payees.filter((p) => tickedIds.has(p.id));
-  const canMerge = page.payees.length >= 2;
 
   const tick = (id: string, on: boolean) => {
     const next = new Set(tickedIds);
@@ -61,9 +59,9 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
         <span className="section-count">{page.payees.length}</span>
       </div>
       <p className="empty-state">
-        Payees typed in a transaction are saved here and suggested the next time you type one.
-        Renaming a payee renames it on its transactions too. Merge one into another, or tick several
-        and merge them into one name. Deleting one only stops suggesting it.
+        Payees typed in a transaction are saved here and suggested the next time you type one. Tap a
+        name to rename it (on its transactions too). Tick two or more to merge them into one name.
+        Deleting one only stops suggesting it.
       </p>
 
       {page.payees.length > 0 && (
@@ -94,9 +92,8 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
             <button
               className="selection-action"
               type="button"
-              aria-expanded={mergingTicked}
-              aria-controls="payee-merge-ticked"
-              onClick={() => setMergingTicked(!mergingTicked)}
+              aria-haspopup="dialog"
+              onClick={() => setMergingTicked(true)}
             >
               Merge…
             </button>
@@ -111,14 +108,21 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
           </button>
         </div>
       )}
-      {mergingTicked && ticked.length >= 2 && (
-        <MergeTicked
-          ticked={ticked}
-          plan={page.planMerge}
-          onSave={page.mergePayees}
-          onDone={(merged) => (merged ? clearTicks() : setMergingTicked(false))}
-        />
-      )}
+      {/* The merge opens over the list, wherever the list is scrolled to. */}
+      <Sheet
+        open={mergingTicked && ticked.length >= 2}
+        label="Merge payees"
+        onClose={() => setMergingTicked(false)}
+      >
+        {() => (
+          <MergeTicked
+            ticked={ticked}
+            plan={page.planMerge}
+            onSave={page.mergePayees}
+            onDone={(merged) => (merged ? clearTicks() : setMergingTicked(false))}
+          />
+        )}
+      </Sheet>
 
       {page.payees.length > 0 && matches.length === 0 && (
         <p className="empty-state">No payee matches “{query.trim()}”.</p>
@@ -127,55 +131,34 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
       {visible.length > 0 && (
         <ul className="item-list" aria-label="Payees">
           {visible.map((payee) =>
-            payee.id === editing?.id ? (
+            payee.id === editingId ? (
               <li className="item payee-edit" key={payee.id}>
-                {editing.mode === "rename" ? (
-                  <PayeeEditor
-                    payee={payee}
-                    plan={(name) => page.planRename(payee.id, name)}
-                    onSave={(name) => page.renamePayee(payee.id, name)}
-                    onDone={() => setEditing(null)}
-                  />
-                ) : (
-                  <MergeInto
-                    payee={payee}
-                    payees={page.payees}
-                    plan={page.planMerge}
-                    onSave={page.mergePayees}
-                    onDone={() => setEditing(null)}
-                  />
-                )}
+                <PayeeEditor
+                  payee={payee}
+                  plan={(name) => page.planRename(payee.id, name)}
+                  onSave={(name) => page.renamePayee(payee.id, name)}
+                  onDone={() => setEditingId(null)}
+                />
               </li>
             ) : (
               <li className={tickedIds.has(payee.id) ? "item selected" : "item"} key={payee.id}>
-                <label className="item-title payee-tick">
+                <span className="item-title payee-tick">
                   <input
                     type="checkbox"
                     checked={tickedIds.has(payee.id)}
                     aria-label={`Tick payee ${payee.name}`}
                     onChange={(e) => tick(payee.id, e.target.checked)}
                   />
-                  <span>{payee.name}</span>
-                </label>
-                <span className="tag-actions">
                   <button
-                    className="text-button"
+                    className="payee-name"
                     type="button"
                     aria-label={`Rename payee ${payee.name}`}
-                    onClick={() => setEditing({ id: payee.id, mode: "rename" })}
+                    onClick={() => setEditingId(payee.id)}
                   >
-                    Rename
+                    {payee.name}
                   </button>
-                  {canMerge && (
-                    <button
-                      className="text-button"
-                      type="button"
-                      aria-label={`Merge payee ${payee.name}`}
-                      onClick={() => setEditing({ id: payee.id, mode: "merge" })}
-                    >
-                      Merge
-                    </button>
-                  )}
+                </span>
+                <span className="tag-actions">
                   <button
                     className="text-button danger"
                     type="button"
@@ -280,76 +263,6 @@ function PayeeEditor({
   );
 }
 
-/** Merging one payee into another (picked by typing), in place of its row. */
-function MergeInto({
-  payee,
-  payees,
-  plan,
-  onSave,
-  onDone,
-}: {
-  payee: PayeeRow;
-  payees: PayeeRow[];
-  plan: (payeeIds: string[], name: string) => MergePlan;
-  onSave: (payeeIds: string[], name: string) => Promise<void>;
-  onDone: () => void;
-}) {
-  const [typed, setTyped] = useState("");
-  const others = payees.filter((p) => p.id !== payee.id);
-  const counts = new Map(others.map((p) => [payeeKey(p.name), p.uses]));
-  const target = findPayee(others, typed);
-  const merge = target ? plan([payee.id, target.id], target.name) : null;
-  const save = useAsyncAction(onSave);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!target) return;
-    const result = await save.run([payee.id, target.id], target.name);
-    if (result.ok) onDone();
-  };
-
-  return (
-    <form
-      className="form"
-      onSubmit={submit}
-      aria-label={`Merge payee ${payee.name}`}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !e.defaultPrevented) {
-          e.preventDefault();
-          onDone();
-        }
-      }}
-    >
-      <p className="item-title">Merge “{payee.name}” into another payee</p>
-      <PayeePicker
-        label="Merge into"
-        value={typed}
-        onChange={(value) => {
-          setTyped(value);
-          save.clearError();
-        }}
-        suggest={(text) => suggestPayees(others, counts, text)}
-      />
-      <p className="empty-state" aria-live="polite">
-        {merge
-          ? `“${payee.name}” leaves the list.${
-              merge.uses > 0 ? ` ${transactions(merge.uses)} will be named “${merge.name}”.` : ""
-            }`
-          : "Type the name of the payee to keep."}
-      </p>
-      <div className="form-actions">
-        <button className="primary-button" type="submit" disabled={!target || save.pending}>
-          Merge
-        </button>
-        <button className="secondary-button" type="button" onClick={onDone}>
-          Cancel
-        </button>
-      </div>
-      <ErrorMessage error={save.error} />
-    </form>
-  );
-}
-
 /** Merging the ticked payees into one name: one of theirs, or a new one. */
 function MergeTicked({
   ticked,
@@ -385,14 +298,23 @@ function MergeTicked({
   };
 
   return (
-    <form
-      className="form payee-merge"
-      id="payee-merge-ticked"
-      onSubmit={submit}
-      aria-label="Merge ticked payees"
-    >
+    <form className="form payee-merge" onSubmit={submit} aria-label="Merge ticked payees">
+      <header className="sheet-header">
+        <div>
+          <span className="sheet-eyebrow">Payees</span>
+          <h2>Merge {ticked.length} payees</h2>
+        </div>
+        <button
+          className="sheet-close"
+          type="button"
+          aria-label="Close"
+          onClick={() => onDone(false)}
+        >
+          ×
+        </button>
+      </header>
       <fieldset className="payee-merge-choices">
-        <legend>Name to keep</legend>
+        <legend>Name they will all take</legend>
         {ticked.map((p) => (
           <label className="payee-merge-choice" key={p.id}>
             <input
@@ -446,9 +368,9 @@ function MergeTicked({
           type="submit"
           disabled={save.pending || (!chosen && !other.trim())}
         >
-          Merge {ticked.length} payees
+          Merge
         </button>
-        <button className="secondary-button" type="button" onClick={() => onDone(false)}>
+        <button className="text-button" type="button" onClick={() => onDone(false)}>
           Cancel
         </button>
       </div>
