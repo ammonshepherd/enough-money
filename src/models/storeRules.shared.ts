@@ -344,6 +344,23 @@ export function storeRuleTests(makeStore: StoreFactory) {
     await store.deleteEnvelope(ids.b);
   });
 
+  it("undoes a month's release from Saved, never below $0.00", async () => {
+    const { store, ids } = await setUp(makeStore);
+    const released = async (month: string) =>
+      (await store.load())!.envelopeMonths.find((m) => m.envelopeId === ids.a && m.month === month)
+        ?.released;
+    await store.adjustEnvelopeMonth(ids.a, "2026-12", { released: 8_000 });
+    // The cover prompt's undo takes back part, then the rest, of what it released.
+    await store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -3_000 });
+    expect(await released("2026-12")).toBe(5_000);
+    await store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -5_000 });
+    expect(await released("2026-12")).toBe(0);
+    await rejects(store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -1 }), /can’t go below/);
+    // A month with no record yet has released nothing to take back.
+    await rejects(store.adjustEnvelopeMonth(ids.a, "2027-01", { released: -1 }), /can’t go below/);
+    expect(await released("2026-12")).toBe(0);
+  });
+
   it("refuses a reorder made from an out-of-date list", async () => {
     const { store, ids } = await setUp(makeStore);
     await rejects(store.reorderEnvelopes(ids.group, [ids.a]), /have changed/);
