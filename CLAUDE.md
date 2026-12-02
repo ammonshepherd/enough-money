@@ -674,6 +674,8 @@ run format, lint, unit, UI and (when `.env.test` is set up) integration tests,
 and open a PR. In the final message report
 the version, changed files, tests run, remaining limitations, and the PR link.
 
+- Changes that leave the built app untouched (CLAUDE.md, docs, proposals)
+  get no version bump and no "what's new" note.
 - Display-only or cosmetic changes are a patch version (z); anything that changes
   the decided math needs the owner's approval first and is a feature version (y).
 - Every version bump adds its "what's new" note to `public/whats-new.json`
@@ -696,3 +698,11 @@ the version, changed files, tests run, remaining limitations, and the PR link.
 - Stacked PRs: before merging the lower PR, keep its branch, retarget the upper
   PR to `main`, and only then delete the lower branch (deleting it first closes
   the upper PR).
+
+## Specs from claude.ai
+
+Specs written in the claude.ai project "Enough Money Budget App" are handed
+to you as text. Before building one, commit it to
+`docs/proposals/<name>.md`. Once it's built, update `docs/SPEC.md` as usual
+and note in the proposal which version shipped it. The repo is the only
+living copy of specs.
