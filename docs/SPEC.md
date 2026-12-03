@@ -37,6 +37,8 @@ public/icons/     app icons (see CLAUDE.md "App icons")
 supabase/migrations/  every schema change, applied in order
 supabase/functions/   Edge Functions (send-feedback, v0.47.0; invite-household-member, v0.60.0)
 docs/mockups/     static design mockups (reference only, not shipped)
+videos/           tutorial video list, transcripts and captions (not shipped;
+                  videos/README.md)
 e2e/              Playwright UI tests (in-memory store)
 e2e-db/           Playwright UI tests against the test database
 integration/      integration and RLS tests against the test database

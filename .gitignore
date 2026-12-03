@@ -14,6 +14,11 @@ supabase/.branches/
 #ignore private files
 private/
 
+# Video files (transcripts and captions in videos/ are kept; see videos/README.md)
+videos/**/*.mp4
+videos/**/*.mov
+videos/**/*.webm
+
 # Database backups made before each merge (npm run backup)
 .backups/
 
