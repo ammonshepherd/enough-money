@@ -23,6 +23,7 @@ function tx(
     memo: "",
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [],
@@ -276,6 +277,7 @@ describe("transactionShortfalls", () => {
     allocations: [],
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
   };
   const spend = (amount: number, ...lines: [string, number][]) => ({
     ...pending,
@@ -357,6 +359,7 @@ describe("budgetWith", () => {
       ],
       isTransfer: false,
       isIncome: false,
+      onCardDebt: false,
     };
     const before = buildBudgetMonth(data, "2026-10");
     const after = buildBudgetMonth(
@@ -447,6 +450,7 @@ describe("a later month that already released Saved", () => {
         allocations: [{ envelopeId: "fun", amount: -2_000 }],
         isTransfer: false,
         isIncome: false,
+        onCardDebt: false,
       },
     ]);
     expect(shortfalls).toEqual([
@@ -477,6 +481,7 @@ describe("a later month that already released Saved", () => {
       allocations: [{ envelopeId: "fun", amount: -2_000 }],
       isTransfer: false,
       isIncome: false,
+      onCardDebt: false,
     };
     expect(transactionShortfalls(data, [cash])).toEqual([]);
     const after = buildBudgetMonth(budgetWith(data, [cash]), "2026-11");
@@ -494,6 +499,7 @@ describe("a later month that already released Saved", () => {
       allocations: [{ envelopeId: "fun", amount: -10_000 }],
       isTransfer: false,
       isIncome: false,
+      onCardDebt: false,
     };
     const data = releasedInNovember();
     const [short, ...rest] = transactionShortfalls(data, [moved]);
@@ -531,6 +537,7 @@ describe("a later month that already released Saved", () => {
       allocations: [{ envelopeId: "fun", amount: -15_000 }],
       isTransfer: false,
       isIncome: false,
+      onCardDebt: false,
     };
     const [short] = transactionShortfalls(releasedInNovember(), [moved]);
     expect(short).toMatchObject({ month: "2026-10", releaseCuts: null });
@@ -771,6 +778,7 @@ describe("income and transactions to review", () => {
           allocations: [{ envelopeId: "food", amount: 2_500 }],
           isTransfer: false,
           isIncome: false,
+          onCardDebt: false,
         },
       ]),
     ).toEqual([]); // a refund never needs covering, even into an empty envelope

@@ -165,6 +165,11 @@ export function CoverCard({
             There isn’t enough money to cover this payment yet. Assign more to {plan.envelopeName}{" "}
             or add income first, then record the payment.
           </p>
+        ) : plan.isCardPurchase ? (
+          <p className="error-message">
+            There isn’t enough money to cover this. Go back and turn on Put on card debt to carry it
+            as card debt, or add income first.
+          </p>
         ) : (
           <p className="error-message">
             There isn’t enough money to cover this. Go back and save it as Uncategorized, or add

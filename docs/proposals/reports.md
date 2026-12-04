@@ -25,28 +25,30 @@ designed, this file becomes their proposal.
 
 ## Decisions that affect reports
 
-### Card purchases put on debt (decided 2026-12-03, not built)
+### Card purchases put on debt (decided 2026-12-03, built in v0.61.0)
 
 The question: a large card purchase (say a $3,000 water heater) that no
 envelope can cover, where the household chooses to carry it as card debt
 instead of emptying other envelopes.
 
-Today it can only be saved as Uncategorized, which gets the money right
-(it raises only what the card owes and shows as the payment envelope's
-Remaining debt) but leaves it in To review forever.
+Before v0.61.0 it could only be saved as Uncategorized, which gets the
+money right (it raises only what the card owes and shows as the payment
+envelope's Remaining debt) but leaves it in To review forever.
 
 Decided solution:
 
-- A **checkbox in the transaction form** ("Put on card debt", card
+- A **switch in the transaction form** ("Put on card debt", card
   purchases only, no envelope) that marks the purchase as decided, so it
   skips To review and its counts. The money math is unchanged: it behaves
-  exactly like a card purchase still to review does today.
+  exactly like a card purchase still to review.
 - The household records **what the debt was for with a tag and a memo**
   (for example tag "Home repair", memo "Water heater"). The purchase is
   never in an envelope, so envelope Spent never includes it.
 
-For reports this means: debt purchases are found by the checkbox flag,
-and grouped or labelled by their tag and memo, not by envelope. A report
+For reports this means: debt purchases are found by the switch's flag
+(`transactions.on_card_debt`, `Transaction.onCardDebt`; the "On card debt"
+search chip on Accounts finds them today) and grouped or labelled by their
+tag and memo, not by envelope. A report
 of spending by purpose should add these to envelope spending using the
 tag, so they are not missed.
 

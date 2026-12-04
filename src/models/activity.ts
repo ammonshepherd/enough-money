@@ -17,6 +17,9 @@ import type { BudgetData, IsoDate, Transaction } from "./types";
 export type ActivityKind = "out" | "in" | "transfer";
 
 /** One envelope's part of a split. */
+/** The category a card purchase put on card debt shows in place of an envelope. */
+export const ON_CARD_DEBT = "On card debt";
+
 export interface ActivityPortion {
   envelopeId: string;
   envelopeName: string;
@@ -35,7 +38,7 @@ export interface ActivityRow {
   amount: Cents;
   /** The account, or "From → To" for a transfer. */
   accountLine: string;
-  /** Envelope name, "Income", "Transfer", "Card credit" or "Uncategorized"; empty for a split. */
+  /** Envelope name, "Income", "Transfer", "Card credit", "On card debt" or "Uncategorized"; empty for a split. */
   category: string;
   /** Still to review: it counts toward nothing until it is decided. */
   toReview: boolean;
@@ -168,11 +171,13 @@ function activityRow(data: BudgetData, tx: Transaction, accountId: string | null
     ? "Income"
     : isCardCredit(tx, onCard)
       ? "Card credit"
-      : tx.allocations.length === 0
-        ? "Uncategorized"
-        : portions.length > 0
-          ? ""
-          : envelopeName(tx.allocations[0]!.envelopeId);
+      : tx.onCardDebt
+        ? ON_CARD_DEBT
+        : tx.allocations.length === 0
+          ? "Uncategorized"
+          : portions.length > 0
+            ? ""
+            : envelopeName(tx.allocations[0]!.envelopeId);
   return {
     ...base,
     kind: tx.amount > 0 ? "in" : "out",

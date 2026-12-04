@@ -522,6 +522,7 @@ export type Database = {
           is_income: boolean
           is_transfer: boolean
           memo: string
+          on_card_debt: boolean
           payee: string
           reconciled: boolean
           source: string
@@ -539,6 +540,7 @@ export type Database = {
           is_income?: boolean
           is_transfer?: boolean
           memo?: string
+          on_card_debt?: boolean
           payee?: string
           reconciled?: boolean
           source?: string
@@ -556,6 +558,7 @@ export type Database = {
           is_income?: boolean
           is_transfer?: boolean
           memo?: string
+          on_card_debt?: boolean
           payee?: string
           reconciled?: boolean
           source?: string
@@ -687,6 +690,7 @@ export type Database = {
           p_is_income?: boolean
           p_is_transfer: boolean
           p_memo: string
+          p_on_card_debt?: boolean
           p_payee: string
           p_reconciled?: boolean
           p_tag_ids?: string[]

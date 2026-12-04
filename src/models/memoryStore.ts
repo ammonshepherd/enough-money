@@ -62,6 +62,7 @@ const MATCH_CHANGED =
 
 /** Same message as the database's allocation check. */
 const TRACKING_ALONE = "A tracking account stands alone: no envelopes, Income or transfers";
+const CARD_DEBT_ONLY = "Only a card purchase without an envelope can be put on card debt";
 
 export function createMemoryStore(): DataStore {
   let session: UserSession | null = null;
@@ -578,6 +579,10 @@ export function createMemoryStore(): DataStore {
           "A card credit lowers what you owe; it cannot go in an envelope or be Income",
         );
       }
+      const onCardDebt = input.onCardDebt ?? false;
+      if (onCardDebt && (!onCard || input.amount >= 0 || input.isIncome || lines.length > 0)) {
+        throw new UserFacingError(CARD_DEBT_ONLY);
+      }
       if (lines.some((a) => a.amount === 0 || Math.sign(a.amount) !== Math.sign(input.amount))) {
         throw new UserFacingError("Every line of a split goes the same way as the transaction");
       }
@@ -599,6 +604,7 @@ export function createMemoryStore(): DataStore {
         memo: input.memo,
         isTransfer: false,
         isIncome: input.isIncome,
+        onCardDebt,
         transferId: null,
         voided: false,
         allocations: lines.map((a) => ({ ...a })),
@@ -654,6 +660,7 @@ export function createMemoryStore(): DataStore {
           isTransfer: false,
           isIncome:
             row.isIncome && row.amount > 0 && account.type !== "credit_card" && account.onBudget,
+          onCardDebt: false,
           transferId: null,
           voided: false,
           allocations: [],
@@ -828,6 +835,8 @@ export function createMemoryStore(): DataStore {
           memo: side.memo,
           isTransfer: true,
           isIncome: false,
+          // Like the SQL trigger: a transfer is never on card debt.
+          onCardDebt: false,
           transferId,
           voided: false,
           allocations: [],
@@ -931,6 +940,7 @@ export function createMemoryStore(): DataStore {
           memo: t.memo,
           is_transfer: t.isTransfer,
           is_income: t.isIncome,
+          on_card_debt: t.onCardDebt,
           transfer_id: t.transferId,
           voided: t.voided,
           import_key: t.importKey,
@@ -1018,6 +1028,7 @@ export function createMemoryStore(): DataStore {
             memo: t.memo,
             isTransfer: t.is_transfer,
             isIncome: t.is_income,
+            onCardDebt: t.on_card_debt ?? false,
             transferId: t.transfer_id,
             voided: t.voided,
             allocations: linesOf(t.id),

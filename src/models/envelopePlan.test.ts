@@ -145,6 +145,7 @@ describe("copying a month's plan", () => {
     memo: "",
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [{ envelopeId, amount }],

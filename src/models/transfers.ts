@@ -90,6 +90,8 @@ export function findTransferMatches(
         !t.voided &&
         !t.transferId &&
         t.allocations.length === 0 &&
+        // Put on card debt is decided: never taken as a transfer's other side.
+        !t.onCardDebt &&
         t.amount === wanted.amount &&
         away(t) <= withinDays &&
         !wanted.excludeIds.includes(t.id),

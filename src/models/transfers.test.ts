@@ -16,6 +16,7 @@ function tx(partial: Partial<Transaction> & Pick<Transaction, "id" | "amount">):
     memo: "",
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [],

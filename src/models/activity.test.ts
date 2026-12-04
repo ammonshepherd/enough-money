@@ -34,6 +34,7 @@ const tx = (partial: Partial<Transaction>): Transaction => ({
   memo: "",
   isTransfer: false,
   isIncome: false,
+  onCardDebt: false,
   transferId: null,
   voided: false,
   allocations: [],
@@ -208,17 +209,19 @@ describe("activity rows", () => {
     expect(amounts("card")).toEqual([30_000]);
   });
 
-  it("names envelopes, Income, card credits and Uncategorized", () => {
+  it("names envelopes, Income, card credits, card debt and Uncategorized", () => {
     const rows = rowsOf([
       tx({ amount: -8_642, allocations: groceries(-8_642) }),
       tx({ amount: 245_000, isIncome: true }),
       tx({ accountId: "card", amount: 1_500 }),
+      tx({ accountId: "card", amount: -300_000, onCardDebt: true }),
       tx({ amount: -2_367 }),
     ]);
     expect(rows.map((r) => [r.category, r.kind, r.toReview])).toEqual([
       ["Groceries", "out", false],
       ["Income", "in", false],
       ["Card credit", "in", false],
+      ["On card debt", "out", false],
       ["Uncategorized", "out", true],
     ]);
   });

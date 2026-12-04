@@ -114,6 +114,13 @@ export interface Transaction {
    * does not count yet.
    */
   isIncome: boolean;
+  /**
+   * Put on card debt: a card purchase in no envelope that the household
+   * decided to carry as card debt, so it is not "to review". Only a mark:
+   * like any card purchase in no envelope it raises what the card owes and
+   * nothing else. What it was for is kept with a tag and the memo.
+   */
+  onCardDebt: boolean;
   /** Shared by the two sides of a transfer (see transfers.ts); null otherwise. */
   transferId: string | null;
   voided: boolean;

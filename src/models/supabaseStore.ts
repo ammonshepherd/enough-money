@@ -341,6 +341,7 @@ export function createSupabaseStore(
           memo: t.memo,
           isTransfer: t.is_transfer,
           isIncome: t.is_income,
+          onCardDebt: t.on_card_debt,
           transferId: t.transfer_id,
           voided: t.voided,
           allocations: t.transaction_allocations.map((a) => ({
@@ -641,6 +642,7 @@ export function createSupabaseStore(
         p_memo: input.memo,
         p_is_transfer: false,
         p_is_income: input.isIncome,
+        p_on_card_debt: input.onCardDebt ?? false,
         // Omitted (undefined) = keep the transaction's tags.
         p_tag_ids: input.tagIds,
         // Omitted = keep its reconciled mark (not reconciled when new).
