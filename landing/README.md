@@ -43,6 +43,16 @@ sample household. Retake them all when a pictured screen changes:
 WebP. `email/envelopes.jpg` is `images/envelopes.webp` cut to its envelope
 rows (600 × 836); cut it again when that picture is retaken.
 
+## Videos
+
+Tutorial videos are planned in `videos/` at the repository root, with
+their transcripts and captions (`videos/README.md`). A video served from
+the site itself goes in `videos/` here (`https://enoughmoney.app/videos/`):
+the `.mp4`, a poster `.jpg` and its `captions.vtt` as a `<track>`. Each file
+must be under Cloudflare's 25 MiB limit. A YouTube embed instead needs
+`frame-src` added to the policy (see the Content Security Policy rule
+above).
+
 ## Sections and the old-link redirect
 
 `legacy-redirect.js` forwards any `#…` address to the app, except the
