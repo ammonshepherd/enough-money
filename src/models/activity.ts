@@ -1,8 +1,8 @@
 /**
  * The Accounts page's transaction lists. All accounts: every transaction
- * dated in one month, across budget accounts, grouped by day, plus the
- * month's money in and out and today's balance. One account open: all its
- * transactions, any month, plus its info pane figures. Both are shown 100
+ * across budget accounts, any month, grouped by day, plus a month's money
+ * in and out and today's balance. One account open: all its transactions,
+ * any month, plus its info pane figures for a month. Both are shown 100
  * rows at a time, and ticked rows add up for reconciling. These are display
  * figures for this page only; they are not Available to Assign.
  */
@@ -199,12 +199,30 @@ export function activityMonth(
   month: Month,
   accountId: string | null = null,
 ): ActivityMonth {
+  return activityDays(data, month, accountId);
+}
+
+/**
+ * All accounts in every month: rows by day (by transaction date), newest
+ * first, for the list under month dividers. Day nets leave transfers out
+ * (their sides cancel), as in one month.
+ */
+export function allAccountsHistory(data: BudgetData): ActivityDay[] {
+  return activityDays(data, null, null).days;
+}
+
+/** Rows by day and their totals, in one month or (month null) every month. */
+function activityDays(
+  data: BudgetData,
+  month: Month | null,
+  accountId: string | null,
+): ActivityMonth {
   const totals: ActivityTotals = { moneyIn: 0, moneyOut: 0 };
   const days: ActivityDay[] = [];
   const byDate = new Map<IsoDate, ActivityDay>();
 
   for (const tx of shownTransactions(data)) {
-    if (monthOf(tx.date) !== month) continue;
+    if (month !== null && monthOf(tx.date) !== month) continue;
     if (accountId !== null && !inAccount(data, tx, accountId)) continue;
     const row = activityRow(data, tx, accountId);
     let day = byDate.get(tx.date);

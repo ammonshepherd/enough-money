@@ -2,12 +2,12 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useAccountsPage } from "../../controllers/useAccountsPage";
 import type { Budget } from "../../controllers/useBudget";
 import { useSidebar } from "../../controllers/useLayout";
-import { formatCents, formatSignedCents } from "../../models/money";
+import { formatCents } from "../../models/money";
 import { addMonths, formatMonth, type Month } from "../../models/month";
 import { accountsHref, type AccountsView } from "../../models/routes";
 import type { BudgetData } from "../../models/types";
 import { AddAccount, type AccountRow } from "../AccountForm";
-import { AccountView } from "../AccountView";
+import { AccountView, AllAccountsTotals, PaneMonth } from "../AccountView";
 import { CardDebt } from "../CardDebt";
 import { Sheet } from "../components";
 import { MenuItem, PageMenu } from "../PageMenu";
@@ -72,10 +72,10 @@ export function AccountsPage({
         />
       ) : (
         <AccountView
-          // A different account (or All accounts in another month) starts fresh:
-          // 100 rows, splits open, nothing ticked. An open account keeps its
-          // list when the month changes; only the pane follows the month.
-          key={open === "all" ? `all|${month}` : open}
+          // A different account (or All accounts) starts fresh: 100 rows,
+          // splits open, nothing ticked. The list stays when the month
+          // changes; only the pane follows the month.
+          key={open}
           budget={budget}
           data={data}
           page={page}
@@ -90,8 +90,9 @@ export function AccountsPage({
 }
 
 /**
- * The accounts list: All accounts first (with the month's money in and out),
- * then Checking, Credit cards and Tracking, each row opening its account.
+ * The accounts list: an info box (every budget account's balance today, the
+ * month picker and the month's money in and out), All accounts, then
+ * Checking, Credit cards and Tracking, each row opening its account.
  * Closed accounts wait behind "Show closed accounts". Accounts are added
  * with Add account in the page menu (a sheet), or on a desktop in the panel
  * on the right.
@@ -116,18 +117,22 @@ function AccountList({
   const [addingTransaction, setAddingTransaction] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
   const panel = useSidebar("panel", userId);
-  const { monthTotals } = page;
-
-  const monthNav = (
-    <div className="budget-month month-nav">
-      <a href={accountsHref(null, addMonths(month, -1))} aria-label="Previous month">
-        ‹
-      </a>
-      <span>{formatMonth(month)}</span>
-      <a href={accountsHref(null, addMonths(month, 1))} aria-label="Next month">
-        ›
-      </a>
-    </div>
+  // The info box: every budget account together, today and in the month picked.
+  const pane = (
+    <section className="account-pane accounts-pane" aria-label="All accounts figures">
+      <AllAccountsTotals
+        balance={page.balanceToday}
+        totals={page.monthTotals}
+        monthLabel={formatMonth(month)}
+        monthNav={
+          <PaneMonth
+            label={formatMonth(month)}
+            previousHref={accountsHref(null, addMonths(month, -1))}
+            nextHref={accountsHref(null, addMonths(month, 1))}
+          />
+        }
+      />
+    </section>
   );
   const groups = (list: typeof page.openGroups, closed = false) =>
     list.map((group) => {
@@ -151,15 +156,12 @@ function AccountList({
       <a
         className="account-row all-accounts-row"
         href={accountsHref("all", month)}
-        aria-label={`Open All accounts, ${formatMonth(month)}: in ${formatCents(monthTotals.moneyIn)}, out ${formatCents(monthTotals.moneyOut)}`}
+        aria-label="Open All accounts: every transaction, every account"
       >
+        {/* Its figures are in the info box above. */}
         <span className="account-row-name">
           All accounts
-          <small>
-            <span className="activity-in">In {formatSignedCents(monthTotals.moneyIn)}</span>
-            {" · "}
-            <span className="activity-out">Out {formatSignedCents(-monthTotals.moneyOut)}</span>
-          </small>
+          <small>Every transaction, every account</small>
         </span>
       </a>
       {page.openAccounts.length === 0 ? (
@@ -193,10 +195,12 @@ function AccountList({
   if (desktop) {
     return (
       <>
-        <div className="activity-band">{monthNav}</div>
         <CardDebt data={data} />
         <div className="activity-work">
-          <div className="activity-table">{list}</div>
+          <div className="activity-table">
+            {pane}
+            {list}
+          </div>
           <SidePanel
             label={addingTransaction ? "Add a transaction" : "Add an account"}
             collapsed={panel.collapsed}
@@ -231,8 +235,8 @@ function AccountList({
       <PageMenu label="Accounts menu">
         <MenuItem onSelect={() => setAdding(true)}>Add account</MenuItem>
       </PageMenu>
-      {monthNav}
       <CardDebt data={data} />
+      {pane}
       {list}
       <Sheet open={adding} label="Add an account" onClose={() => setAdding(false)}>
         {() => <AddAccount page={page} onDone={() => setAdding(false)} />}

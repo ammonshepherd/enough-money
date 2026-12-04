@@ -17,60 +17,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.activity-page .budget-month {
-  padding: 6px 4px;
-  font-size: 0.875rem;
-}
-
-.activity-totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 8px 16px;
-  border-block-end: 1px solid var(--brand-line);
-  background: var(--brand-tint);
-}
-
-.activity-totals div {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.activity-totals dt {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.activity-totals dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.activity-totals .activity-in {
-  color: var(--income);
-}
-
-.activity-totals .activity-out {
-  color: var(--spend-text);
-}
-
-/* Balance today, with reconciled (or cash and card debt) under it. */
-
-.activity-totals .activity-balance-detail {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  white-space: normal;
-}
-
 /* Ticked rows: how many, their total, and what to do with them. Pinned to
    the top while the list scrolls. */
 
@@ -450,36 +396,6 @@
   color: var(--income);
 }
 
-/* The month, the account picker and the totals share one band. */
-
-.activity-band {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-block-size: var(--desktop-band);
-  padding: 0 1rem;
-  border-radius: 0 0 0.875rem 0.875rem;
-  background: var(--brand);
-}
-
-.activity-band .budget-month {
-  gap: 0.25rem;
-  padding: 0;
-  background: transparent;
-}
-
-.activity-band .budget-month span {
-  min-inline-size: 11.5em;
-  text-align: center;
-}
-
-.activity-band .budget-month a:hover {
-  background: rgb(var(--on-brand-rgb) / 0.12);
-}
-
 .desktop .activity-page > .activity-notice {
   margin: var(--desktop-gap) 0 0;
 }
@@ -487,6 +403,12 @@
 /* Above the table and the panel, not in the table's card. */
 .desktop .account-back {
   margin: var(--desktop-gap) 0 0;
+}
+
+/* No month band above (v0.62.0): the panel pins to the top of the page. */
+.activity-page .side-panel {
+  inset-block-start: var(--desktop-gap);
+  max-block-size: calc(100dvh - 2 * var(--desktop-gap));
 }
 
 .activity-work {
@@ -614,14 +536,6 @@
 
 .all-accounts-row {
   border-block-end: 0;
-}
-
-.account-list .activity-in {
-  color: var(--income);
-}
-
-.account-list .activity-out {
-  color: var(--spend-text);
 }
 
 .account-list > .unused-toggle {
@@ -760,12 +674,41 @@
   color: var(--spend-text);
 }
 
-/* All accounts: the In / Out / Balance strip sits in the pane. */
+/* v0.62.0: the month picker sits in the pane, between today's balances and
+   the month's figures, in place of the purple month band. */
 
-.account-pane .activity-totals {
-  padding: 0;
-  border: 0;
-  background: transparent;
+.pane-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px -8px;
+  border-block: 1px solid var(--brand-line);
+  color: var(--brand-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pane-month a {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  color: var(--brand-text);
+  font-size: 1.4rem;
+  text-decoration: none;
+}
+
+.pane-month a:hover {
+  background: rgb(var(--brand-rgb) / 0.08);
+}
+
+/* Collapsed: the picker under the one balance, a little tighter. */
+
+.account-figures.folded + .pane-month {
+  margin-block-end: 0;
 }
 
 .account-actions {

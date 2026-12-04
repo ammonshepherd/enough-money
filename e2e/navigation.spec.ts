@@ -44,10 +44,10 @@ test("Budget and Accounts keep the chosen month in the URL and between them", as
   await expect(page.locator(".budget-month")).toContainText("January 2030");
   await openAllAccounts(page);
   await expect(page).toHaveURL(/#accounts\/all\/2030-01$/);
-  await expect(page.locator(".budget-month")).toContainText("January 2030");
+  await expect(page.locator(".pane-month")).toContainText("January 2030");
   await page.getByRole("link", { name: "Next month" }).click();
   await expect(page).toHaveURL(/#accounts\/all\/2030-02$/);
-  await expect(page.locator(".budget-month")).toContainText("February 2030");
+  await expect(page.locator(".pane-month")).toContainText("February 2030");
   await goTo(page, "Manage");
   await goTo(page, "Budget");
   await expect(page).toHaveURL(/#budget\/2030-02$/);

@@ -6,11 +6,11 @@ import {
   openingBalanceToEntry,
   type AccountKind,
 } from "../models/accounts";
-import { activityMonth } from "../models/activity";
+import { activityBalance, activityMonth } from "../models/activity";
 import { accountBalance } from "../models/budgetMath";
 import { UserFacingError, type NewAccount } from "../models/dataStore";
 import { centsToInput } from "../models/money";
-import type { Month } from "../models/month";
+import { todayIso, type Month } from "../models/month";
 import type { BudgetData, IsoDate } from "../models/types";
 import { requireCents, requireName } from "./input";
 import type { Budget } from "./useBudget";
@@ -65,8 +65,10 @@ export function useAccountsPage(budget: Budget, data: BudgetData, month: Month) 
     /** The list: Checking, Credit cards, then Tracking (off budget), each by name. */
     openGroups: groupAccounts(openAccounts),
     closedGroups: groupAccounts(closedAccounts),
-    /** All accounts' money in and out this month (display only; transfers left out). */
+    /** All accounts' money in and out in the month (display only; transfers left out). */
     monthTotals: activityMonth(data, month).totals,
+    /** All budget accounts' balance today (display only). */
+    balanceToday: activityBalance(data, null, todayIso()),
 
     addAccount: async (form: AccountForm) => {
       const account = readAccountForm(form);

@@ -345,9 +345,8 @@ non-card budget balances − all envelope money (P included)`.
   another month), Edit groups (`#manage/groups`). Accounts list: Add
   account. An account or All accounts open: Collapse/Expand all dates,
   Collapse info pane (only the balance, or Balance Today, stays;
-  remembered per device and user, `layoutPrefs.ts`); an open account also
-  sorts: Date, Name, Amount, Envelope, Income/expense, Ascending or
-  Descending. Manage: Sign out. A desktop keeps its own controls.
+  remembered per device and user, `layoutPrefs.ts`), and sorts: Date,
+  Name, Amount, Envelope, Income/expense, Ascending or Descending. Manage: Sign out. A desktop keeps its own controls.
 - Manage (decided in v0.46.0, named Settings before, list redesigned in
   v0.52.0, `src/views/pages/ManagePage.tsx`): no visible title or
   introduction; a greeting ("Hi, ⟨display name⟩", else the email) heads a
@@ -383,7 +382,7 @@ non-card budget balances − all envelope money (P included)`.
   the card form takes the amount owed as positive.
 - Credit card debt (what the cards owe today, `cardDebt` in
   `src/models/accounts.ts`, display only) shows on every page while above
-  $0.00: under the month band on Budget and Accounts, at the top of
+  $0.00: under the month band on Budget, at the top of Accounts and of
   the Manage list (not its option pages). Its background is one of 30 reds picked once per
   page load (`src/models/cardDebtShades.ts`), with readable text on each.
 - Transactions are added with the floating round + button (bottom right of
@@ -396,30 +395,35 @@ non-card budget balances − all envelope money (P included)`.
   Budget, Accounts, Manage. What is open is in the URL (`#accounts`,
   `#accounts/all`, `#accounts/<id>`, each with `/YYYY-MM`; old `#activity`
   links open All accounts), so Back closes it; the month is shared with
-  Budget. The list: a purple month band (Add account, a sheet, is in the page menu), "All
-  accounts" (the month's In / Out) first, then Checking, Credit cards and
+  Budget. No Accounts view has a month band (v0.62.0): the month picker
+  sits in the info box or pane, between today's balances and the month's
+  figures (`PaneMonth` in `src/views/AccountView.tsx`), and changes only
+  those figures, never a list. The list (Add account, a sheet, is in the
+  page menu): an info box with All accounts' figures (below), "All
+  accounts", then Checking, Credit cards and
   Tracking groups (`groupAccounts`), each row a link with name and balance;
   closed accounts behind "Show closed accounts". Opening one replaces the
   list with an "← Accounts" link (styled as Manage's, outside the pane,
-  v0.51.2) and a sticky info pane (name, pencil; figures in
-  two rows of three, v0.42.3: Month Start, Reconciled (named Current
-  Balance, as the bank does, on a checking account or card; v0.42.1), then
-  Available Balance on a checking account (v0.42.0), Total Owed on a card
-  (its balance at the end of the month, negative) or Current Balance on a
-  tracking account (v0.42.1); then Money In, Money Out and Opening Balance
-  (Extra Paid on a card); figure labels in Title Case; from
-  `accountFigures` in `src/models/activity.ts`, display only; Money In
-  and Money Out count every inflow and outflow of the month, transfers
-  and card payments too (v0.42.3); Month Start, Total Owed and the month
-  figures follow the month, the other balances are today's; Import CSV), its To review list, and every transaction of the
+  v0.51.2) and a sticky info pane (name, pencil; figures in Title Case,
+  from `accountFigures` in `src/models/activity.ts`, display only. Today:
+  Reconciled (named Current Balance, as the bank does, on a checking
+  account or card; v0.42.1), Available Balance on a checking account
+  (v0.42.0) or Current Balance on a tracking account (v0.42.1), and
+  Opening Balance. Then the month picker and the month: Month Start, Money
+  In, Money Out, and on a card Total Owed (its balance at the end of the
+  month, negative) and Extra Paid. Money In and Money Out count every
+  inflow and outflow of the month, transfers and card payments too
+  (v0.42.3); Import CSV), its To review list, and every transaction of the
   account in any month under month dividers (day nets leave transfers out).
-  All accounts keeps the old Activity page: one month, the In / Out /
-  Balance today strip (transfers left out; the balance is as of today, with
-  the reconciled balance under it, or cash and card debt with a card), To
-  review, rows with the account line. Both lists show 100 rows at a time
+  All accounts (the old Activity page; every month since v0.62.0, the
+  same list for every budget account, `allAccountsHistory`): a pane with
+  Balance Today and Reconciled (or Cash and Card Debt with a card), the
+  month picker and the month's Money In and Money Out (transfers left
+  out), To review, rows with the account line. Both lists show 100 rows at a time
   ("Show N more (M left)", `firstRows`; everything is already loaded, no
   paging in Supabase). Day headings newest first, with the day's net; tapping
-  one folds its day (v0.36.0; not remembered). An open account has a search field and sort menu, pinned
+  one folds its day (v0.36.0; not remembered). Both lists (All accounts
+  since v0.62.0) have a search field and sort menu, pinned
   between the info pane and the ticked-rows bar (decided in v0.33.0,
   `src/models/transactionSearch.ts`, display only): typing
   matches payee, memo or an amount; its drop-down offers envelopes (as
@@ -429,7 +433,8 @@ non-card budget balances − all envelope money (P included)`.
   only the chosen envelope's part). Searching hides To review.
   Sorts (v0.36.0, in the page menu on a phone): Date (headings kept), Name,
   Amount, Envelope, Income/expense (one list, each row dated), each
-  ascending or descending. Reset when another account opens. Ticked rows a
+  ascending or descending. Reset when another account (or All accounts)
+  opens, kept when the month changes (so are ticked rows). Ticked rows a
   search hides are not counted or marked. Each row: a checkbox, a bank
   icon (grey = not reconciled,
   green = reconciled), payee (over the account on All accounts), envelope,
