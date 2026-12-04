@@ -80,11 +80,17 @@ test("the list groups accounts by type, with All accounts first and closed ones 
   // Rows are at least 48px tall.
   expect((await accountRow(page, "Checking").boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
-  // All accounts comes first and shows the month's money in and out.
+  // The info box above the list holds the month picker and the month's
+  // money in and out; All accounts comes first.
   await addTransaction(page, { amount: "12.50", payee: "Lunch" });
   await goTo(page, "Accounts");
-  const all = page.getByRole("link", { name: /^Open All accounts/ });
-  await expect(all).toContainText("In $0.00 · Out −$12.50");
+  await expect(page.locator(".budget-month")).toHaveCount(0);
+  const box = page.getByRole("region", { name: "All accounts figures" });
+  await expect(box.locator(".pane-month")).toBeVisible();
+  await expect(box.locator(".account-figure").filter({ hasText: "Money Out" })).toContainText(
+    "−$12.50",
+  );
+  await expect(page.getByRole("link", { name: /^Open All accounts/ })).toBeVisible();
 
   // A closed account waits behind Show closed accounts.
   const form = await editAccount(page, "Old Bank");

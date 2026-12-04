@@ -4,6 +4,7 @@ import {
   accountHistory,
   activityBalance,
   activityMonth,
+  allAccountsHistory,
   daysByMonth,
   firstRows,
   selectionTotal,
@@ -563,6 +564,47 @@ describe("accountHistory", () => {
     const checking = accountHistory(data, "checking");
     expect(checking[1]!.rows.find((r) => r.kind === "transfer")!.amount).toBe(-25_000);
     expect(checking[1]!.net).toBe(5_000);
+  });
+});
+
+describe("allAccountsHistory", () => {
+  const data = budget(
+    [
+      tx({ id: "nov", date: "2026-11-02", amount: -2_000 }),
+      tx({ id: "oct", date: "2026-10-20", amount: 5_000, isIncome: true }),
+      ...transfer("checking", "card", 25_000, "2026-10-20"),
+      tx({ id: "card", accountId: "card", date: "2026-10-19", amount: -3_000 }),
+      tx({ id: "gone", date: "2026-09-01", amount: -700, voided: true }),
+      tx({ id: "loan", accountId: "loan", date: "2026-09-01", amount: -400 }),
+      tx({ id: "sep", date: "2026-09-01", amount: -1_000 }),
+    ],
+    [
+      account("checking", "Main Checking"),
+      account("card", "Discover Card", { type: "credit_card" }),
+      account("loan", "Car loan", { onBudget: false }),
+    ],
+  );
+
+  it("lists every budget account's transactions from every month, newest first", () => {
+    const days = allAccountsHistory(data);
+    expect(days.map((d) => d.date)).toEqual([
+      "2026-11-02",
+      "2026-10-20",
+      "2026-10-19",
+      "2026-09-01",
+    ]);
+    // Voided and tracking-account rows are left out; a transfer shows once.
+    const rows = days.flatMap((d) => d.rows);
+    expect(rows.map((r) => r.tx.id)).not.toContain("gone");
+    expect(rows.map((r) => r.tx.id)).not.toContain("loan");
+    expect(rows.filter((r) => r.kind === "transfer")).toHaveLength(1);
+    expect(days[1]!.net).toBe(5_000);
+  });
+
+  it("holds each month's rows exactly as that month alone shows them", () => {
+    const byMonth = daysByMonth(allAccountsHistory(data));
+    expect(byMonth.map((m) => m.month)).toEqual(["2026-11", "2026-10", "2026-09"]);
+    for (const { month, days } of byMonth) expect(days).toEqual(activityMonth(data, month).days);
   });
 });
 

@@ -4,6 +4,7 @@ import {
   openAccount,
   activityRow,
   addGroupWithEnvelopes,
+  choosePageMenu,
   editCell,
   goTo,
   openActivityMonth,
@@ -47,6 +48,8 @@ async function addSplit(page: Page, payee: string, date: string, first: string, 
 }
 
 const totals = (page: Page) => page.getByRole("definition");
+const payees = (page: Page) =>
+  page.getByRole("region", { name: "Transactions" }).locator(".activity-payee");
 
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
@@ -79,19 +82,23 @@ test("a month's transactions by day, with totals and day nets", async ({ page })
   await add(page, { payee: "Next month", amount: "7.00", date: "2030-02-01" });
 
   await openActivityMonth(page, "2030-01");
-  await expect(page.locator(".budget-month")).toContainText("January 2030");
-  // In and Out leave transfers out on All accounts. The balance is today's,
-  // so these 2030 transactions are not in it yet; none is reconciled.
-  await expect(totals(page)).toHaveText(["+$250.00", "−$25.00", "$500.00", "Reconciled $500.00"]);
+  // No month band: the month picker sits in the info pane.
+  await expect(page.locator(".budget-month")).toHaveCount(0);
+  await expect(page.locator(".account-pane .pane-month")).toContainText("January 2030");
+  // Today's balance first (these 2030 transactions are not in it yet; none
+  // is reconciled), then the month's In and Out, transfers left out.
+  await expect(totals(page)).toHaveText(["$500.00", "$500.00", "+$250.00", "−$25.00"]);
 
-  // Newest day first, each with its net (transfers left out).
+  // Every month, newest first, under month dividers; each day with its net
+  // (transfers left out).
   const list = page.getByRole("region", { name: "Transactions" });
-  await expect(list.getByRole("heading", { level: 2 })).toHaveText([
-    "Fri Jan 4",
-    "Thu Jan 3",
-    "Wed Jan 2",
+  await expect(list.locator(".activity-month-head")).toHaveText(["February 2030", "January 2030"]);
+  await expect(list.locator(".activity-day-head span")).toHaveText([
+    "−$7.00",
+    "$0.00",
+    "+$230.00",
+    "−$5.00",
   ]);
-  await expect(list.locator(".activity-day-head span")).toHaveText(["$0.00", "+$230.00", "−$5.00"]);
 
   // Rows: payee over account, the envelope, and the signed amount.
   const kroger = activityRow(page, "Kroger");
@@ -116,20 +123,41 @@ test("a month's transactions by day, with totals and day nets", async ({ page })
   );
   // Nothing is reconciled with the bank yet: a grey bank.
   await expect(kroger.getByRole("img", { name: "Not reconciled" })).toBeVisible();
-  // Another month's transaction is not listed.
-  await expect(activityRow(page, "Next month")).toHaveCount(0);
+  // Another month's transaction is listed too.
+  await expect(activityRow(page, "Next month")).toBeVisible();
 
-  // The next month reloads the list and the totals.
+  // The next month changes only the pane's month figures, not the list.
+  await kroger.getByRole("checkbox").check();
   await page.getByRole("link", { name: "Next month" }).click();
   await expect(page).toHaveURL(/#accounts\/all\/2030-02$/);
-  await expect(totals(page)).toHaveText(["$0.00", "−$7.00", "$500.00", "Reconciled $500.00"]);
-  await expect(activityRow(page, "Next month")).toBeVisible();
-  await expect(activityRow(page, "Kroger")).toHaveCount(0);
+  await expect(totals(page)).toHaveText(["$500.00", "$500.00", "$0.00", "−$7.00"]);
+  await expect(activityRow(page, "Kroger")).toBeVisible();
+  await expect(kroger.getByRole("checkbox")).toBeChecked();
 
-  // An empty month: a message and zero totals.
+  // An empty month: zero figures, the list unchanged.
   await page.getByRole("link", { name: "Next month" }).click();
-  await expect(page.getByText("No transactions in March 2030.")).toBeVisible();
-  await expect(totals(page)).toHaveText(["$0.00", "$0.00", "$500.00", "Reconciled $500.00"]);
+  await expect(page.locator(".pane-month")).toContainText("March 2030");
+  await expect(totals(page)).toHaveText(["$500.00", "$500.00", "$0.00", "$0.00"]);
+  await expect(activityRow(page, "Next month")).toBeVisible();
+});
+
+test("All accounts can be searched and sorted across every account", async ({ page }) => {
+  await newAccount(page, "Main Checking", "500");
+  await newAccount(page, "Savings", "0");
+  await add(page, { payee: "Coffee", amount: "5.00", date: "2030-01-02" });
+  await add(page, { payee: "Big shop", amount: "80", date: "2030-02-03" });
+  await add(page, { payee: "Coffee again", amount: "4.50", date: "2030-03-01" });
+  await openActivityMonth(page, "2030-01");
+
+  // Typed words match payees in every month and account.
+  const search = page.getByRole("combobox", { name: "Search transactions" });
+  await search.fill("coffee");
+  await expect(payees(page)).toHaveText(["Coffee again", "Coffee"]);
+  await search.fill("");
+
+  // Sorting by amount puts the largest first, each row with its date.
+  await choosePageMenu(page, "Amount");
+  await expect(payees(page)).toHaveText(["Big shop", "Coffee", "Coffee again"]);
 });
 
 test("tapping the payee opens the transaction to edit or delete", async ({ page }) => {
@@ -145,7 +173,7 @@ test("tapping the payee opens the transaction to edit or delete", async ({ page 
   await expect(edit.getByLabel("Payee")).toHaveValue("Lunch");
   await edit.getByRole("button", { name: "Delete transaction" }).click();
   await expect(edit).toBeHidden();
-  await expect(page.getByText("No transactions in January 2030.")).toBeVisible();
+  await expect(page.getByText("No transactions in any account yet.")).toBeVisible();
 });
 
 test("splits open with their parts and close one at a time", async ({ page }) => {
@@ -170,7 +198,8 @@ test("splits open with their parts and close one at a time", async ({ page }) =>
     "↳ KidsKids−$10.00",
     "↳ GroceriesGroceries−$20.00",
   ]);
-  await expect(totals(page).nth(1)).toHaveText("−$60.00");
+  // Money Out (after Balance Today and Reconciled) counts each split once.
+  await expect(totals(page).nth(3)).toHaveText("−$60.00");
 
   // Closing one hides only its parts; tapping again reopens it.
   await pill.click();
@@ -181,13 +210,12 @@ test("splits open with their parts and close one at a time", async ({ page }) =>
   await reopen.click();
   await expect(target.locator(".activity-portion").first()).toBeVisible();
 
-  // Another month resets every split to open.
+  // Another month changes only the pane: a closed split stays closed.
   await target.getByRole("button", { name: "Close split for Target" }).click();
   await page.getByRole("link", { name: "Next month" }).click();
-  await expect(activityRow(page, "February shop")).toBeVisible();
-  await page.getByRole("link", { name: "Previous month" }).click();
-  await expect(target.getByRole("button", { name: "Close split for Target" })).toBeVisible();
-  await expect(target.locator(".activity-portion").first()).toBeVisible();
+  await expect(page.locator(".pane-month")).toContainText("February 2030");
+  await expect(target.getByRole("button", { name: "Open split for Target" })).toBeVisible();
+  await expect(target.locator(".activity-portion").first()).toBeHidden();
 });
 
 test("a closed account's transactions keep its name", async ({ page }) => {
@@ -244,7 +272,9 @@ test("ticking rows shows their total and marks them reconciled", async ({ page }
   await expect(lunch).not.toHaveClass(/checked/);
   await expect(lunch.getByRole("checkbox")).not.toBeChecked();
   // Reconciled counts whatever the date: what the bank should show.
-  await expect(page.locator(".activity-balance-detail")).toHaveText("Reconciled $493.00");
+  await expect(
+    page.locator(".account-figure").filter({ hasText: "Reconciled" }).locator("dd"),
+  ).toHaveText("$493.00");
 
   // In one account a transfer stands for its side there.
   await openAccount(page, "Savings");
@@ -256,14 +286,17 @@ test("ticking rows shows their total and marks them reconciled", async ({ page }
   await bar.getByRole("button", { name: "Mark unreconciled" }).click();
   await expect(transfer.getByRole("img", { name: "Not reconciled" })).toBeVisible();
 
-  // Changing the month (or account) starts with nothing ticked.
+  // Changing the month keeps what is ticked (the list stays); opening
+  // another account starts with nothing ticked.
   await openActivityMonth(page, "2030-01");
   await lunch.getByRole("checkbox").check();
   await expect(bar).toBeVisible();
   await page.getByRole("link", { name: "Next month" }).click();
-  await expect(activityRow(page, "February shop")).toBeVisible();
+  await expect(page.locator(".pane-month")).toContainText("February 2030");
+  await expect(bar).toContainText("1 selected");
+  await openAccount(page, "Checking");
   await expect(bar).toHaveCount(0);
-  await page.getByRole("link", { name: "Previous month" }).click();
+  await openActivityMonth(page, "2030-01");
   await expect(lunch.getByRole("checkbox")).not.toBeChecked();
 
   // Clear unticks everything without saving.

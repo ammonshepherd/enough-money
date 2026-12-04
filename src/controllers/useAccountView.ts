@@ -4,6 +4,7 @@ import {
   accountHistory,
   activityBalance,
   activityMonth,
+  allAccountsHistory,
   daysByMonth,
   firstRows,
   selectionTotal,
@@ -68,27 +69,28 @@ export interface BatchPlan {
 }
 
 interface SearchState {
-  accountId: string | null;
+  /** What is open: an account's id, or "all" for All accounts. */
+  view: string;
   text: string;
   /** The chips, "what" first (see addFilter). */
   filters: SearchFilter[];
   sort: Sort;
 }
-const NO_SEARCH: SearchState = { accountId: null, text: "", filters: [], sort: DEFAULT_SORT };
+const NO_SEARCH: Omit<SearchState, "view"> = { text: "", filters: [], sort: DEFAULT_SORT };
 
 /** Rows shown at first, and added by each "Show more". */
 export const ROWS_PER_PAGE = 100;
 
 /**
- * What the Accounts page shows with something open. All accounts (the old
- * Activity page): one month's transactions by day, its totals and today's
- * balance. One account: all its transactions, any month, under month
- * dividers, plus its info pane figures for the month. Either way: the
+ * What the Accounts page shows with something open: All accounts (every
+ * budget account) or one account. Either way: every transaction, any
+ * month, by day under month dividers; the info pane's figures for the month
+ * picked (All accounts: its money in and out, and today's balance); the
  * transactions still to review (from any month), "Mark as Income", rows
  * shown 100 at a time, and ticking rows to mark them reconciled with the
- * bank. Adding and editing go through useTransactionEntry. An open account
- * can also be searched and sorted (transactionSearch.ts); that starts over
- * when another account opens, and stays when the month changes.
+ * bank. Adding and editing go through useTransactionEntry. The list can be
+ * searched and sorted (transactionSearch.ts); that starts over when
+ * another account (or All accounts) opens, and stays when the month changes.
  */
 export function useAccountView(
   budget: Budget,
@@ -107,10 +109,10 @@ export function useAccountView(
     canBeIncome: tx.amount > 0 && !cards.has(tx.accountId) && isToReview(tx, false),
   });
 
-  // All accounts follows the month; an open account lists every month.
+  // Every month, under month dividers; only the info pane follows the month.
   const allDays = useMemo(
-    () => (accountId === null ? activityMonth(data, month).days : accountHistory(data, accountId)),
-    [data, month, accountId],
+    () => (accountId === null ? allAccountsHistory(data) : accountHistory(data, accountId)),
+    [data, accountId],
   );
   const monthTotals = useMemo(() => activityMonth(data, month).totals, [data, month]);
   const balance = useMemo(() => activityBalance(data, null, todayIso()), [data]);
@@ -123,18 +125,21 @@ export function useAccountView(
   // Rows shown: 100, then 100 more each time. Edits keep what is loaded.
   const [limit, setLimit] = useState(ROWS_PER_PAGE);
 
-  // Search and sort, open account only. They belong to the account open.
-  const [searchState, setSearchState] = useState<SearchState>({ ...NO_SEARCH, accountId });
-  const search =
-    accountId !== null && searchState.accountId === accountId ? searchState : NO_SEARCH;
-  const updateSearch = (change: Partial<Omit<SearchState, "accountId">>) => {
-    setSearchState({ ...search, ...change, accountId });
+  // What is open. Search, sort and ticked rows belong to it: opening
+  // something else starts them over, so nothing ticked is ever out of sight.
+  const view = accountId ?? "all";
+
+  // Search and sort.
+  const [searchState, setSearchState] = useState<SearchState>({ ...NO_SEARCH, view });
+  const search = searchState.view === view ? searchState : NO_SEARCH;
+  const updateSearch = (change: Partial<Omit<SearchState, "view">>) => {
+    setSearchState({ ...search, ...change, view });
     setLimit(ROWS_PER_PAGE);
   };
   const searching = search.text.trim() !== "" || search.filters.length > 0;
   const choices = useMemo(
-    () => (accountId === null ? [] : searchChoices(allDays, data, search.filters)),
-    [allDays, data, accountId, search.filters],
+    () => searchChoices(allDays, data, search.filters),
+    [allDays, data, search.filters],
   );
   const found = useMemo(
     () =>
@@ -152,10 +157,7 @@ export function useAccountView(
   const page = useMemo(() => firstRows(listDays, limit), [listDays, limit]);
   const flatRows = flat ? flat.slice(0, limit) : null;
 
-  // Ticked rows, by transaction id. They belong to what is open (and on All
-  // accounts to the month): changing it starts empty, so nothing ticked is
-  // ever out of sight.
-  const view = accountId ?? `all|${month}`;
+  // Ticked rows, by transaction id.
   const [ticked, setTicked] = useState({ view, ids: NOTHING });
   const rows = flatRows ? flatRows.map((f) => f.row) : page.days.flatMap((day) => day.rows);
   const selected = new Set(
@@ -248,7 +250,7 @@ export function useAccountView(
     balance,
     /** An open account's info pane figures; the month ones follow the month picked. */
     figures,
-    /** The rows shown so far, by day (and by month for an open account), newest first. */
+    /** The rows shown so far, by day (and by month), newest first. */
     days: page.days,
     months: daysByMonth(page.days),
     /** Sorted other than by date: the rows shown so far, each with its date (else null). */
@@ -267,7 +269,7 @@ export function useAccountView(
       .map((tx) => tx.id),
     hasOpenAccounts: data.accounts.some((a) => !a.closedAt),
 
-    /** Searching an open account: what is typed, the chosen envelope or kind, and the order. */
+    /** Searching the list: what is typed, the chosen envelope or kind, and the order. */
     search: {
       text: search.text,
       /** The chips: each choice's drop-down value and name. */
@@ -282,7 +284,7 @@ export function useAccountView(
       /** The sorts this account offers (no Envelope in a tracking account). */
       sortKeys:
         account?.onBudget === false ? SORT_KEYS.filter((k) => k.value !== "envelope") : SORT_KEYS,
-      /** Envelopes and kinds this account has, with counts. */
+      /** Envelopes and kinds the list has, with counts. */
       choices,
       /** Something typed or chosen: To review steps aside and the matches add up. */
       searching,

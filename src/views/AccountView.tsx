@@ -6,7 +6,7 @@ import { useAccountPaneCollapsed, useSidebar } from "../controllers/useLayout";
 import { formFromTransaction } from "../controllers/useTransactionEntry";
 import { asDebt, formatCents, formatSignedCents } from "../models/money";
 import type { Month } from "../models/month";
-import type { AccountFigures } from "../models/activity";
+import type { AccountFigures, ActivityBalance, ActivityTotals } from "../models/activity";
 import { accountsHref } from "../models/routes";
 import type { BudgetData, Transaction } from "../models/types";
 import { EditAccount } from "./AccountForm";
@@ -27,13 +27,14 @@ type Page = ReturnType<typeof useAccountsPage>;
 type Tool = "review" | "edit" | "import";
 
 /**
- * Accounts with something open: All accounts (one month, like the old
- * Activity page) or one account (all its transactions). An info pane pinned
- * to the top (under an "← Accounts" link back to the list) holds the name, the figures, and for an open account the
- * pencil (edit) and Import CSV; To review and the transaction list follow.
- * An open account adds a search field and sort menu, pinned between the
- * pane and the ticked-rows bar; while a search is on, To review steps
- * aside so only the matches show.
+ * Accounts with something open: All accounts (every budget account) or one
+ * account, each listing every transaction under month dividers. An info
+ * pane pinned to the top (under an "← Accounts" link back to the list)
+ * holds the name, today's balances, the month picker with the month's
+ * figures under it, and for an open account the pencil (edit) and Import
+ * CSV; To review and the transaction list follow. A search field and sort
+ * menu sit pinned between the pane and the ticked-rows bar; while a search
+ * is on, To review steps aside so only the matches show.
  * On a desktop, editing (a transaction or the account), importing, adding
  * a transaction (the panel's Add transaction, starting in the open account)
  * and To review sit in the panel on the right.
@@ -139,15 +140,7 @@ export function AccountView({
 
   const title = account?.name ?? "All accounts";
   const monthNav = (
-    <div className="budget-month month-nav">
-      <a href={view.previousHref} aria-label="Previous month">
-        ‹
-      </a>
-      <span>{view.monthLabel}</span>
-      <a href={view.nextHref} aria-label="Next month">
-        ›
-      </a>
-    </div>
+    <PaneMonth label={view.monthLabel} previousHref={view.previousHref} nextHref={view.nextHref} />
   );
 
   // The way back sits above the info pane, a solid pill (.back-link), and
@@ -179,29 +172,43 @@ export function AccountView({
         )}
       </div>
       {paneCollapsed ? (
-        <dl className="account-figures folded" aria-label={`${title} balance`}>
-          {view.figures ? (
-            <Figure label={balanceLabel} cents={headline(view.figures)} />
-          ) : (
-            <Figure label="Balance Today" cents={view.balance.today} />
-          )}
-        </dl>
+        <>
+          <dl className="account-figures folded" aria-label={`${title} balance`}>
+            {view.figures ? (
+              <Figure label={balanceLabel} cents={headline(view.figures)} />
+            ) : (
+              <Figure label="Balance Today" cents={view.balance.today} />
+            )}
+          </dl>
+          {/* A card's headline (Total Owed) is the month's: its month stays in sight. */}
+          {isCard && monthNav}
+        </>
       ) : view.figures ? (
-        <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
-          {/* Balances on the first row, the month's flow on the second. */}
-          <Figure label="Month Start" cents={view.figures.monthStart} />
-          <Figure label={reconciledLabel} cents={view.figures.reconciled} />
-          <Figure label={balanceLabel} cents={headline(view.figures)} />
-          <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
-          <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
-          {view.figures.extraPaid === null ? (
+        <>
+          {/* Today's balances first; then the month picked and its figures. */}
+          <dl className="account-figures" aria-label={`${title} balances today`}>
+            <Figure label={reconciledLabel} cents={view.figures.reconciled} />
+            {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
             <Figure label="Opening Balance" cents={view.figures.opening} />
-          ) : (
-            <Figure label="Extra Paid" cents={view.figures.extraPaid} />
-          )}
-        </dl>
+          </dl>
+          {monthNav}
+          <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
+            <Figure label="Month Start" cents={view.figures.monthStart} />
+            <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
+            <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
+            {isCard && <Figure label={balanceLabel} cents={view.figures.monthEnd} />}
+            {view.figures.extraPaid !== null && (
+              <Figure label="Extra Paid" cents={view.figures.extraPaid} />
+            )}
+          </dl>
+        </>
       ) : (
-        <AllAccountsTotals view={view} />
+        <AllAccountsTotals
+          balance={view.balance}
+          totals={view.totals}
+          monthLabel={view.monthLabel}
+          monthNav={monthNav}
+        />
       )}
       {editable && !paneCollapsed && (
         <div className="account-actions">
@@ -216,7 +223,7 @@ export function AccountView({
   const list = (
     <TransactionList
       days={view.days}
-      months={account ? view.months : undefined}
+      months={view.months}
       flatRows={view.flatRows}
       highlightEnvelopeId={view.search.envelopeId}
       leftCount={view.leftCount}
@@ -225,9 +232,7 @@ export function AccountView({
       emptyText={
         view.search.searching
           ? "No transactions match."
-          : account
-            ? `No transactions in ${account.name} yet.`
-            : `No transactions in ${view.monthLabel}.`
+          : `No transactions in ${account ? account.name : "any account"} yet.`
       }
       showAccount={!account}
       selected={view.selected}
@@ -243,7 +248,7 @@ export function AccountView({
   );
   const review = <ReviewCard view={view} onEdit={edit} />;
   // The sort menu sits beside the search on a desktop; a phone has it in the page menu.
-  const search = account && <TransactionSearch search={view.search} showSort={desktop} />;
+  const search = <TransactionSearch search={view.search} showSort={desktop} />;
 
   // Day headings show unless the list is sorted other than by date.
   const shownDays = view.flatRows ? [] : view.days.map((day) => day.date);
@@ -260,38 +265,34 @@ export function AccountView({
           Collapse info pane
         </MenuItem>
       </MenuGroup>
-      {account && (
-        <>
-          <MenuGroup label="Sort by">
-            {view.search.sortKeys.map((key) => (
-              <MenuItem
-                key={key.value}
-                radio
-                checked={view.search.sort.key === key.value}
-                onSelect={() => view.search.setSortKey(key.value)}
-              >
-                {key.label}
-              </MenuItem>
-            ))}
-          </MenuGroup>
-          <MenuGroup label="Order">
-            <MenuItem
-              radio
-              checked={view.search.sort.direction === "asc"}
-              onSelect={() => view.search.setSortDirection("asc")}
-            >
-              Ascending
-            </MenuItem>
-            <MenuItem
-              radio
-              checked={view.search.sort.direction === "desc"}
-              onSelect={() => view.search.setSortDirection("desc")}
-            >
-              Descending
-            </MenuItem>
-          </MenuGroup>
-        </>
-      )}
+      <MenuGroup label="Sort by">
+        {view.search.sortKeys.map((key) => (
+          <MenuItem
+            key={key.value}
+            radio
+            checked={view.search.sort.key === key.value}
+            onSelect={() => view.search.setSortKey(key.value)}
+          >
+            {key.label}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuGroup label="Order">
+        <MenuItem
+          radio
+          checked={view.search.sort.direction === "asc"}
+          onSelect={() => view.search.setSortDirection("asc")}
+        >
+          Ascending
+        </MenuItem>
+        <MenuItem
+          radio
+          checked={view.search.sort.direction === "desc"}
+          onSelect={() => view.search.setSortDirection("desc")}
+        >
+          Descending
+        </MenuItem>
+      </MenuGroup>
     </PageMenu>
   );
   const notice = !view.hasOpenAccounts && (
@@ -391,7 +392,6 @@ export function AccountView({
     <>
       {desktop ? (
         <>
-          <div className="activity-band">{monthNav}</div>
           <CardDebt data={data} />
           {notice}
           {back}
@@ -418,7 +418,6 @@ export function AccountView({
       ) : (
         <>
           {menu}
-          {monthNav}
           <CardDebt data={data} />
           {back}
           <div className="account-sticky">
@@ -487,29 +486,88 @@ function Figure({
   );
 }
 
-/** All accounts: the month's money in and out, and today's balance (cash and card debt under it). */
-function AllAccountsTotals({ view }: { view: ReturnType<typeof useAccountView> }) {
-  const { balance, totals } = view;
+/**
+ * Every budget account together: today's balance (cash and card debt, or
+ * the reconciled balance, under it), then the month picker and the month's
+ * money in and out (transfers left out). On the accounts list and on All
+ * accounts.
+ */
+export function AllAccountsTotals({
+  balance,
+  totals,
+  monthLabel,
+  monthNav,
+}: {
+  balance: ActivityBalance;
+  totals: ActivityTotals;
+  monthLabel: string;
+  monthNav: ReactNode;
+}) {
   return (
-    <dl className="activity-totals" aria-label={`Totals for ${view.monthLabel}`}>
-      <div>
-        <dt>In</dt>
-        <dd className="activity-in">{formatSignedCents(totals.moneyIn)}</dd>
-      </div>
-      <div>
-        <dt>Out</dt>
-        <dd className="activity-out">{formatSignedCents(-totals.moneyOut)}</dd>
-      </div>
-      <div className="activity-balance">
-        <dt>Balance Today</dt>
-        <dd>{formatCents(balance.today)}</dd>
-        <dd className="activity-balance-detail">
-          {balance.hasCards
-            ? `Cash ${formatCents(balance.cash)} · Card debt ${formatCents(asDebt(balance.cardsOwe))}`
-            : `Reconciled ${formatCents(balance.reconciled)}`}
-        </dd>
-      </div>
-    </dl>
+    <>
+      <dl className="account-figures" aria-label="All accounts balance today">
+        <div className="account-figure">
+          <dt>Balance Today</dt>
+          <dd>{formatCents(balance.today)}</dd>
+        </div>
+        <div className="account-figure">
+          {balance.hasCards ? (
+            <>
+              <dt>Cash</dt>
+              <dd>{formatCents(balance.cash)}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Reconciled</dt>
+              <dd>{formatCents(balance.reconciled)}</dd>
+            </>
+          )}
+        </div>
+        {balance.hasCards && (
+          <div className="account-figure">
+            <dt>Card Debt</dt>
+            <dd>{formatCents(asDebt(balance.cardsOwe))}</dd>
+          </div>
+        )}
+      </dl>
+      {monthNav}
+      <dl className="account-figures" aria-label={`All accounts totals for ${monthLabel}`}>
+        <div className="account-figure in">
+          <dt>Money In</dt>
+          <dd>{formatSignedCents(totals.moneyIn)}</dd>
+        </div>
+        <div className="account-figure out">
+          <dt>Money Out</dt>
+          <dd>{formatSignedCents(-totals.moneyOut)}</dd>
+        </div>
+      </dl>
+    </>
+  );
+}
+
+/**
+ * The month picker inside an info pane (decided in v0.62.0, in place of the
+ * purple month band): it changes only the figures under it, never the list.
+ */
+export function PaneMonth({
+  label,
+  previousHref,
+  nextHref,
+}: {
+  label: string;
+  previousHref: string;
+  nextHref: string;
+}) {
+  return (
+    <nav className="pane-month" aria-label="Month">
+      <a href={previousHref} aria-label="Previous month">
+        ‹
+      </a>
+      <span aria-live="polite">{label}</span>
+      <a href={nextHref} aria-label="Next month">
+        ›
+      </a>
+    </nav>
   );
 }
 

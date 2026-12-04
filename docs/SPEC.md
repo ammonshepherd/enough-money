@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.61.0.
+Version described: 0.62.0.
 
 ## 1. Purpose
 
@@ -48,9 +48,9 @@ scripts/          test-database seed script and its safety guard
 Key model modules: `budgetMath.ts` (all budget math), `money.ts` (parse and
 format cents), `month.ts` (`YYYY-MM` helpers, `formatDay`), `routes.ts`,
 `accounts.ts` (card opening balance sign, list groups), `activity.ts` (the
-Accounts page's lists: All accounts' month and an open account's history by
+Accounts page's lists: All accounts' and an open account's history by
 day, day nets, totals, info pane figures, 100 rows at a time),
-`transactionSearch.ts` (searching and sorting an open account), `transfers.ts` (linked transfers and
+`transactionSearch.ts` (searching and sorting the Accounts lists), `transfers.ts` (linked transfers and
 matching), `transactionImport.ts` + `csv.ts` (bank CSV, matching typed transactions), `envelopePlan.ts` (plan
 CSV), `incomeRules.ts`, `dataStore.ts` (the store interface), `supabaseStore.ts`,
 `memoryStore.ts`, `store.ts` (picks one), `layoutPrefs.ts` (desktop
@@ -346,8 +346,8 @@ These are implemented in `budgetMath.ts` and the controllers:
   Edit groups (opens `#manage/groups`).
   Accounts list — Add account. An account or All accounts open — View:
   Collapse all dates / Expand all dates (only with day headings), Collapse
-  info pane (on/off); an open account also Sort by (Date, Name, Amount,
-  Envelope, Income/expense) and Order (Ascending, Descending). Manage —
+  info pane (on/off), Sort by (Date, Name, Amount, Envelope,
+  Income/expense) and Order (Ascending, Descending). Manage —
   Sign out. A desktop has no page menu: those pages keep their own controls
   (the sort menus beside the search, Sign out on Manage, Add account in
   the panel).
@@ -385,7 +385,8 @@ These are implemented in `budgetMath.ts` and the controllers:
   `src/models/accounts.ts`, display only), every page shows "CREDIT CARD
   DEBT" (14px) and the amount (26px, negative: debt, v0.42.3) in a rounded strip with 12px space
   above and below: under the month band on Budget (above Available to
-  Assign) and Accounts, and at the top of the Manage list (not its option pages). Its background is one of 30 reds, pale to deep
+  Assign), at the top of Accounts (above its info box or "← Accounts"
+  link; v0.62.0), and at the top of the Manage list (not its option pages). Its background is one of 30 reds, pale to deep
   (`SHADES` in `src/models/cardDebtShades.ts`), picked at random once per
   page load, so it changes with every refresh; the text is near-black or
   white, whichever reads better (at least 4.5:1). Hidden at $0.00 or less.
@@ -719,15 +720,20 @@ the list comes back where it was scrolled.
 
 **The list** (nothing open):
 
-- The month band as on Budget ("OCTOBER 2026", ‹ › links to
-  `#accounts/YYYY-MM`). On a phone, Add account in the page menu (v0.36.0;
+- No month band (v0.62.0). On a phone, Add account in the page menu (v0.36.0;
   before, a button under the open accounts) opens "Add an account" in a sheet: Checking / Credit card / Tracking choice, Account
   name, "Opening balance" (checking, tracking) or "Amount owed on the
   opening date" (card), Opening date (default today); a card shows a short
   explanation of its payment envelope, a tracking account one of standing
-  alone (a loan is entered as a negative balance). Adding closes the sheet. Then the card debt strip.
-- "All accounts" first, with the month's money in and out under it ("In
-  +$X · Out −$Y", transfers left out, as on All accounts).
+  alone (a loan is entered as a negative balance). Adding closes the sheet. The card debt strip
+  comes first.
+- An info box (v0.62.0, "All accounts figures", the info pane's tint, edge
+  to edge, not pinned) with the same figures as All accounts' pane: today's
+  balances, the month picker (‹ OCTOBER 2026 ›, links to
+  `#accounts/YYYY-MM`) and the month's money in and out (see All accounts
+  open).
+- "All accounts" (a link, "Open All accounts…", with "Every transaction,
+  every account" under it), then the accounts.
 - Then groups (`groupAccounts` in `src/models/accounts.ts`): CHECKING,
   CREDIT CARDS, TRACKING (tracking accounts, see below), each
   a tinted bar like Budget's groups, empty ones left out; accounts by name.
@@ -757,43 +763,48 @@ $0.00 balance.
 
 **An account open** (`#accounts/<id>`):
 
-- The month band (‹ › keep the account open), the card debt strip, a
+- No month band (v0.62.0): the card debt strip, then a
   purple "← Accounts" link ("Back to accounts", to the list; a solid pill,
   `.back-link`, outside the pane, scrolling away; v0.51.2), then
   the info pane, pinned to the top while the list scrolls (with the search and
-  sort row, on an open account, and the bar of ticked rows under it): an
+  sort row and the bar of ticked rows under it): an
   edge-to-edge `#F3EEF8` band, no frame around it.
   - Line 1: the account name
     (`<h2>`; "Closed" tag on a closed account), and a pencil (44×44, "Edit
     ⟨name⟩") on an open account.
   - Figures (`accountFigures` in `activity.ts`, display only; label 9px
     uppercase, written in Title Case since v0.42.1, amount 15px 800),
-    three columns, balances on row 1 and the month's flow on row 2
-    (v0.42.3). Row 1: MONTH START (every transaction dated before the
-    month's first day: `accountBalance` with `before`), then CURRENT BALANCE
-    on a checking account or card, as the bank names it (v0.42.1),
-    RECONCILED on a tracking account (opening balance plus reconciled
-    transactions), then AVAILABLE BALANCE on a checking account and CURRENT
-    BALANCE on a tracking account (every transaction, any date), or TOTAL
-    OWED on a card: its balance at the end of the month shown (every
-    transaction dated up to the month's last day, `monthEnd`), negative
-    as all debt is (v0.42.3). Row 2: MONEY IN (green) and MONEY OUT (red)
-    for the month shown: every inflow and outflow of the account dated in
+    three columns, in two parts (v0.62.0): today's balances, then the
+    month picker and the month's figures under it.
+    Today: CURRENT BALANCE on a checking account or card, as the bank
+    names it (v0.42.1), RECONCILED on a tracking account (opening balance
+    plus reconciled transactions); then AVAILABLE BALANCE on a checking
+    account and CURRENT BALANCE on a tracking account (every transaction,
+    any date; none on a card); then OPENING BALANCE (as entered, signed;
+    a card shows it too since v0.62.0).
+    The month picker (`PaneMonth`, v0.62.0, in place of the month band):
+    ‹ OCTOBER 2026 › (44px buttons, "Previous month" / "Next month", the
+    month announced), between thin lines across the pane. It keeps the
+    account open and changes only the figures under it, never the list.
+    The month's figures: MONTH START (every transaction dated before the
+    month's first day: `accountBalance` with `before`), MONEY IN (green)
+    and MONEY OUT (red): every inflow and outflow of the account dated in
     it, transfers included (card payments are a card's money in) since
     v0.42.3, a split once at its full amount, transactions to review
-    included; then OPENING BALANCE (as entered, signed) on a checking or
-    tracking account, or on a credit card EXTRA PAID (`cardExtraPaid` in
+    included. A card adds TOTAL OWED: its balance at the end of the month
+    (every transaction dated up to the month's last day, `monthEnd`),
+    negative as all debt is (v0.42.3), and EXTRA PAID (`cardExtraPaid` in
     `budgetMath.ts`, rule revised in v0.42.3): money in beyond money out
     in the month, i.e. what paid down the debt, never below $0.00 (a month
     with more out than in is $0.00, nothing carried). Month start plus the
-    month's net activity is the next month's start. Month Start, Total
-    Owed, Money In, Money Out and Extra Paid follow the month picker; the
-    other balances are as of today.
+    month's net activity is the next month's start.
   - "Import CSV" (an open account only) opens the bank import already set to
     this account (no account picker) in a sheet with Close.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
-    1, then only that balance on one line (BALANCE TODAY on All
-    accounts); the other figures and Import CSV are hidden. Kept in
+    1, then only the headline balance on one line (AVAILABLE BALANCE,
+    CURRENT BALANCE on a tracking account, TOTAL OWED on a card with the
+    month picker under it, BALANCE TODAY on All accounts); the other
+    figures and Import CSV are hidden. Kept in
     localStorage under `em.accounts.paneCollapsed.<userId>` ("1" or "0";
     unreadable means open), for every account.
 - Search and sort (since v0.33.0, `TransactionSearch.tsx`,
@@ -808,8 +819,8 @@ $0.00 balance.
   split's parts count). It also drops down, like the envelope picker, the
   kinds (Uncategorized, Income, Transfer, Card credit, On card debt,
   Not reconciled),
-  the tags this account's rows carry (under "Tags", v0.39.0) and
-  then envelopes by group that this account has, each with "N
+  the tags the list's rows carry (under "Tags", v0.39.0) and
+  then envelopes by group that the list has, each with "N
   transactions" (counted alongside the other chip; only choices that keep
   a row and are not chosen), and last "Search “…” in payee, memo and tags"
   (typed words also match tag names).
@@ -834,8 +845,10 @@ $0.00 balance.
   under its payee. Choosing a sort starts it in its own order (Date and
   Amount descending: newest, largest; Name, Envelope and Income/expense
   ascending: A–Z, money in first), and Order then turns it round. Ties stay
-  newest first either way. Search and sort start over when another account opens and stay
-  when the month changes; they are not in the URL. All accounts has none.
+  newest first either way. Search and sort start over when another account
+  (or All accounts) opens and stay when the month changes; they are not in
+  the URL. All accounts has them too since v0.62.0, over every budget
+  account.
 - The To review card for this account only (as on All accounts).
 - Every transaction in the account, any month, newest first
   (`accountHistory`): a month divider ("OCTOBER 2026", 12px, purple, an
@@ -845,7 +858,7 @@ $0.00 balance.
   the heading and net or opens it again; "Collapse all dates" in the page
   menu folds every day (tapped days then open one by one) and "Expand all
   dates" opens them all. Folds are not remembered and start over when
-  another account (or month on All accounts) opens. All accounts' day
+  another account (or All accounts) opens. All accounts' day
   headings fold the same way. Rows as on All
   accounts without the account line, except a transfer's "From → To"; a
   transfer is signed by its side in this account and edits its money-out
@@ -857,29 +870,36 @@ $0.00 balance.
   the opening date cannot move past the first transaction. Saving updates
   the pane at once.
 
-**All accounts open** (`#accounts/all`, the old Activity page, one month):
+**All accounts open** (`#accounts/all`, the old Activity page; every month
+since v0.62.0):
 
 Mockup: `docs/mockups/activity-screen.html` (from v0.21.0; the account
 picker it shows is gone).
 
-- Under the "← Accounts" link, the info pane has "All accounts" and the totals strip,
+- Under the "← Accounts" link, the info pane has "All accounts" and
   display figures from `activityMonth` and `activityBalance`, not Available
-  to Assign: IN (green, "+$X") and OUT (red, "−$X") for the month, dated in
-  it, budget accounts only, voided left out, a split once, transfers left
-  out (their sides cancel). BALANCE TODAY: opening balances plus everything
-  dated today or earlier, whatever month is shown (`accountBalance` with
-  `through`), to compare with the bank. Under it, without a card:
-  "Reconciled $X" (opening balances plus reconciled transactions); with a
-  card the balance is cash minus card debt (it can be negative), with "Cash
-  $X · Card debt −$Y" under it (debt negative since v0.42.3). No pencil or import.
+  to Assign, laid out like an account's (v0.62.0, `AllAccountsTotals`).
+  Today: BALANCE TODAY: opening balances plus everything dated today or
+  earlier, whatever month is shown (`accountBalance` with `through`), to
+  compare with the bank; then without a card RECONCILED (opening balances
+  plus reconciled transactions), or with a card CASH and CARD DEBT (the
+  balance is cash minus card debt, so it can be negative; debt negative
+  since v0.42.3). Then the month picker, and MONEY IN (green, "+$X") and
+  MONEY OUT (red, "−$X") for the month, dated in it, budget accounts only,
+  voided left out, a split once, transfers left out (their sides cancel).
+  No pencil or import.
 - "No accounts" notice, then the "To review" card when anything waits (from
   any month): totals in and out, rows (tap to edit), "Mark as Income" on
   non-card inflows, "Apply income rules (N matches)", "Mark all N inflows as
   Income" (confirm), link to Manage → Income rules.
-- Days with transactions, newest first: a tinted heading ("THU OCT 15", an
-  `<h2>`) with the day's net on the right (signed; transfers left out, so
-  $0.00 for a day of only transfers). Within a day, newest first.
-- Empty month: "No transactions in ⟨Month YYYY⟩." with $0.00 totals.
+- The search and sort row, as on an open account (v0.62.0).
+- Every transaction in every budget account, any month, newest first
+  (`allAccountsHistory`), under month dividers as on an open account; days
+  have a tinted heading ("THU OCT 15", an `<h3>`) with the day's net on the
+  right (signed; transfers left out, so $0.00 for a day of only
+  transfers). Within a day, newest first. Changing the month does not
+  change or reload the list (nor its ticks, folds or open splits).
+- Empty: "No transactions in any account yet."
 
 **Both lists:**
 
@@ -889,7 +909,7 @@ picker it shows is gone).
   missing when one is added between pages. A split is one row (its parts
   come with it); a day cut short keeps its heading and full net, and the
   next rows continue under it. Edits keep the rows shown and the scroll
-  position. A different account (or month on All accounts) starts at 100.
+  position. A different account (or All accounts) starts at 100.
 - Row (grid 22px | 16px | payee | envelope | 84px): a checkbox ("Select
   ⟨payee⟩, ⟨amount⟩"); a bank icon (`role="img"`): grey outline "Not
   reconciled", green and filled "Reconciled" (imported or typed makes no
@@ -916,7 +936,7 @@ picker it shows is gone).
   clears the ticks. A split is ticked as a whole. A transfer stands for its
   side in the open account, or both sides (adding $0.00) on All accounts; it
   shows reconciled when every side it stands for is. Opening something else
-  (or another month on All accounts) clears the ticks. Reconciled is only a
+  clears the ticks; changing the month does not (v0.62.0). Reconciled is only a
   mark: it changes no budget math and does not stop editing. To review rows
   have no checkboxes. While a search or chip hides some rows, the count,
   total and Mark reconciled cover only the ticked rows shown, and ticking
@@ -948,13 +968,13 @@ picker it shows is gone).
 
 **Desktop** (see Desktop layout):
 
-- One purple band, pinned to the top, holds only the month picker; the card
-  debt strip sits under it.
+- No month band (v0.62.0): the card debt strip at the top, the month picker
+  in the info box or pane. The panel pins to the top of the page.
 - The list: in a card on the left; the panel on the right holds "Add an
   account" ("No accounts yet. Add your checking account on the right."); no
   - Add account button.
-- Something open: the info pane (pinned under the band), on an open
-  account the search and sort row, the ticked-rows bar and the rows sit in a
+- The list: the info box sits at the top of the card, above All accounts.
+- Something open: the info pane (pinned to the top), the search and sort row, the ticked-rows bar and the rows sit in a
   card: checkbox | bank icon | payee over account
   | envelope | memo (muted, cut short with …) | amount; a split's parts line
   up below.
@@ -1456,8 +1476,8 @@ Decided or wanted, but not in the app:
   Manage. Needs the browser's location, which the site's permissions
   policy blocks today (`dist/_headers`), and a decision on what location
   data is stored (in Supabase, per household) and when it is asked for.
-- Accounts lists: search and sort on All accounts (an open account has
-  them since v0.33.0); a Reconciled chip (only Not reconciled exists);
+- Accounts lists: searching or sorting by account on All accounts; a
+  Reconciled chip (only Not reconciled exists);
   keeping a search in the URL or across accounts; a "Needs review" queue
   for transfer matches, running balances on each row, swipe
   actions (such as marking cleared), a memo per split part, and charts on the

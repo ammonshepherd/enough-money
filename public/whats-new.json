@@ -1,4 +1,5 @@
 {
+  "0.62.0": "All accounts now lists every month and can be searched and sorted. The month picker moved into each account’s info box.",
   "0.61.0": "New “Put on card debt” switch for big card purchases envelopes can’t cover. No envelope is used, so add a tag and memo for future reports.",
   "0.60.3": "Moving a transaction to an earlier month can undo a later month's release from Saved again, instead of showing an error.",
   "0.60.2": "Merging payees works again: tick two or more in Manage → Payees and tap Merge…. Tap a payee's name to rename it.",

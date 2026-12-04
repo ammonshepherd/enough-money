@@ -137,7 +137,7 @@ test("edit and delete a transaction", async ({ page }) => {
   await editActivityRow(page, "Lunch");
   await form.getByRole("button", { name: "Delete transaction" }).click();
   await expect(row).toHaveCount(0);
-  await expect(page.getByText(/^No transactions in \w+ \d{4}\.$/)).toBeVisible();
+  await expect(page.getByText("No transactions in any account yet.")).toBeVisible();
 });
 
 test("an account can only be closed at a zero balance", async ({ page }) => {

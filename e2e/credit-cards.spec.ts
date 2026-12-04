@@ -68,12 +68,11 @@ test("a credit card account owes money and gets a payment envelope", async ({ pa
   await expect(edit.getByLabel("Amount owed on the opening date")).toHaveValue("200.00");
   await edit.getByLabel("Amount owed on the opening date").fill("250");
   await edit.getByRole("button", { name: "Save changes" }).click();
-  // A card's pane shows Extra Paid in place of the opening balance, what is
-  // owed at the end of the month as a debt (negative), and the reconciled
-  // figure as Current Balance: balances on the first row, the month's flow
-  // on the second.
+  // A card's pane shows today's balances (the reconciled figure as Current
+  // Balance, and the opening balance), then under the month picker the
+  // month's flow, what is owed at its end as a debt (negative) and Extra Paid.
   await expect(page.locator(".account-figure").filter({ hasText: "Opening Balance" })).toHaveCount(
-    0,
+    1,
   );
   await expect(page.locator(".account-figure").filter({ hasText: "Extra Paid" })).toContainText(
     "$0.00",
@@ -82,11 +81,12 @@ test("a credit card account owes money and gets a payment envelope", async ({ pa
     "-$280.00",
   );
   await expect(page.locator(".account-figure dt")).toHaveText([
-    "Month Start",
     "Current Balance",
-    "Total Owed",
+    "Opening Balance",
+    "Month Start",
     "Money In",
     "Money Out",
+    "Total Owed",
     "Extra Paid",
   ]);
 
