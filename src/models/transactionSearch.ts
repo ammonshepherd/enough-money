@@ -6,14 +6,15 @@
  * Income), one status (Not reconciled) and any number of tags. Pure and
  * display only: no budget math here.
  */
-import type { ActivityDay, ActivityRow } from "./activity";
+import { ON_CARD_DEBT, type ActivityDay, type ActivityRow } from "./activity";
 import type { Cents } from "./money";
 import type { PickerOption } from "./envelopeSearch";
 import { sortTags } from "./tags";
 import type { BudgetData, IsoDate } from "./types";
 
 /** Kinds of transaction the drop-down offers besides envelopes. */
-export type SearchKind = "uncategorized" | "income" | "transfer" | "card-credit" | "not-reconciled";
+export type SearchKind =
+  "uncategorized" | "income" | "transfer" | "card-credit" | "card-debt" | "not-reconciled";
 
 /** A drop-down choice: one envelope, one kind, or one tag. */
 export type SearchFilter = { envelopeId: string } | { kind: SearchKind } | { tagId: string };
@@ -51,6 +52,7 @@ const KINDS: { kind: SearchKind; label: string }[] = [
   { kind: "income", label: "Income" },
   { kind: "transfer", label: "Transfer" },
   { kind: "card-credit", label: "Card credit" },
+  { kind: "card-debt", label: ON_CARD_DEBT },
   { kind: "not-reconciled", label: "Not reconciled" },
 ];
 
@@ -118,6 +120,8 @@ function isKind(row: ActivityRow, kind: SearchKind): boolean {
       return row.kind === "transfer";
     case "card-credit":
       return row.category === "Card credit";
+    case "card-debt":
+      return row.tx.onCardDebt;
     case "not-reconciled":
       return !row.reconciled;
   }

@@ -81,6 +81,8 @@ export interface BackupTransaction {
   import_key: string | null;
   reconciled: boolean;
   source: "manual" | "csv";
+  /** Put on card debt (v0.61.0); files from before it have none (false). */
+  on_card_debt?: boolean;
   created_at: string | null;
 }
 
@@ -276,6 +278,7 @@ export function validateBackup(value: unknown): Backup {
     import_key: (v) => v === null || (typeof v === "string" && v.length >= 1 && v.length <= 300),
     reconciled: bool,
     source: (v) => v === "manual" || v === "csv",
+    on_card_debt: (v) => v === undefined || typeof v === "boolean",
     created_at: timestamp,
   });
   const allocations = rows<BackupAllocation>(value, "transaction_allocations", {
@@ -385,6 +388,12 @@ export function validateBackup(value: unknown): Backup {
     if (t.is_income && (t.amount < 0 || t.is_transfer || account.type === "credit_card")) {
       fail(`a transaction on ${t.date} is marked Income but cannot be.`);
     }
+    if (
+      t.on_card_debt &&
+      (t.amount > 0 || t.is_transfer || t.is_income || account.type !== "credit_card")
+    ) {
+      fail(`a transaction on ${t.date} is put on card debt but is not a card purchase.`);
+    }
     if (t.transfer_id !== null) {
       sides.set(t.transfer_id, [...(sides.get(t.transfer_id) ?? []), t]);
     }
@@ -421,6 +430,7 @@ export function validateBackup(value: unknown): Backup {
     const card = accountById.get(t.account_id)?.type === "credit_card";
     if (t.is_transfer) fail(`a transfer on ${t.date} is in an envelope.`);
     if (t.is_income) fail(`Income on ${t.date} is in an envelope.`);
+    if (t.on_card_debt) fail(`a purchase on ${t.date} put on card debt is in an envelope.`);
     if (card && t.amount > 0) fail(`a card credit on ${t.date} is in an envelope.`);
     if (list.some((line) => Math.sign(line.amount) !== Math.sign(t.amount))) {
       fail(`a split on ${t.date} has a line going the other way.`);

@@ -111,3 +111,44 @@ test("money into a credit card is a card credit that only lowers what is owed", 
   await expect(credit.locator(".activity-category")).toHaveText("Card credit");
   await expect(credit.locator(".activity-amount")).toHaveText("+$30.00");
 });
+
+test("a card purchase put on card debt skips review and only adds to what is owed", async ({
+  page,
+}) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "500" });
+  await addAccount(page, { name: "Visa", owed: "200" });
+
+  await goTo(page, "Budget");
+  const dialog = await openAddTransaction(page);
+  await dialog.getByLabel("Account").selectOption({ label: "Visa" });
+  // A card purchase offers the switch; turning it on hides Envelope.
+  const onDebt = dialog.getByRole("switch", { name: "Put on card debt" });
+  await expect(dialog.getByLabel("Envelope")).toBeVisible();
+  await onDebt.check();
+  await expect(dialog.getByLabel("Envelope")).toHaveCount(0);
+  await expect(dialog.getByRole("note")).toContainText("No envelope pays for it");
+  await dialog.getByLabel("Amount").fill("3000");
+  await dialog.getByLabel("Payee").fill("Water heater");
+  await dialog.getByLabel("Memo").fill("Emergency replacement");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Nothing to review, Available to Assign unchanged; the debt grows by $3,000.
+  await expect(available(page)).toContainText("$500.00");
+  await expect(page.getByText("to review")).toHaveCount(0);
+  const payment = envelope(page, "Visa payment");
+  await expect(payment.locator(".envelope-remaining")).toHaveText("$0.00");
+  await expect(payment).toContainText("Remaining debt -$3,200.00");
+  await openAllAccounts(page);
+  const row = activityRow(page, "Water heater");
+  await expect(row.locator(".activity-category")).toHaveText("On card debt");
+  await expect(row.locator(".activity-amount")).toHaveText("−$3,000.00");
+
+  // Editing keeps it; the switch is gone for an inflow.
+  await editActivityRow(page, "Water heater");
+  const edit = page.getByRole("dialog", { name: "Edit transaction" });
+  await expect(edit.getByRole("switch", { name: "Put on card debt" })).toBeChecked();
+  await edit.getByRole("radio", { name: "Inflow" }).check();
+  await expect(edit.getByRole("switch", { name: "Put on card debt" })).toHaveCount(0);
+});

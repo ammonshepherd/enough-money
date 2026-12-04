@@ -29,6 +29,7 @@ const tx = (extra: Partial<Transaction> = {}): Transaction => ({
   memo: "",
   isTransfer: false,
   isIncome: false,
+  onCardDebt: false,
   transferId: null,
   voided: false,
   allocations: [],

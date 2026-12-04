@@ -64,6 +64,12 @@ export interface TransactionForm {
   tagIds: string[];
   /** Marked reconciled with the bank (for a transfer, this side only). */
   reconciled: boolean;
+  /**
+   * Put on card debt: a card purchase with no envelope, carried as card debt
+   * instead of waiting in To review (see Transaction.onCardDebt). Only
+   * saved while the form is a card purchase.
+   */
+  onCardDebt: boolean;
 }
 
 /** What saving will do: one transaction, or both sides of a transfer. */
@@ -93,6 +99,8 @@ export interface CoverPlan extends TransactionShortfall {
   moreShort: number;
   /** A card's payment envelope: a payment it cannot cover is never Uncategorized. */
   isCardPayment: boolean;
+  /** A purchase on a credit card: one nothing can cover can be put on card debt. */
+  isCardPurchase: boolean;
   envelopeName: string;
   /** Step 2 choices: envelopes with enough Remaining this month. */
   sources: { id: string; name: string; remaining: number }[];
@@ -144,6 +152,7 @@ export function formFromTransaction(tx: Transaction, data: BudgetData): Transact
     transferMatch: "auto",
     tagIds: [...tx.tagIds],
     reconciled: tx.reconciled,
+    onCardDebt: tx.onCardDebt,
   };
 }
 
@@ -168,6 +177,7 @@ export function blankTransactionForm(data: BudgetData, accountId?: string | null
     transferMatch: "auto",
     tagIds: [],
     reconciled: false,
+    onCardDebt: false,
   };
 }
 
@@ -234,6 +244,11 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
     form.direction === "inflow" &&
     data.accounts.find((a) => a.id === form.accountId)?.type === "credit_card";
 
+  /** An outflow on a credit card: a card purchase, which can be put on card debt. */
+  const isCardPurchase = (form: TransactionForm) =>
+    form.direction === "outflow" &&
+    data.accounts.find((a) => a.id === form.accountId)?.type === "credit_card";
+
   /** Open budget accounts a transfer from `accountId` can go to (or come from). */
   const otherAccounts = (accountId: string): Account[] =>
     budgetAccounts.filter((a) => a.id !== accountId);
@@ -264,7 +279,9 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       );
     }
     const amount = form.direction === "outflow" ? -cents : cents;
-    const envelopeId = form.category === TRANSFER || isIncome ? "" : form.category;
+    // On card debt, a card purchase has no envelope (the form hides it).
+    const onCardDebt = form.onCardDebt && isCardPurchase(form) && form.category !== TRANSFER;
+    const envelopeId = form.category === TRANSFER || isIncome || onCardDebt ? "" : form.category;
     return {
       id: form.id,
       accountId: form.accountId,
@@ -273,6 +290,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       payee: form.payee.trim(),
       memo: form.memo.trim(),
       isIncome,
+      onCardDebt,
       tagIds: form.tagIds,
       reconciled: form.reconciled,
       allocations:
@@ -323,6 +341,10 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       covered,
       moreShort: rest.length,
       isCardPayment: Boolean(data.envelopes.find((e) => e.id === short.envelopeId)?.cardAccountId),
+      isCardPurchase:
+        save.kind === "transaction" &&
+        save.input.amount < 0 &&
+        data.accounts.find((a) => a.id === save.input.accountId)?.type === "credit_card",
       envelopeName: envelopeNames.get(short.envelopeId) ?? "This envelope",
       sources:
         short.stillShort > 0
@@ -354,6 +376,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
     /** Adds a tag typed in the form (in the next free colour); resolves to its id. */
     createTag: (name: string): Promise<string> => addNamedTag(budget, data, name),
     isCardCredit,
+    isCardPurchase,
     isTrackingForm,
     /**
      * The Account picker's choices. A new transaction can go in any open

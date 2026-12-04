@@ -52,6 +52,11 @@ export interface TransactionInput {
   /** An inflow to Available to Assign (needs no allocations and a positive amount). */
   isIncome: boolean;
   /**
+   * Put on card debt (see Transaction.onCardDebt): only a card purchase
+   * with no allocations. Omit for false.
+   */
+  onCardDebt?: boolean;
+  /**
    * One line per envelope, each with the transaction's sign, summing to the
    * amount (several = a split; see splits.ts). Empty = Uncategorized.
    * Transfers are saved with saveTransfer.

@@ -19,6 +19,7 @@ function tx(partial: Partial<Transaction> & Pick<Transaction, "id" | "amount">):
     memo: "",
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [],
@@ -199,6 +200,27 @@ describe("card-payment envelope", () => {
     expect(view.toReview).toEqual({ count: 1, inflow: 0, outflow: 3_000 });
   });
 
+  it("treats a purchase put on card debt like one to review, minus the review", () => {
+    const data = household();
+    assign(data, "groceries", 10_000);
+    data.transactions.push(tx({ id: "heater", accountId: "visa", amount: -300_000 }));
+    const before = expectIdentity(data);
+    expect(before.toReview).toEqual({ count: 1, inflow: 0, outflow: 300_000 });
+
+    data.transactions[0] = { ...data.transactions[0]!, onCardDebt: true };
+    const after = expectIdentity(data);
+    // Decided: no longer to review.
+    expect(after.toReview).toEqual({ count: 0, inflow: 0, outflow: 0 });
+    // Every number is the same: only what the card owes went up.
+    expect(after.availableToAssign).toBe(before.availableToAssign);
+    expect(row(after, "groceries").remaining).toBe(10_000);
+    expect(row(after, "visa-pay")).toMatchObject({
+      remaining: 0,
+      card: { owed: 1_500_000, uncovered: 1_500_000 },
+    });
+    expect(after.totals.spent).toBe(0);
+  });
+
   it("leaves a refunded purchase's money in the payment envelope", () => {
     const data = household();
     assign(data, "groceries", 10_000);
@@ -289,6 +311,7 @@ describe("transactionShortfalls for cards", () => {
     allocations: [],
     isTransfer: true,
     isIncome: false,
+    onCardDebt: false,
   };
 
   it("needs no cover when the payment envelope holds enough", () => {

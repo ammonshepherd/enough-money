@@ -64,6 +64,7 @@ const tx = (accountId: string, amount: number, date = "2026-10-01"): Transaction
   memo: "",
   isTransfer: false,
   isIncome: false,
+  onCardDebt: false,
   transferId: null,
   voided: false,
   allocations: [],

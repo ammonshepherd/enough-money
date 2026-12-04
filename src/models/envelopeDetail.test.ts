@@ -86,6 +86,7 @@ function tx(id: string, date: string, amount: number, partial: Partial<Transacti
     memo: "",
     isTransfer: false,
     isIncome: false,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [{ envelopeId: "food", amount }],

@@ -48,6 +48,7 @@ export function TransactionEditor({
   // A tracking account stands alone: no envelope, Income or transfer.
   const tracking = entry.isTrackingForm(form);
   const cardCredit = entry.isCardCredit(form);
+  const cardPurchase = entry.isCardPurchase(form);
   const transferNote = entry.describeTransfer(form);
   const transferOptions = entry.transferOptions(form);
   const update = (change: Partial<TransactionForm>) => {
@@ -58,6 +59,9 @@ export function TransactionEditor({
     // A card credit has no envelope: drop one picked before switching to it.
     const keep = next.category === "" || next.category === TRANSFER;
     if (entry.isCardCredit(next) && !keep) next = { ...next, category: "" };
+    // Only a card purchase can be put on card debt, and then it has no envelope.
+    if (!entry.isCardPurchase(next)) next = { ...next, onCardDebt: false };
+    if (next.onCardDebt) next = { ...next, category: "" };
     if (next.category !== SPLIT) next = { ...next, split: [] };
     setForm(next);
     save.clearError();
@@ -106,7 +110,25 @@ export function TransactionEditor({
         suggest={entry.suggestPayees}
         onChange={(payee) => update({ payee })}
       />
-      {!tracking && (
+      {cardPurchase && (
+        <label className="switch-field field-card-debt">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={form.onCardDebt}
+            onChange={(e) => update({ onCardDebt: e.target.checked })}
+          />
+          <span className="switch" aria-hidden="true" />
+          Put on card debt
+        </label>
+      )}
+      {cardPurchase && form.onCardDebt && (
+        <p className="empty-state field-note" role="note">
+          No envelope pays for it: it adds to what the card owes. Add a tag and a memo to say what
+          it was for.
+        </p>
+      )}
+      {!tracking && !(cardPurchase && form.onCardDebt) && (
         <EnvelopePicker
           label="Envelope"
           className="field field-envelope"

@@ -152,7 +152,7 @@ inflow counts only once it is marked Income (`transactions.is_income`; never in
 an envelope, never a transfer, always positive) or given an envelope (a refund,
 which only adds to that envelope). An outflow counts only once it is given an
 envelope (the envelope pays; Available to Assign does not change) or made a
-transfer. So giving a transaction an envelope never moves Available to Assign;
+transfer; a card purchase also once it is put on card debt (below). So giving a transaction an envelope never moves Available to Assign;
 only income, assigning, and covering a shortfall from Available to Assign do.
 The Budget page shows this month's income and how many transactions wait for
 review (money in and out); Accounts lists them ("To review", "Mark as Income")
@@ -186,6 +186,17 @@ Uncovered    = max(0, Owed − (Saved_P + Remaining_P))   (display only, like Pl
 - Card purchase in an envelope: money moves from that envelope into P. Transfer out
   of the card (cash advance): into P. A card purchase still to review touches
   neither P nor Available to Assign (it only raises Owed).
+- Card purchase put on card debt (decided in v0.61.0,
+  `transactions.on_card_debt`): a card purchase in no envelope that the
+  household chose to carry as debt (an emergency no envelope can cover). It
+  is decided, so not to review, and otherwise behaves exactly like a card
+  purchase to review: it only raises Owed (and so Uncovered), and is paid
+  off by assigning to P. Only on a card outflow with no envelope; made a
+  transfer, Income or an inflow, it is cleared (database trigger). What it
+  was for is kept with a tag and the memo, which reports will use
+  (`docs/proposals/reports.md`). Set with the "Put on card debt" switch in
+  the transaction form, which hides Envelope; when the cover prompt cannot
+  cover a card purchase it points there.
 - Card inflow marked Transfer (a payment): out of P. If P would go negative, the
   cover prompt runs (release P's Saved, move, assign).
 - Any other card inflow is a **card credit** (refund, cashback, statement credit):
@@ -489,7 +500,7 @@ non-card budget balances − all envelope money (P included)`.
   keeps an imported one as an Uncategorized row.
 - Backup (decided in v0.28.0, `src/models/backup.ts`): Manage → Backup exports the
   whole household to one JSON file (every column that matters, including
-  reconciled, voided, import keys, source, transfer links, closed accounts,
+  reconciled, voided, import keys, source, card debt marks, transfer links, closed accounts,
   CSV mappings, income rules, tags, goals, payees, Expected income and envelope due days); Restore from Backup (Manage → Budget, in red) loads such a file only into an empty
   household, all or nothing, with fresh ids. When a column or table is added,
   add it to `export_backup`, `restore_backup`, the `Backup` types and

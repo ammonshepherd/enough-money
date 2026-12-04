@@ -39,6 +39,7 @@ const tx = (partial: Partial<Transaction>): Transaction => ({
   memo: "",
   isTransfer: false,
   isIncome: false,
+  onCardDebt: false,
   transferId: null,
   voided: false,
   allocations: [],
@@ -171,6 +172,16 @@ describe("findRows", () => {
     ]);
     const found = findRows(accountHistory(data, "card"), [{ kind: "card-credit" }], "");
     expect(ids(found)).toEqual(["cashback"]);
+  });
+
+  it("keeps card purchases put on card debt", () => {
+    const data = budget([
+      tx({ id: "heater", accountId: "card", amount: -300_000, onCardDebt: true }),
+      tx({ id: "buy", accountId: "card", amount: -2_500 }),
+    ]);
+    const days = accountHistory(data, "card");
+    expect(ids(findRows(days, [{ kind: "card-debt" }], ""))).toEqual(["heater"]);
+    expect(ids(findRows(days, [{ kind: "uncategorized" }], ""))).toEqual(["buy"]);
   });
 
   it("typed words match payee, memo and a transfer's accounts, any case, all words", () => {

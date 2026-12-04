@@ -445,12 +445,15 @@ export function cardExtraPaid(
  * A transaction waiting for review: it counts toward nothing until it is
  * given an envelope, marked Income or made a transfer. On a credit card only
  * purchases wait; a card's other inflows are card credits (see isCardCredit).
+ * A card purchase put on card debt is decided too (it still counts toward
+ * nothing but what the card owes).
  */
 export function isToReview(tx: Transaction, onCard: boolean): boolean {
   return (
     !tx.voided &&
     !tx.isTransfer &&
     !tx.isIncome &&
+    !tx.onCardDebt &&
     tx.allocations.length === 0 &&
     (!onCard || tx.amount < 0)
   );
@@ -873,6 +876,8 @@ export interface PendingTransaction {
   allocations: readonly Allocation[];
   isTransfer: boolean;
   isIncome: boolean;
+  /** Put on card debt (see Transaction.onCardDebt); omitted = false. */
+  onCardDebt?: boolean;
 }
 
 /** An envelope a transaction would overdraw, in which month, and by how much. */
@@ -970,6 +975,7 @@ export function budgetWith(
     memo: "",
     isTransfer: p.isTransfer,
     isIncome: p.isIncome,
+    onCardDebt: p.onCardDebt ?? false,
     transferId: p.isTransfer ? "pending" : null,
     voided: false,
     allocations: [...p.allocations],

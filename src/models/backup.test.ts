@@ -229,6 +229,8 @@ describe("validateBackup", () => {
     refuses((b) => (b.transaction_allocations[0]!.amount = 1_000), "other way");
     refuses((b) => (b.transactions[1]!.is_income = true), "marked Income but cannot be");
     refuses((b) => (b.transactions[4]!.is_income = true), "marked Income but cannot be");
+    refuses((b) => (b.transactions[1]!.on_card_debt = true), "not a card purchase");
+    refuses((b) => (b.transactions[4]!.on_card_debt = true), "not a card purchase");
     refuses(
       (b) =>
         b.transaction_allocations.push({
@@ -256,6 +258,28 @@ describe("validateBackup", () => {
         }),
       "transfer on",
     );
+  });
+});
+
+describe("validateBackup with card debt", () => {
+  const heater = tx({ id: "heater", account_id: "visa", amount: -300_000, on_card_debt: true });
+
+  it("keeps a card purchase put on card debt, and reads older files as having none", () => {
+    const b = sample();
+    b.transactions.push(heater);
+    expect(validateBackup(b).transactions.at(-1)).toMatchObject({ on_card_debt: true });
+    expect(() => validateBackup(sample())).not.toThrow();
+  });
+
+  it("refuses card debt in an envelope", () => {
+    refuses((b) => {
+      b.transactions.push(heater);
+      b.transaction_allocations.push({
+        transaction_id: "heater",
+        category_id: "food",
+        amount: -300_000,
+      });
+    }, "put on card debt is in an envelope");
   });
 });
 

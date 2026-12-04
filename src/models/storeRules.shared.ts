@@ -566,6 +566,60 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect((await find()).reconciled).toBe(false);
   });
 
+  it("puts only a card purchase without an envelope on card debt", async () => {
+    const { store, householdId, ids, side, prefix } = await setUp(makeStore);
+    const input = {
+      accountId: ids.visa,
+      date: "2026-10-05",
+      amount: -300_000,
+      payee: `${prefix} card debt`,
+      memo: "Water heater",
+      isIncome: false,
+      onCardDebt: true,
+      allocations: [],
+    } satisfies TransactionInput;
+    const find = async () =>
+      (await store.load())!.transactions.find((t) => t.payee === input.payee)!;
+    await store.saveTransaction(householdId, input);
+    let tx = await find();
+    expect(tx).toMatchObject({ onCardDebt: true, amount: -300_000, allocations: [] });
+
+    const onlyCardPurchase = /Only a card purchase without an envelope/;
+    await rejects(
+      store.saveTransaction(householdId, { ...input, id: tx.id, accountId: ids.checking }),
+      onlyCardPurchase,
+    );
+    await rejects(
+      store.saveTransaction(householdId, {
+        ...input,
+        id: tx.id,
+        allocations: [{ envelopeId: ids.a, amount: -300_000 }],
+      }),
+      onlyCardPurchase,
+    );
+    await rejects(
+      store.saveTransaction(householdId, { ...input, id: tx.id, amount: 300_000 }),
+      onlyCardPurchase,
+    );
+    expect((await find()).onCardDebt).toBe(true);
+
+    // Left out = not on card debt.
+    await store.saveTransaction(householdId, { ...input, id: tx.id, onCardDebt: undefined });
+    expect((await find()).onCardDebt).toBe(false);
+
+    // Made a transfer (a cash advance), it is no longer on card debt.
+    await store.saveTransaction(householdId, { ...input, id: tx.id });
+    tx = await find();
+    await store.saveTransfer({
+      transferId: null,
+      sides: [
+        { ...side(ids.visa, -300_000), id: tx.id, payee: input.payee },
+        side(ids.checking, 300_000),
+      ],
+    });
+    expect(await find()).toMatchObject({ isTransfer: true, onCardDebt: false });
+  });
+
   it("saves each side of a transfer's own reconciled mark", async () => {
     const { store, ids, side, prefix } = await setUp(makeStore);
     await store.saveTransfer({

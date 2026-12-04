@@ -542,6 +542,7 @@ describe("Expected income and the plan (v0.55.0)", () => {
     memo: "",
     isTransfer: false,
     isIncome: true,
+    onCardDebt: false,
     transferId: null,
     voided: false,
     allocations: [],
