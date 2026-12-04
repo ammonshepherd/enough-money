@@ -1415,6 +1415,14 @@ Decided or wanted, but not in the app:
   below $0.00 without a prompt. A fix would run the same later-month check
   (and offer the undo) for those changes. A cover that mixes the undo with
   another envelope is not offered either.
+- Card purchases put on debt (decided 2026-12-03): a "Put on card debt"
+  checkbox in the transaction form, for card purchases with no envelope,
+  so a purchase no envelope can cover is carried as card debt without
+  sitting in To review forever. Money math unchanged (it behaves like a
+  card purchase to review). What it was for is recorded with a tag and a
+  memo. Details in `docs/proposals/reports.md`.
+- Reports: nothing built. What they will need is gathered in
+  `docs/proposals/reports.md`.
 - Tithing/fast-offering rules.
 - Security: Supabase leaked-password protection (a paid plan).
 - Maintenance: dependency updates (minor releases of React, supabase-js,
