@@ -117,9 +117,13 @@ export const sortPayees = <T extends Payee>(payees: T[]): T[] =>
   [...payees].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
 /** How many transactions carry each payee name (by `payeeKey`). */
-export function payeeUseCounts(transactions: Pick<Transaction, "payee">[]): Map<string, number> {
+export function payeeUseCounts(
+  transactions: (Pick<Transaction, "payee"> & { voided?: boolean })[],
+): Map<string, number> {
   const counts = new Map<string, number>();
   for (const tx of transactions) {
+    // A voided row (merged away, see transactionMerge.ts) is not a use.
+    if (tx.voided) continue;
     const key = payeeKey(tx.payee);
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   }

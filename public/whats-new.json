@@ -1,4 +1,5 @@
 {
+  "0.63.0": "Merge duplicate transactions. Select two transactions and tap the Merge icon.",
   "0.62.2": "The bar for ticked transactions is tidier: one centred line of small icons, with More for any that don’t fit.",
   "0.62.1": "In an account, Current and Available Balance, the search and the ticked-rows bar now stay at the top; the rest of the info box scrolls away.",
   "0.62.0": "All accounts now lists every month and can be searched and sorted. The month picker moved into each account’s info box.",

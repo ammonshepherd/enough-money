@@ -846,6 +846,11 @@ export function createSupabaseStore(
       check(error);
       return data ?? 0;
     },
+    async mergeTransactions(transactionIds) {
+      const { data, error } = await db().rpc("merge_transactions", { p_ids: transactionIds });
+      check(error);
+      return data!;
+    },
 
     async exportBackup(householdId) {
       const { data, error } = await db().rpc("export_backup", { p_household_id: householdId });
