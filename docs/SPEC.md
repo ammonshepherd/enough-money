@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.62.0.
+Version described: 0.62.1.
 
 ## 1. Purpose
 
@@ -766,8 +766,12 @@ $0.00 balance.
 - No month band (v0.62.0): the card debt strip, then a
   purple "← Accounts" link ("Back to accounts", to the list; a solid pill,
   `.back-link`, outside the pane, scrolling away; v0.51.2), then
-  the info pane, pinned to the top while the list scrolls (with the search and
-  sort row and the bar of ticked rows under it): an
+  the info pane, which scrolls away with the page except today's balances
+  (since v0.62.1: Current Balance and Available Balance, or the pane's
+  other today figures, stay pinned to the top while the list scrolls, with
+  the search and sort row and the bar of ticked rows right under them;
+  Opening Balance and the month scroll away; collapsed, the one balance
+  stays): an
   edge-to-edge `#F3EEF8` band, no frame around it.
   - Line 1: the account name
     (`<h2>`; "Closed" tag on a closed account), and a pencil (44×44, "Edit
@@ -808,8 +812,9 @@ $0.00 balance.
     localStorage under `em.accounts.paneCollapsed.<userId>` ("1" or "0";
     unreadable means open), for every account.
 - Search and sort (since v0.33.0, `TransactionSearch.tsx`,
-  `transactionSearch.ts`, display only), pinned with the pane, between it
-  and the ticked-rows bar, on the pane's tint: one
+  `transactionSearch.ts`, display only), pinned under today's balances
+  with the ticked-rows bar under it (the rest of the pane scrolls away,
+  v0.62.1), on the pane's tint: one
   field ("Search transactions", a magnifying glass); on a desktop also a
   "Sort by" and an "Order" menu beside it (on a phone the sort is in the
   page menu).
@@ -974,7 +979,10 @@ picker it shows is gone).
   account" ("No accounts yet. Add your checking account on the right."); no
   - Add account button.
 - The list: the info box sits at the top of the card, above All accounts.
-- Something open: the info pane (pinned to the top), the search and sort row, the ticked-rows bar and the rows sit in a
+- Something open: the info pane (scrolling away except today's balances,
+  which pin to the top with the search and sort row and the ticked-rows
+  bar under them, v0.62.1; the right panel stays pinned beside them, short
+  enough to stay so at the end of the page), the search and sort row, the ticked-rows bar and the rows sit in a
   card: checkbox | bank icon | payee over account
   | envelope | memo (muted, cut short with …) | amount; a split's parts line
   up below.

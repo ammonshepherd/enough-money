@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { useAccountsPage } from "../controllers/useAccountsPage";
 import { ROWS_PER_PAGE, useAccountView } from "../controllers/useAccountView";
 import type { Budget } from "../controllers/useBudget";
@@ -130,7 +130,26 @@ export function AccountView({
       return next;
     });
 
-  if (accountId !== null && !account) {
+  const missing = accountId !== null && !account;
+  // Today's balances stay pinned at the top (v0.62.1); the search and the
+  // ticked-rows bar pin just under them, so their height is passed on.
+  const today = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const strip = today.current;
+    const host = strip?.parentElement?.parentElement;
+    if (!strip || !host) return;
+    const pass = () => host.style.setProperty("--pinned-today", `${strip.offsetHeight}px`);
+    pass();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(pass);
+    watch.observe(strip);
+    return () => {
+      watch.disconnect();
+      host.style.removeProperty("--pinned-today");
+    };
+  }, [desktop, accountId, missing]);
+
+  if (missing) {
     return (
       <p className="notice activity-notice">
         That account is not in this household. <a href={listHref}>Back to accounts</a>
@@ -152,69 +171,85 @@ export function AccountView({
     </a>
   );
 
-  const pane = (
-    <section className="account-pane" aria-labelledby="account-pane-title">
-      <div className="account-pane-head">
-        <h2 id="account-pane-title">
-          {title}
-          {account?.closedAt && <span className="account-closed-tag">Closed</span>}
-        </h2>
-        {editable && (
-          <button
-            ref={pencil}
-            className="pane-icon-button"
-            type="button"
-            aria-label={`Edit ${editable.name}`}
-            onClick={() => openTool("edit")}
-          >
-            <PencilIcon />
-          </button>
-        )}
-      </div>
-      {paneCollapsed ? (
-        <>
-          <dl className="account-figures folded" aria-label={`${title} balance`}>
-            {view.figures ? (
-              <Figure label={balanceLabel} cents={headline(view.figures)} />
-            ) : (
-              <Figure label="Balance Today" cents={view.balance.today} />
-            )}
-          </dl>
-          {/* A card's headline (Total Owed) is the month's: its month stays in sight. */}
-          {isCard && monthNav}
-        </>
-      ) : view.figures ? (
-        <>
-          {/* Today's balances first; then the month picked and its figures. */}
-          <dl className="account-figures" aria-label={`${title} balances today`}>
-            <Figure label={reconciledLabel} cents={view.figures.reconciled} />
-            {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
-            <Figure label="Opening Balance" cents={view.figures.opening} />
-          </dl>
-          {monthNav}
-          <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
-            <Figure label="Month Start" cents={view.figures.monthStart} />
-            <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
-            <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
-            {isCard && <Figure label={balanceLabel} cents={view.figures.monthEnd} />}
-            {view.figures.extraPaid !== null && (
-              <Figure label="Extra Paid" cents={view.figures.extraPaid} />
-            )}
-          </dl>
-        </>
+  const todayFigures = paneCollapsed ? (
+    <dl className="account-figures folded" aria-label={`${title} balance`}>
+      {view.figures ? (
+        <Figure label={balanceLabel} cents={headline(view.figures)} />
       ) : (
-        <AllAccountsTotals
-          balance={view.balance}
-          totals={view.totals}
-          monthLabel={view.monthLabel}
-          monthNav={monthNav}
-        />
+        <Figure label="Balance Today" cents={view.balance.today} />
       )}
-      {editable && !paneCollapsed && (
-        <div className="account-actions">
-          <button className="pane-action" type="button" onClick={() => openTool("import")}>
-            Import CSV
-          </button>
+    </dl>
+  ) : view.figures ? (
+    <dl className="account-figures" aria-label={`${title} balances today`}>
+      <Figure label={reconciledLabel} cents={view.figures.reconciled} />
+      {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
+    </dl>
+  ) : (
+    <AllAccountsToday balance={view.balance} />
+  );
+
+  const paneRest = paneCollapsed ? (
+    // A card's headline (Total Owed) is the month's: its month stays in sight.
+    isCard ? (
+      monthNav
+    ) : null
+  ) : view.figures ? (
+    <>
+      <dl className="account-figures" aria-label={`${title} opening balance`}>
+        <Figure label="Opening Balance" cents={view.figures.opening} />
+      </dl>
+      {monthNav}
+      <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
+        <Figure label="Month Start" cents={view.figures.monthStart} />
+        <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
+        <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
+        {isCard && <Figure label={balanceLabel} cents={view.figures.monthEnd} />}
+        {view.figures.extraPaid !== null && (
+          <Figure label="Extra Paid" cents={view.figures.extraPaid} />
+        )}
+      </dl>
+    </>
+  ) : (
+    <AllAccountsMonth totals={view.totals} monthLabel={view.monthLabel} monthNav={monthNav} />
+  );
+  const showActions = editable !== null && !paneCollapsed;
+
+  // One box in three parts: the name scrolls away, today's balances stay
+  // pinned, and the rest (opening balance, the month) scrolls away.
+  const pane = (
+    <section className="account-pane-parts" aria-labelledby="account-pane-title">
+      <div className="account-pane account-pane-top">
+        <div className="account-pane-head">
+          <h2 id="account-pane-title">
+            {title}
+            {account?.closedAt && <span className="account-closed-tag">Closed</span>}
+          </h2>
+          {editable && (
+            <button
+              ref={pencil}
+              className="pane-icon-button"
+              type="button"
+              aria-label={`Edit ${editable.name}`}
+              onClick={() => openTool("edit")}
+            >
+              <PencilIcon />
+            </button>
+          )}
+        </div>
+      </div>
+      <div ref={today} className="account-pane account-pane-today">
+        {todayFigures}
+      </div>
+      {(paneRest || showActions) && (
+        <div className="account-pane account-pane-rest">
+          {paneRest}
+          {showActions && (
+            <div className="account-actions">
+              <button className="pane-action" type="button" onClick={() => openTool("import")}>
+                Import CSV
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -397,8 +432,8 @@ export function AccountView({
           {back}
           <div className="activity-work">
             <div className="activity-table">
+              {pane}
               <div className="account-sticky">
-                {pane}
                 {search}
                 <SelectionBar view={view} />
               </div>
@@ -420,8 +455,8 @@ export function AccountView({
           {menu}
           <CardDebt data={data} />
           {back}
+          {pane}
           <div className="account-sticky">
-            {pane}
             {search}
             <SelectionBar view={view} />
           </div>
@@ -505,31 +540,55 @@ export function AllAccountsTotals({
 }) {
   return (
     <>
-      <dl className="account-figures" aria-label="All accounts balance today">
-        <div className="account-figure">
-          <dt>Balance Today</dt>
-          <dd>{formatCents(balance.today)}</dd>
-        </div>
-        <div className="account-figure">
-          {balance.hasCards ? (
-            <>
-              <dt>Cash</dt>
-              <dd>{formatCents(balance.cash)}</dd>
-            </>
-          ) : (
-            <>
-              <dt>Reconciled</dt>
-              <dd>{formatCents(balance.reconciled)}</dd>
-            </>
-          )}
-        </div>
-        {balance.hasCards && (
-          <div className="account-figure">
-            <dt>Card Debt</dt>
-            <dd>{formatCents(asDebt(balance.cardsOwe))}</dd>
-          </div>
+      <AllAccountsToday balance={balance} />
+      <AllAccountsMonth totals={totals} monthLabel={monthLabel} monthNav={monthNav} />
+    </>
+  );
+}
+
+/** Every budget account together, today. */
+function AllAccountsToday({ balance }: { balance: ActivityBalance }) {
+  return (
+    <dl className="account-figures" aria-label="All accounts balance today">
+      <div className="account-figure">
+        <dt>Balance Today</dt>
+        <dd>{formatCents(balance.today)}</dd>
+      </div>
+      <div className="account-figure">
+        {balance.hasCards ? (
+          <>
+            <dt>Cash</dt>
+            <dd>{formatCents(balance.cash)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>Reconciled</dt>
+            <dd>{formatCents(balance.reconciled)}</dd>
+          </>
         )}
-      </dl>
+      </div>
+      {balance.hasCards && (
+        <div className="account-figure">
+          <dt>Card Debt</dt>
+          <dd>{formatCents(asDebt(balance.cardsOwe))}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** The month picker and every budget account's Money In and Money Out that month. */
+function AllAccountsMonth({
+  totals,
+  monthLabel,
+  monthNav,
+}: {
+  totals: ActivityTotals;
+  monthLabel: string;
+  monthNav: ReactNode;
+}) {
+  return (
+    <>
       {monthNav}
       <dl className="account-figures" aria-label={`All accounts totals for ${monthLabel}`}>
         <div className="account-figure in">

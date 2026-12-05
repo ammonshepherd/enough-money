@@ -404,7 +404,8 @@ non-card budget balances − all envelope money (P included)`.
   Tracking groups (`groupAccounts`), each row a link with name and balance;
   closed accounts behind "Show closed accounts". Opening one replaces the
   list with an "← Accounts" link (styled as Manage's, outside the pane,
-  v0.51.2) and a sticky info pane (name, pencil; figures in Title Case,
+  v0.51.2) and an info pane that scrolls away with the page except today's
+  balances, which stay pinned to the top (v0.62.1; name, pencil; figures in Title Case,
   from `accountFigures` in `src/models/activity.ts`, display only. Today:
   Reconciled (named Current Balance, as the bank does, on a checking
   account or card; v0.42.1), Available Balance on a checking account
@@ -423,8 +424,9 @@ non-card budget balances − all envelope money (P included)`.
   ("Show N more (M left)", `firstRows`; everything is already loaded, no
   paging in Supabase). Day headings newest first, with the day's net; tapping
   one folds its day (v0.36.0; not remembered). Both lists (All accounts
-  since v0.62.0) have a search field and sort menu, pinned
-  between the info pane and the ticked-rows bar (decided in v0.33.0,
+  since v0.62.0) have a search field and sort menu under the info pane,
+  pinned under today's balances with the ticked-rows bar under it (decided
+  in v0.33.0, the rest of the pane no longer pinned since v0.62.1,
   `src/models/transactionSearch.ts`, display only): typing
   matches payee, memo or an amount; its drop-down offers envelopes (as
   `EnvelopePicker`) and kinds (Uncategorized, Income, Transfer, Card
