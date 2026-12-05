@@ -122,3 +122,42 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
   await expect(activityRow(page, "Shop")).toHaveCount(0);
   await expect(activityRow(page, "Lunch")).toBeVisible();
 });
+
+test("tools that don't fit on the bar's line wait under More", async ({ page }) => {
+  // The narrowest phone the app lays out for, with every tool showing
+  // (one row reconciled and one not, in an account that can Move): not
+  // all six fit on one line.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await tick(page, "Lunch");
+  await bar(page).getByRole("button", { name: "Mark reconciled" }).click();
+  await tick(page, "Lunch");
+  await tick(page, "Shop");
+  const more = bar(page).getByRole("button", { name: "More" });
+  await expect(more).toBeVisible();
+  // The line never wraps or widens the page.
+  const line = bar(page).locator(".tx-selection-tools");
+  expect((await line.boundingBox())!.height).toBeLessThan(60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // What is under More is not also on the line.
+  await expect(bar(page).getByRole("button", { name: "Delete" })).toHaveCount(0);
+
+  // Escape closes the list and returns to More.
+  await more.click();
+  const list = page.getByRole("menu", { name: "More actions" });
+  await expect(list.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(more).toBeFocused();
+
+  // Choosing one does its job, like the button would.
+  await more.click();
+  await list.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(list).toHaveCount(0);
+  await expect(batchDialog(page)).toBeVisible();
+
+  // Wide enough again: every tool on the line, no More.
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 412, height: 700 });
+  await expect(bar(page).getByRole("button", { name: "Delete" })).toBeVisible();
+  await expect(more).toHaveCount(0);
+});
