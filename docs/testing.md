@@ -87,6 +87,27 @@ npm run test:ui:db                      # UI test signed in as user A
   (`playwright.db.config.ts`); the everyday UI tests in `e2e/` use the
   in-memory store.
 
+## Previewing with sample data
+
+To look at the app without a database or clicking through sign-in, start
+the in-memory preview and open it with `?sample` before the `#`:
+
+```sh
+VITE_DATA_STORE=memory npx vite --port 5199 --strictPort
+```
+
+Then open http://localhost:5199/app/?sample (`.claude/launch.json` has this
+as `app-memory`). The app opens signed in as `test@example.com` in a
+household "Sample Home" (`src/models/sampleData.ts`): a checking account, a
+credit card with debt, a car loan (tracking), three envelope groups with
+Planned and Assigned for last month and this month, and about 30
+transactions (paychecks marked Income by an income rule, a split, card
+payments, a few to review, tags, last month reconciled), all dated relative
+to today. It is written through the memory store's own operations, so its
+rules hold. Every page load starts from the same sample again (the memory
+store forgets on reload). Without `?sample` the memory store starts empty,
+as the UI tests expect. A normal build leaves all of this out.
+
 ## GitHub Actions
 
 `deploy.yml` (format, lint, unit tests, build; deploys `main` to Pages) uses
