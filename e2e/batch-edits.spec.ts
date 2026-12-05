@@ -126,7 +126,7 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
 test("tools that don't fit on the bar's line wait under More", async ({ page }) => {
   // The narrowest phone the app lays out for, with every tool showing
   // (one row reconciled and one not, in an account that can Move): not
-  // all six fit on one line.
+  // all seven fit on one line.
   await page.setViewportSize({ width: 320, height: 700 });
   await tick(page, "Lunch");
   await bar(page).getByRole("button", { name: "Mark reconciled" }).click();
@@ -157,7 +157,7 @@ test("tools that don't fit on the bar's line wait under More", async ({ page }) 
 
   // Wide enough again: every tool on the line, no More.
   await page.keyboard.press("Escape");
-  await page.setViewportSize({ width: 412, height: 700 });
+  await page.setViewportSize({ width: 600, height: 700 });
   await expect(bar(page).getByRole("button", { name: "Delete" })).toBeVisible();
   await expect(more).toHaveCount(0);
 });

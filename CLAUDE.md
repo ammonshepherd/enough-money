@@ -458,7 +458,15 @@ non-card budget balances − all envelope money (P included)`.
   leave an envelope or Available to Assign further short in any month
   (`batchShortfalls` in `budgetMath.ts`), offering to untick the rows
   causing it. Delete takes imported rows, warning they come back on the
-  next import. A transfer shows
+  next import. Merge (decided in v0.63.0, `src/models/transactionMerge.ts`,
+  from two ticked rows) makes duplicates one: same account, exactly the
+  same amount, at most one transfer, and rows given an envelope, Income or
+  card debt must agree. A transfer, else an imported row, else a typed one
+  is kept (latest date, then smallest id) and takes what the others were
+  given, a typed row's payee and memo, every tag and the reconciled mark;
+  the others are voided (never deleted), keeping their import keys so the
+  bank rows never come back. Refused like a batch when it would leave
+  something short. A transfer shows
   once, from its money-out side ("From → To", signed and coloured by its
   side in the open account, or on All accounts by the side shown). A split
   shows a "Split (N)" pill and its parts, open until closed (not
@@ -602,8 +610,9 @@ left plus Saved / Planned / Assigned / Refunded / Spent per envelope; month pick
 kept in the URL; linked transfers (both sides in one entry) so transfers are not
 spending.
 
-Later: matching a transaction typed after its bank row was imported (import
-already matches typed transactions, and transfers link to bank rows),
+Later: suggesting duplicates by themselves (Merge, v0.63.0, joins a
+transaction typed after its bank row was imported by hand; import already
+matches typed transactions, and transfers link to bank rows),
 statement reconciliation (v0.27.0 added only the reconciled mark),
 bulk actions on ticked rows beyond reconciling, tagging, Change date,
 Move and Delete
@@ -621,7 +630,7 @@ writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transactions`,
-`move_transactions`, `redate_transactions`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
+`move_transactions`, `redate_transactions`, `merge_transactions`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
 `export_backup`, `restore_backup`, and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,
 `my_household_invites`, `accept_household_invite`,

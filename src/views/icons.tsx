@@ -40,6 +40,10 @@ export const CalendarIcon = () => <Icon path="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M
 export const MoveIcon = () => (
   <Icon path="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5" />
 );
+/** Two lines joining into one: Merge (duplicates) on the ticked-rows bar. */
+export const MergeIcon = () => (
+  <Icon path="M6 4v4a4 4 0 0 0 4 4h2m6-8v4a4 4 0 0 1-4 4h-2m0 0v8m-3-3 3 3 3-3" />
+);
 /** A bin with its lid: Delete on the ticked-rows bar. */
 export const TrashIcon = () => <Icon path="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />;
 /** Three dots in a row: More, for what does not fit. */

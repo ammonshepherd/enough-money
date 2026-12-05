@@ -4,6 +4,7 @@ import {
   accountHistory,
   activityBalance,
   activityMonth,
+  activityRow,
   allAccountsHistory,
   daysByMonth,
   firstRows,
@@ -16,7 +17,12 @@ import {
   moveTargets,
   type BatchAction,
 } from "../models/batchEdits";
-import { batchShortfalls, isToReview, transactionsToReview } from "../models/budgetMath";
+import {
+  batchShortfalls,
+  isToReview,
+  transactionsToReview,
+  type BatchShortfall,
+} from "../models/budgetMath";
 import { inflowsMatchingRules } from "../models/incomeRules";
 import { addMonths, formatMonth, todayIso, type Month } from "../models/month";
 import type { Cents } from "../models/money";
@@ -41,6 +47,7 @@ import {
   type SortDirection,
   type SortKey,
 } from "../models/transactionSearch";
+import { mergeChanges, planMerge, voidedCopy } from "../models/transactionMerge";
 import type { BudgetData, Transaction } from "../models/types";
 import type { Budget } from "./useBudget";
 import { addNamedTag } from "./useTags";
@@ -67,6 +74,22 @@ export interface BatchPlan {
   /** Delete: ready rows from a bank file, which the next import can add again. */
   imported: number;
 }
+
+/** What merging the ticked rows would do (transactionMerge.ts), shown before it is confirmed. */
+export type MergeView =
+  | { ok: false; reason: string }
+  | {
+      ok: true;
+      /** The transaction kept, as it is now and after the merge. */
+      keep: Transaction;
+      merged: Transaction;
+      /** What the kept one will be given, as its row shows it ("Groceries", "Income", "Uncategorized"…). */
+      mergedCategory: string;
+      /** The others, which the merge voids. */
+      voided: Transaction[];
+      /** What it would leave short (as for a batch); the merge waits until it is fixed. */
+      shortfalls: { name: string; month: Month; short: Cents }[];
+    };
 
 interface SearchState {
   /** What is open: an account's id, or "all" for All accounts. */
@@ -167,6 +190,16 @@ export function useAccountView(
   const clearSelection = () => setTicked({ view, ids: NOTHING });
 
   // Batch actions on ticked rows: in an open account only (batchEdits.ts).
+  const envelopeNames = new Map(data.envelopes.map((e) => [e.id, e.name]));
+  const named = (s: BatchShortfall) => ({
+    name:
+      s.envelopeId === null
+        ? "Available to Assign"
+        : (envelopeNames.get(s.envelopeId) ?? "An envelope"),
+    month: s.month,
+    short: s.short,
+    transactionIds: s.transactionIds,
+  });
   const planBatch = (action: BatchAction): BatchPlan => {
     const excluded: BatchPlan["excluded"] = [];
     const ready: Transaction[] = [];
@@ -175,7 +208,6 @@ export function useAccountView(
       if (reason) excluded.push({ tx, reason });
       else ready.push(tx);
     }
-    const envelopeNames = new Map(data.envelopes.map((e) => [e.id, e.name]));
     return {
       ready,
       total: ready.reduce((sum, tx) => sum + tx.amount, 0),
@@ -183,16 +215,23 @@ export function useAccountView(
       shortfalls: batchShortfalls(
         data,
         ready.map((tx) => batchChange(tx, action)),
-      ).map((s) => ({
-        name:
-          s.envelopeId === null
-            ? "Available to Assign"
-            : (envelopeNames.get(s.envelopeId) ?? "An envelope"),
-        month: s.month,
-        short: s.short,
-        transactionIds: s.transactionIds,
-      })),
+      ).map(named),
       imported: action.kind === "delete" ? importedCount(ready) : 0,
+    };
+  };
+  // Merging: the ticked rows' own transactions (a transfer's side in this account).
+  const planMergeView = (): MergeView => {
+    const ids = new Set(selectedRows.flatMap((r) => r.sideIds));
+    const plan = planMerge(
+      data.accounts,
+      data.transactions.filter((t) => ids.has(t.id)),
+    );
+    if (!plan.ok) return plan;
+    const row = activityRow(data, plan.merged, plan.merged.accountId);
+    return {
+      ...plan,
+      mergedCategory: row.portions.length > 0 ? `Split (${row.portions.length})` : row.category,
+      shortfalls: batchShortfalls(data, mergeChanges(plan)).map(named),
     };
   };
   const batch =
@@ -232,6 +271,28 @@ export function useAccountView(
                 transactions: d.transactions.flatMap((t) =>
                   changed.has(t.id) ? (changed.get(t.id) ? [changed.get(t.id)!] : []) : [t],
                 ),
+              }),
+            );
+            clearSelection();
+          },
+          /** What merging the ticked rows would do, or why they cannot merge. */
+          planMerge: planMergeView,
+          /** Merges the ticked rows, then unticks everything. Refused while the plan is. */
+          merge: async () => {
+            const plan = planMergeView();
+            if (!plan.ok) throw new Error(plan.reason);
+            if (plan.shortfalls.length > 0) throw new Error("Fix what it would leave short first");
+            const after = new Map<string, Transaction>([
+              [plan.keep.id, plan.merged],
+              ...plan.voided.map((tx) => [tx.id, voidedCopy(tx)] as const),
+            ]);
+            await budget.change(
+              async (store) => {
+                await store.mergeTransactions([plan.keep.id, ...plan.voided.map((t) => t.id)]);
+              },
+              (d) => ({
+                ...d,
+                transactions: d.transactions.map((t) => after.get(t.id) ?? t),
               }),
             );
             clearSelection();
@@ -320,7 +381,7 @@ export function useAccountView(
       setTicked({ view, ids });
     },
     clearSelection,
-    /** Delete, Move and Change date for ticked rows; null unless an open account is shown. */
+    /** Delete, Move, Change date and Merge for ticked rows; null unless an open account is shown. */
     batch,
     /** Marks the ticked rows reconciled with the bank (or not), then unticks them. */
     setReconciled: async (reconciled: boolean) => {

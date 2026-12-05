@@ -53,6 +53,7 @@ import {
   type TagDetails,
 } from "./tags";
 import { asImportFormat } from "./transactionImport";
+import { MERGE_MESSAGES, planMerge, voidedCopy } from "./transactionMerge";
 import type { Cents } from "./money";
 import type { BudgetData, Transaction } from "./types";
 
@@ -891,6 +892,27 @@ export function createMemoryStore(): DataStore {
       changing.forEach((t) => (t.date = date));
       b.transactions.sort((x, y) => y.date.localeCompare(x.date));
       return changing.length;
+    },
+    async mergeTransactions(transactionIds) {
+      const b = budget();
+      const unique = new Set(transactionIds);
+      const txs = b.transactions.filter((t) => unique.has(t.id) && !t.voided);
+      if (unique.size >= 2 && txs.length !== unique.size) {
+        throw new UserFacingError(MERGE_MESSAGES.notFound);
+      }
+      const plan = planMerge(b.accounts, txs);
+      if (!plan.ok) throw new UserFacingError(plan.reason);
+      const kept = b.transactions.find((t) => t.id === plan.keep.id)!;
+      const previous = { payee: kept.payee };
+      Object.assign(kept, plan.merged);
+      if (remembersPayee(kept, previous)) rememberPayee(kept.payee);
+      for (const tx of plan.voided) {
+        Object.assign(
+          b.transactions.find((t) => t.id === tx.id)!,
+          voidedCopy(tx),
+        );
+      }
+      return kept.id;
     },
 
     // The memory store keeps no created_at or source: an import key stands

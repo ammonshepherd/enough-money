@@ -19,6 +19,7 @@ import {
   BankIcon,
   BankOffIcon,
   CalendarIcon,
+  MergeIcon,
   MoreIcon,
   MoveIcon,
   TagIcon,
@@ -26,6 +27,7 @@ import {
 } from "../icons";
 import { TagChip } from "../Tags";
 import { BatchDialog, type BatchKind } from "./BatchDialog";
+import { MergeDialog } from "./MergeDialog";
 
 type View = ReturnType<typeof useAccountView>;
 
@@ -48,14 +50,15 @@ type Tool = {
  * then what to do with them, each a small icon over one word, as many as fit on
  * one line, the rest under More. Mark reconciled / unreconciled, Tags
  * (adds a tag to every ticked row or takes it off them), and in an open
- * account Change date, Move and Delete, each confirmed in a dialog
- * (BatchDialog). The count is always in the page (visually hidden), so
+ * account Change date, Move, Merge (two or more, as duplicates) and Delete,
+ * each confirmed in a dialog (BatchDialog, MergeDialog). The count is always in the page (visually hidden), so
  * screen readers hear it change.
  */
 export function SelectionBar({ view }: { view: View }) {
   const reconcile = useAsyncAction(view.setReconciled);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [batchKind, setBatchKind] = useState<BatchKind | null>(null);
+  const [mergeOpen, setMergeOpen] = useState(false);
   const batch = view.batch;
   // The dialog starts from the first ticked row's date (kept while it is open).
   const [firstDate, setFirstDate] = useState("");
@@ -110,6 +113,14 @@ export function SelectionBar({ view }: { view: View }) {
         short: "Move",
         icon: <MoveIcon />,
         run: () => openBatch("move"),
+      });
+    if (view.selectedCount >= 2)
+      tools.push({
+        key: "merge",
+        label: "Merge duplicates",
+        short: "Merge",
+        icon: <MergeIcon />,
+        run: () => setMergeOpen(true),
       });
     tools.push({
       key: "delete",
@@ -213,6 +224,11 @@ export function SelectionBar({ view }: { view: View }) {
               onClose={() => setBatchKind(null)}
             />
           )}
+        </Sheet>
+      )}
+      {batch && (
+        <Sheet open={mergeOpen} label="Merge duplicates" onClose={() => setMergeOpen(false)}>
+          {() => <MergeDialog batch={batch} onClose={() => setMergeOpen(false)} />}
         </Sheet>
       )}
     </>

@@ -637,6 +637,7 @@ export type Database = {
         Args: { p_ids: string[]; p_name: string }
         Returns: string
       }
+      merge_transactions: { Args: { p_ids: string[] }; Returns: string }
       move_between_envelopes: {
         Args: {
           p_amount: number

@@ -281,6 +281,12 @@ export interface DataStore {
   moveTransactions(transactionIds: string[], accountId: string): Promise<number>;
   /** Gives transactions a new date, never before their account opened. */
   redateTransactions(transactionIds: string[], date: IsoDate): Promise<number>;
+  /**
+   * Merges duplicates (transactionMerge.ts), all or nothing: one is kept and
+   * takes what the others were given, and the others are voided (they keep
+   * their import keys). Resolves to the id of the one kept.
+   */
+  mergeTransactions(transactionIds: string[]): Promise<string>;
 
   /** Everything in the household, read as one consistent snapshot (see backup.ts). */
   exportBackup(householdId: string): Promise<Backup>;

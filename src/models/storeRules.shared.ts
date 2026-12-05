@@ -322,6 +322,84 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect((await mine()).map((t) => t.id)).not.toContain(imported);
   });
 
+  it("merges duplicates: keeps the bank row with the typed details, voids the rest", async () => {
+    const { store, householdId, ids, save, side, prefix } = await setUp(makeStore);
+    const tagName = `${prefix} t`.slice(0, 30);
+    const tagId = await store.addTag(householdId, { name: tagName, color: "blue" });
+    // Typed in: an envelope, a memo and a tag.
+    await store.saveTransaction(householdId, {
+      accountId: ids.checking,
+      date: "2026-10-03",
+      amount: -6_000,
+      payee: `${prefix} typed`,
+      memo: "milk",
+      isIncome: false,
+      allocations: [{ envelopeId: ids.a, amount: -6_000 }],
+      tagIds: [tagId],
+    });
+    await save(ids.checking, -7_000, [[ids.a, -7_000]]);
+    await save(ids.checking, -7_000, [[ids.b, -7_000]]);
+    await save(ids.checking, -6_001, []);
+    await store.saveTransfer({
+      transferId: null,
+      sides: [side(ids.checking, -8_000), side(ids.savings, 8_000)],
+    });
+    const bankRow = (amount: number, key: string) => ({
+      date: "2026-10-05",
+      amount,
+      payee: `${prefix} BANK`,
+      memo: "",
+      importKey: `${key}-${ids.checking}`,
+      isIncome: false,
+      matchId: null,
+    });
+    await store.importTransactions(ids.checking, BATCH_FORMAT, [
+      bankRow(-6_000, "m1"),
+      bankRow(-8_000, "m3"),
+    ]);
+    const all = async () =>
+      (await store.load())!.transactions.filter((t) => t.accountId === ids.checking);
+    const find = async (amount: number, imported: boolean) =>
+      (await all()).find((t) => t.amount === amount && (t.importKey !== null) === imported)!.id;
+    const typed = await find(-6_000, false);
+    const imported = await find(-6_000, true);
+
+    // Refused, changing nothing: one row, different amounts, other accounts, two transfers.
+    await rejects(store.mergeTransactions([typed]), /two or more/);
+    await rejects(store.mergeTransactions([typed, await find(-6_001, false)]), /same amount/);
+    const savingsSide = (await store.load())!.transactions.find(
+      (t) => t.accountId === ids.savings && t.amount === 8_000,
+    )!.id;
+    await rejects(store.mergeTransactions([await find(-8_000, false), savingsSide]), /one account/);
+    // Rows given different envelopes.
+    const sevens = (await all()).filter((t) => t.amount === -7_000).map((t) => t.id);
+    expect(sevens).toHaveLength(2);
+    await rejects(store.mergeTransactions(sevens), /different envelopes/);
+
+    expect(await store.mergeTransactions([typed, imported])).toBe(imported);
+    const after = await all();
+    const kept = after.find((t) => t.id === imported)!;
+    expect(kept).toMatchObject({
+      payee: `${prefix} typed`,
+      memo: "milk",
+      voided: false,
+      allocations: [{ envelopeId: ids.a, amount: -6_000 }],
+      tagIds: [tagId],
+    });
+    expect(kept.importKey).toBe(`m1-${ids.checking}`);
+    const gone = after.find((t) => t.id === typed)!;
+    expect(gone).toMatchObject({ voided: true, allocations: [], tagIds: [] });
+    // A voided row cannot be merged again.
+    await rejects(store.mergeTransactions([typed, imported]), /Tick them again/);
+
+    // A transfer is kept over a bank row, which then keeps its key, voided.
+    const transfer = await find(-8_000, false);
+    expect(await store.mergeTransactions([await find(-8_000, true), transfer])).toBe(transfer);
+    const bank = (await all()).find((t) => t.importKey === `m3-${ids.checking}`)!;
+    expect(bank.voided).toBe(true);
+    expect((await all()).find((t) => t.id === transfer)!.isTransfer).toBe(true);
+  });
+
   it("renames the household, never to a blank name", async () => {
     const { store, householdId } = await setUp(makeStore);
     const before = (await store.load())!.household.name;

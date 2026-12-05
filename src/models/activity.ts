@@ -122,7 +122,11 @@ function rowSides(data: BudgetData, tx: Transaction, accountId: string | null) {
   };
 }
 
-function activityRow(data: BudgetData, tx: Transaction, accountId: string | null): ActivityRow {
+export function activityRow(
+  data: BudgetData,
+  tx: Transaction,
+  accountId: string | null,
+): ActivityRow {
   const account = (id: string) => data.accounts.find((a) => a.id === id);
   const accountName = account(tx.accountId)?.name ?? "Unknown account";
   const envelopeName = (id: string) =>
