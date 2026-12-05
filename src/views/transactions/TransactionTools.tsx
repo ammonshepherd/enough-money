@@ -1,18 +1,54 @@
-import { useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { useAccountView } from "../../controllers/useAccountView";
 import { formatSignedCents } from "../../models/money";
+import { fittingCount } from "../../models/toolbarFit";
 import type { Transaction } from "../../models/types";
 import { ErrorMessage, Money, Sheet } from "../components";
+import {
+  BankIcon,
+  BankOffIcon,
+  CalendarIcon,
+  MoreIcon,
+  MoveIcon,
+  TagIcon,
+  TrashIcon,
+} from "../icons";
 import { TagChip } from "../Tags";
 import { BatchDialog, type BatchKind } from "./BatchDialog";
 
 type View = ReturnType<typeof useAccountView>;
 
+/** One thing to do with the ticked rows: a button on the bar, or under More. */
+type Tool = {
+  key: string;
+  /** Its full name: under More, and what screen readers hear on the bar. */
+  label: string;
+  /** The one word shown under its icon on the bar (part of `label`). */
+  short: string;
+  icon: ReactNode;
+  run: () => void;
+  disabled?: boolean;
+  /** Tags: whether its editor under the bar is open. */
+  expanded?: boolean;
+};
+
 /**
- * Ticked rows: how many, their total, Mark reconciled / unreconciled, and
- * Tags (adds a tag to every ticked row or takes it off them). In an open
- * account also Change date, Move and Delete, each confirmed in a dialog
+ * Ticked rows (two rows since v0.62.2): first how many, their total and ×;
+ * then what to do with them, each a small icon over one word, as many as fit on
+ * one line, the rest under More. Mark reconciled / unreconciled, Tags
+ * (adds a tag to every ticked row or takes it off them), and in an open
+ * account Change date, Move and Delete, each confirmed in a dialog
  * (BatchDialog). The count is always in the page (visually hidden), so
  * screen readers hear it change.
  */
@@ -31,6 +67,70 @@ export function SelectionBar({ view }: { view: View }) {
     setFirstDate(first?.tx.date ?? "");
     setBatchKind(kind);
   };
+
+  const tools: Tool[] = [];
+  if (view.canReconcile)
+    tools.push({
+      key: "reconcile",
+      label: "Mark reconciled",
+      short: "Reconcile",
+      icon: <BankIcon />,
+      disabled: reconcile.pending,
+      run: () => void reconcile.run(true),
+    });
+  if (view.canUnreconcile)
+    tools.push({
+      key: "unreconcile",
+      label: "Mark unreconciled",
+      short: "Unreconcile",
+      icon: <BankOffIcon />,
+      disabled: reconcile.pending,
+      run: () => void reconcile.run(false),
+    });
+  tools.push({
+    key: "tags",
+    label: "Tags",
+    short: "Tags",
+    icon: <TagIcon />,
+    expanded: tagsOpen,
+    run: () => setTagsOpen(!tagsOpen),
+  });
+  if (batch) {
+    tools.push({
+      key: "redate",
+      label: "Change date",
+      short: "Date",
+      icon: <CalendarIcon />,
+      run: () => openBatch("redate"),
+    });
+    if (batch.moveTargets.length > 0)
+      tools.push({
+        key: "move",
+        label: "Move",
+        short: "Move",
+        icon: <MoveIcon />,
+        run: () => openBatch("move"),
+      });
+    tools.push({
+      key: "delete",
+      label: "Delete",
+      short: "Delete",
+      icon: <TrashIcon />,
+      run: () => openBatch("delete"),
+    });
+  }
+
+  const line = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const shown = useFittingCount(
+    line,
+    ruler,
+    tools.length,
+    tools.map((t) => t.key).join(),
+    view.selectedCount > 0,
+  );
+  const more = tools.slice(shown);
+
   const text =
     view.selectedCount > 0
       ? `${view.selectedCount} selected, ${formatSignedCents(view.selectedTotal)}`
@@ -41,79 +141,60 @@ export function SelectionBar({ view }: { view: View }) {
         {text}
       </p>
       {view.selectedCount > 0 && (
-        <div className="selection-bar" role="toolbar" aria-label="Selected transactions">
-          <p className="selection-summary">
-            <span>{view.selectedCount} selected</span>
-            <strong>{formatSignedCents(view.selectedTotal)}</strong>
-          </p>
-          {view.canReconcile && (
+        <div
+          className="selection-bar tx-selection"
+          role="toolbar"
+          aria-label="Selected transactions"
+        >
+          <div className="tx-selection-head">
+            <p className="selection-summary">
+              <span>{view.selectedCount} selected</span>
+              <strong>{formatSignedCents(view.selectedTotal)}</strong>
+            </p>
             <button
-              className="selection-action"
+              className="selection-clear"
               type="button"
-              disabled={reconcile.pending}
-              onClick={() => void reconcile.run(true)}
+              aria-label="Clear selection"
+              onClick={() => {
+                reconcile.clearError();
+                setTagsOpen(false);
+                view.clearSelection();
+              }}
             >
-              Mark reconciled
+              ×
             </button>
-          )}
-          {view.canUnreconcile && (
-            <button
-              className="selection-action quiet"
-              type="button"
-              disabled={reconcile.pending}
-              onClick={() => void reconcile.run(false)}
-            >
-              Mark unreconciled
-            </button>
-          )}
-          <button
-            className="selection-action quiet"
-            type="button"
-            aria-expanded={tagsOpen}
-            aria-controls="selection-tags"
-            onClick={() => setTagsOpen(!tagsOpen)}
-          >
-            Tags
-          </button>
-          {batch && (
-            <>
+          </div>
+          <div className="tx-selection-tools" ref={line}>
+            {tools.slice(0, shown).map((tool) => (
               <button
-                className="selection-action quiet"
+                key={tool.key}
+                className="tx-tool"
                 type="button"
-                onClick={() => openBatch("redate")}
+                disabled={tool.disabled}
+                aria-expanded={tool.expanded}
+                aria-controls={tool.expanded === undefined ? undefined : "selection-tags"}
+                aria-label={tool.label}
+                onClick={tool.run}
               >
-                Change date
+                {tool.icon}
+                <span>{tool.short}</span>
               </button>
-              {batch.moveTargets.length > 0 && (
-                <button
-                  className="selection-action quiet"
-                  type="button"
-                  onClick={() => openBatch("move")}
-                >
-                  Move
-                </button>
-              )}
-              <button
-                className="selection-action quiet"
-                type="button"
-                onClick={() => openBatch("delete")}
-              >
-                Delete
-              </button>
-            </>
-          )}
-          <button
-            className="selection-clear"
-            type="button"
-            aria-label="Clear selection"
-            onClick={() => {
-              reconcile.clearError();
-              setTagsOpen(false);
-              view.clearSelection();
-            }}
-          >
-            ×
-          </button>
+            ))}
+            {more.length > 0 && <MoreTools tools={more} />}
+          </div>
+          {/* Every button, unseen, so their widths are known (useFittingCount). */}
+          <div className="tx-selection-ruler" ref={ruler} aria-hidden="true" inert>
+            {tools.map((tool) => (
+              <span key={tool.key} className="tx-tool">
+                {tool.icon}
+                <span>{tool.short}</span>
+              </span>
+            ))}
+            <span className="tx-tool">
+              <MoreIcon />
+              <span>More</span>
+            </span>
+          </div>
           <ErrorMessage error={reconcile.error} />
           {tagsOpen && <SelectionTags view={view} />}
         </div>
@@ -135,6 +216,127 @@ export function SelectionBar({ view }: { view: View }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+/**
+ * How many tools fit on the bar's line: measures the line and the unseen
+ * copy of every button, again whenever the line changes size or the tools
+ * change (`key`). Before the first measure, all of them.
+ */
+function useFittingCount(
+  line: RefObject<HTMLDivElement | null>,
+  ruler: RefObject<HTMLDivElement | null>,
+  total: number,
+  key: string,
+  showing: boolean,
+) {
+  const [count, setCount] = useState(total);
+  useLayoutEffect(() => {
+    const row = line.current;
+    const copies = ruler.current;
+    if (!row || !copies) return;
+    const measure = () => {
+      const widths = [...copies.children].map((c) => (c as HTMLElement).offsetWidth);
+      const moreWidth = widths.pop() ?? 0;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      setCount(fittingCount(widths, moreWidth, gap, row.clientWidth));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, [line, ruler, key, showing]);
+  return Math.min(count, total);
+}
+
+const MENU_ITEM = "[role='menuitem']:not(:disabled)";
+
+/**
+ * More: the tools that do not fit, in a list that drops down under it.
+ * It closes when one is chosen, on Escape, or on a tap outside; arrow keys
+ * move between them (like the page menu).
+ */
+function MoreTools({ tools }: { tools: Tool[] }) {
+  const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    list.current?.querySelector<HTMLElement>(MENU_ITEM)?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = [...(list.current?.querySelectorAll<HTMLElement>(MENU_ITEM) ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    items[(at + step + items.length) % items.length]?.focus();
+  };
+
+  return (
+    <div className="tx-more" ref={wrapper}>
+      <button
+        ref={button}
+        className="tx-tool"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <MoreIcon />
+        <span>More</span>
+      </button>
+      {open && (
+        <div
+          ref={list}
+          id={id}
+          className="tx-more-list"
+          role="menu"
+          aria-label="More actions"
+          onKeyDown={onKeyDown}
+        >
+          {tools.map((tool) => (
+            <button
+              key={tool.key}
+              className="tx-more-item"
+              type="button"
+              role="menuitem"
+              disabled={tool.disabled}
+              onClick={() => {
+                close();
+                tool.run();
+              }}
+            >
+              {tool.icon}
+              <span>{tool.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

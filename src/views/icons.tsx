@@ -30,6 +30,22 @@ export const PencilIcon = () => <Icon path="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4
 export const BankIcon = () => (
   <Icon path="M3 9.5 12 4l9 5.5zM5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17" />
 );
+/** A bank struck through: Mark unreconciled on the ticked-rows bar. */
+export const BankOffIcon = () => (
+  <Icon path="M3 9.5 12 4l9 5.5zM5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17M3 3l18 18" />
+);
+/** A calendar page: Change date on the ticked-rows bar. */
+export const CalendarIcon = () => <Icon path="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4" />;
+/** Two arrows passing: Move (to another account) on the ticked-rows bar. */
+export const MoveIcon = () => (
+  <Icon path="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5" />
+);
+/** A bin with its lid: Delete on the ticked-rows bar. */
+export const TrashIcon = () => <Icon path="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />;
+/** Three dots in a row: More, for what does not fit. */
+export const MoreIcon = () => (
+  <Icon path="M7 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM20 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
+);
 /** A magnifying glass: the search field on an open account. */
 export const SearchIcon = () => (
   <Icon path="M17.5 17.5 21 21M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
@@ -95,7 +111,7 @@ export const PlanIcon = () => <Icon path="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 15.
 export const IncomeIcon = () => (
   <Icon path="M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v10M8.5 13.5 12 17l3.5-3.5" />
 );
-/** A luggage-style label: tags. */
+/** A luggage-style label: tags (Manage, and the ticked-rows bar). */
 export const TagIcon = () => <Icon path="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01" />;
 /** A person: payees. */
 export const PersonIcon = () => (

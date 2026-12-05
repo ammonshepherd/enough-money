@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.62.1.
+Version described: 0.62.2.
 
 ## 1. Purpose
 
@@ -930,9 +930,18 @@ picker it shows is gone).
   split's parts the same). Closed accounts keep their name.
 - Ticking rows (reconciling): a ticked row is highlighted. While any is
   ticked, a purple toolbar ("Selected transactions") sits under the info
-  pane: "N selected", their total (signed), "Mark reconciled" (when one is
-  not), "Mark unreconciled" (when one is), Tags, and × to clear; the count is
-  announced (`aria-live`). Tags (v0.39.0, `tagSelected` in
+  pane, in two rows (v0.62.2): first "N selected", their total (signed) and
+  × to clear; then its tools, centred, each a small icon over one word, on
+  the purple with nothing behind them (the word underlines on hover and
+  while Tags is open): Reconcile ("Mark reconciled" to screen readers, when
+  one is not), Unreconcile ("Mark unreconciled", when one is), Tags, and in
+  an open account Date ("Change date"), Move and Delete. As many as fit stay
+  on that one line in that order; the rest go under a More button after
+  them, whose list shows their full names and
+  drops down under it (closed by choosing, Escape or a tap outside; arrow
+  keys move in it). How many fit is `fittingCount` in
+  `src/models/toolbarFit.ts`, measured again when the width changes. The
+  count is announced (`aria-live`). Tags (v0.39.0, `tagSelected` in
   `useAccountView`) opens a row of every tag under the bar, each marked ✓
   (every ticked row has it), – (some do) or + (none do); tapping one adds it
   to every ticked row, or takes it off them all when every row has it
