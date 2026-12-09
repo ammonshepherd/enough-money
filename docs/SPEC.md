@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.64.0.
+Version described: 0.64.1.
 
 ## 1. Purpose
 
@@ -581,8 +581,9 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   rounded corners, 8px in from the edges, 14px above and below). Its bar is
   pale blue with blue text and chevron and a card icon after the chevron.
 - "Compact rows" (phone only; in the page menu since v0.36.0, a
-  `menuitemcheckbox` with a green tick when on): every envelope shows only line 1 (name, Saved, the due day and what is
-  left); Planned, Spent (and Assigned on a desktop), Refunded and Short are hidden until it is
+  `menuitemcheckbox` with a green tick when on): every envelope shows only line 1 (name, the due day and what is
+  left, with Saved under what is left as a small purple "★ $X saved",
+  nothing at $0.00; v0.64.1, `SavedLine`); Saved, Planned, Spent, Refunded and Short are hidden until it is
   switched off (the sheet still shows them). Kept in localStorage under
   `em.budget.compactRows.<userId>` ("1" or "0"; unreadable means off).
 - Envelope rows as in CLAUDE.md. Spent shows with a minus ("−$45.20", a true
@@ -590,12 +591,17 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   so does every other Spent amount (the sheet's Spent field and plan line,
   the desktop month summary; `SpentAmount` in `src/views/components.tsx`).
   Envelope names are regular weight (not bold). An envelope with a due day
-  shows "Due 15th" on line 1 after the name and Saved pill (v0.57.0;
+  shows "Due 15th" on line 1 after the name (v0.57.0;
   `DueChip` in `src/views/budget/DueDay.tsx`): small muted text, an amber
   pill while soon (screen readers hear "(soon)"); Compact rows keep it, a
   collapsed group's bar never shows it, and a desktop row shows it in the
   same place, after the name. A phone row's line 2 has
-  only Planned and Spent (v0.40.0); a desktop row adds an Assigned column.
+  Saved, Planned and Spent (Saved since v0.64.1, in place of the sparkly
+  pill by the name: `SavedCell` in `src/views/budget/SavedCell.tsx`, solid
+  purple with a small gold star once above $0.00, outlined and quiet at
+  $0.00; no Assigned since v0.40.0); a desktop row adds an Assigned column.
+  The envelope icon (v0.64.1) is a plain purple envelope with a lilac flap
+  (it held two green bills before).
   Planned and Assigned cells are buttons ("Edit
   planned amount for Groceries, currently $300.00"). Planned turns into a text
   field in place. On a phone Assigned (in the envelope sheet) opens the number pad (`PadAmount`,
@@ -710,9 +716,10 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
 - **Desktop** (see Desktop layout):
   - One purple band, pinned to the top, holds the month picker (left) and
     the Available to Assign banner centred across the band (same rules).
-  - Envelopes are a table with a sticky column head (Envelope, Planned,
-    Assigned, Spent, Remaining): one line per envelope (name and Saved pill,
-    then the cells without their labels, then what is left). The card
+  - Envelopes are a table with a sticky column head (Envelope, Saved,
+    Planned, Assigned, Spent, Remaining; Saved since v0.64.1): one line per
+    envelope (name, then the cells without their labels, Saved in purple
+    and quiet at $0.00, then what is left). The card
     payments group is not in this table (v0.42.2): it is its own box above
     it, a 1.25rem gap between, with a blue border and its own sticky head
     (Card, Available to pay, Remaining debt); collapsed, its total sits
@@ -1457,7 +1464,7 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
   `color` in a view, so SVG parts are coloured by class). Groups: page and
   surfaces, text, the brand colour and what is drawn on it (`--on-brand`;
   see-through tints use `rgb(var(--brand-rgb) / 0.1)`), Saved and its
-  sparkles, the envelope icon, meaning colours that stay whatever the theme
+  stars, the envelope icon, meaning colours that stay whatever the theme
   (income, spend, danger, success, Assign green, over, review, reconciled),
   card payments, and the nine tag colours. Main values: page `#ece7f2`, app
   background `#faf8fc`, surface `#ffffff`, border `#e3dbe9`, text
@@ -1524,8 +1531,9 @@ Decided or wanted, but not in the app:
   telling someone with an account that they were invited, merging a
   household that already holds a budget into another.
 - Editing an income rule (delete and re-add instead).
-- Budget page: an icon chosen per envelope (every row shows the same
-  envelope icon, `EnvelopeIcon`; Manage shows none); the page menu on a
+- Budget page: an icon or emoji chosen per envelope, set in the envelope
+  sheet, the plain envelope icon when none is chosen (every row shows the
+  same envelope icon, `EnvelopeIcon`; Manage shows none); the page menu on a
   desktop (Collapse all groups, Go to this month and Edit groups are phone
   only); more page menu options (show unused envelopes, start or upload a
   plan at any time).

@@ -74,18 +74,14 @@
   --shadow: 0 1rem 3rem rgb(var(--shadow-rgb) / 0.12);
   --shadow-deep: rgba(40, 20, 70, 0.22);
 
-  /* Saved: the pill, its glow and its sparkles. */
+  /* Saved: the sheet's panel and the stars on Saved. */
   --saved-quiet: #6e5a85;
-  --saved-glow: #e6d8f5;
   --sparkle-gold: #f3d36b;
   --sparkle-lilac: #b48be0;
-  --sparkle-white: #ffffff;
 
-  /* The envelope icon: a purple envelope with two green notes. */
+  /* The envelope icon: a purple envelope with a lilac flap. */
   --envelope-body: #4b2a68;
   --envelope-flap: #b48be0;
-  --envelope-note-back: #3e9a62;
-  --envelope-note-front: #5db97e;
 
   /* Meaning: these stay the same whatever the theme colour. */
   --focus: #d29a3b;
@@ -163,14 +159,16 @@
   --desktop-band: 4.25rem;
   --desktop-gap: 0.875rem;
 
-  /* Budget table: envelope | Planned | Assigned | Spent | Remaining | + */
-  --env-cols: minmax(9rem, 1fr) repeat(3, 5.75rem) 7rem 2.5rem;
+  /* Budget table: envelope | Saved | Planned | Assigned | Spent | Remaining | +
+     (v0.64.1: the columns shrink to their minimum so the table fits between
+     the sidebar and the panel, both open, at 1000px.) */
+  --env-cols: minmax(6rem, 1fr) repeat(4, minmax(4.5rem, 5.75rem)) minmax(5.5rem, 7rem) 2.5rem;
   --panel-width: clamp(18rem, 27vw, 27rem);
 }
 
 @media (max-width: 74.99rem) {
   :root {
-    --env-cols: minmax(8rem, 1fr) repeat(3, 5.25rem) 6.25rem 2.25rem;
+    --env-cols: minmax(6rem, 1fr) repeat(4, minmax(4.5rem, 5.25rem)) minmax(5.5rem, 6.25rem) 2.25rem;
   }
 }
 
@@ -223,7 +221,6 @@
   --shadow-deep: rgba(0, 0, 0, 0.5);
 
   --saved-quiet: #b9a6d0;
-  --saved-glow: #4a3466;
   --envelope-body: #6a4592;
 
   --focus: #e0ad55;

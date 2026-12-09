@@ -113,15 +113,14 @@ test("a refund with no spending this month shows as Refunded, not negative Spent
 
   const insurance = envelope(page, "Car insurance");
   await expect(insurance.locator(".envelope-remaining")).toHaveText("$785.37");
-  // Saved by the name, then Planned and Spent, and Refunded on a line below.
-  await expect(insurance.locator(".saved-chip")).toHaveText("Saved $0.00");
-  await expect(insurance.locator(".envelope-cells")).toHaveText("Planned $0.00Spent $0.00");
+  // Saved, Planned and Spent, and Refunded on a line below.
+  await expect(insurance.locator(".envelope-cells")).toHaveText(
+    "Saved $0.00Planned $0.00Spent $0.00",
+  );
   await expect(insurance.locator(".envelope-extra")).toHaveText("Refunded $85.37");
 });
 
-test("Compact rows shows only name, Saved and what is left, and is remembered", async ({
-  page,
-}) => {
+test("Compact rows shows only name and what is left, and is remembered", async ({ page }) => {
   await signInWithHousehold(page);
   await addGroupWithEnvelopes(page, "Everyday", ["Groceries"]);
   const row = envelope(page, "Groceries");
@@ -139,7 +138,9 @@ test("Compact rows shows only name, Saved and what is left, and is remembered", 
   await page.keyboard.press("Escape");
   await expect(row.locator(".cell.planned")).toBeHidden();
   await expect(row.locator(".cell.spent")).toBeHidden();
-  await expect(row.locator(".saved-chip")).toBeVisible();
+  await expect(row.locator(".cell.saved")).toBeHidden();
+  // Nothing saved: no Saved line under what is left either.
+  await expect(row.locator(".saved-line")).toHaveCount(0);
   await expect(row.locator(".envelope-left")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("em.budget.compactRows.memory-user"))).toBe(
     "1",

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Saved: alternatives to the sparkly pill</title>
+<style>
+  :root {
+    --page-background: #ece7f2; --app-background: #faf8fc; --surface: #fff;
+    --row-line: #f0ebf5; --border: #e3dbe9; --text: #281a35; --ink-2: #3a3342;
+    --muted: #6a6175; --muted-zero: #9a90a6; --brand: #4b2a68; --brand-tint: #f3eef8;
+    --brand-light: #eee5f7; --accent: #8051a2; --saved-quiet: #6e5a85; --saved-glow: #e6d8f5;
+    --grey-cell: #efeef1; --grey-label: #5e5866; --over: #a3470a; --over-bg: #fcebdd;
+    --sparkle-gold: #f3d36b; --group-bar: #e9e1f2;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    color: var(--text); background: var(--page-background);
+  }
+  body { margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .intro { color: var(--muted); margin: 0 0 24px; max-width: 70ch; font-size: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .option { width: 375px; }
+  .option h2 { font-size: 15px; margin: 0 0 2px; }
+  .option p.note { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; min-height: 3.2em; }
+  .phone { background: var(--app-background); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 1rem 3rem rgb(75 42 104 / 0.12); }
+  .group { background: var(--group-bar); color: var(--brand); font-weight: 800; font-size: 13px;
+    padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .group .heads { display: flex; gap: 0; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .env { padding: 10px 14px; border-bottom: 1px solid var(--row-line); background: var(--surface); }
+  .head { display: flex; align-items: center; gap: 10px; }
+  .icon { width: 22px; height: 16px; border-radius: 3px; background: var(--brand); flex: none; position: relative; }
+  .icon::after { content: ""; position: absolute; inset: 0 0 50% 0; border-left: 11px solid transparent;
+    border-right: 11px solid transparent; border-top: 8px solid #b48be0; }
+  .title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+  .name { font-size: 15px; }
+  .left { font-size: 20px; font-weight: 800; white-space: nowrap; text-align: right; }
+  .left.zero { color: var(--muted-zero); }
+  .due { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .cells { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+  .cells.three { grid-template-columns: repeat(3, 1fr); }
+  .cell { display: flex; flex-direction: column; padding: 3px 8px; border-radius: 7px; line-height: 1.3; color: var(--ink-2); }
+  .lbl { font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .cell .m { font-size: 13px; font-weight: 700; }
+  .cell.planned { background: var(--brand-tint); color: var(--brand); }
+  .cell.planned .lbl { color: var(--brand); } .cell.planned .m { font-weight: 800; }
+  .cell.spent { background: var(--grey-cell); } .cell.spent .lbl { color: var(--grey-label); }
+  .cell.spent.over { background: var(--over-bg); } .cell.spent.over .lbl, .cell.spent.over .m { color: var(--over); }
+  .star { width: 10px; height: 10px; fill: var(--sparkle-gold); flex: none; }
+  .star.purple { fill: var(--accent); }
+
+  /* Current pill */
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    color: var(--saved-quiet); background: var(--brand-tint); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill.on { position: relative; margin: 3px 6px 3px 2px; padding: 4px 12px 4px 8px; color: #fff; background: var(--brand);
+    box-shadow: 0 0 0 2px var(--saved-glow), 0 2px 6px rgb(75 42 104 / .25); font-size: 13px; font-weight: 800; }
+  .pill .sp { position: absolute; width: 7px; height: 7px; fill: var(--sparkle-gold); }
+
+  /* A: Saved cell */
+  .cell.saved { background: var(--brand); color: #fff; }
+  .cell.saved .lbl { color: #e3d6f2; display: flex; align-items: center; gap: 3px; }
+  .cell.saved .m { font-weight: 800; }
+  .cell.saved.zero { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+  .cell.saved.zero .lbl { color: var(--muted); } .cell.saved.zero .m { color: var(--muted-zero); font-weight: 600; }
+  .cell.saved.zero .star { fill: var(--muted-zero); }
+
+  /* B: under what is left */
+  .stack { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .under { font-size: 11.5px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+
+  /* C: inline text */
+  .inline-saved { font-size: 12px; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 3px; }
+
+  /* D: two right columns */
+  .cols { display: flex; align-items: baseline; gap: 14px; }
+  .cols .c { width: 84px; text-align: right; }
+  .heads { gap: 14px !important; }
+  .cols .s { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .cols .s.zero { color: var(--muted-zero); font-weight: 500; }
+  .heads span { width: 84px; text-align: right; }
+
+  /* E: stripe */
+  .env.stripe { box-shadow: inset 4px 0 0 var(--accent); }
+
+  /* Desktop */
+  .desk { width: 100%; max-width: 1060px; margin-top: 36px; }
+  .table { background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: 0 1rem 3rem rgb(75 42 104 / .12); margin-bottom: 18px; }
+  .tr { display: grid; grid-template-columns: 1fr repeat(5, 118px); align-items: center; padding: 9px 16px; border-bottom: 1px solid var(--row-line); font-size: 14px; }
+  .tr.now { grid-template-columns: 1fr repeat(4, 118px); }
+  .tr.th { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--group-bar); }
+  .tr > :not(:first-child) { text-align: right; }
+  .tr .nm { display: flex; align-items: center; gap: 10px; }
+  .tr .rem { font-weight: 800; font-size: 15px; }
+  .tr .sv { color: var(--accent); font-weight: 700; }
+  .tr .sv.zero { color: var(--muted-zero); font-weight: 400; }
+  .tr .th-saved { color: var(--accent); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>Saved: alternatives to the sparkly pill</h1>
+<p class="intro" style="color:var(--text);background:var(--surface);padding:10px 14px;border-radius:10px;border-left:4px solid var(--accent)"><strong>Chosen (2026-12-08):</strong> phone rows use A with Saved first (Saved · Planned · Spent); Compact rows use B's line under what is left; desktop gets a Saved column first (Saved · Planned · Assigned · Spent · Remaining). The pill goes. The plain envelope icon used here (no green notes) replaces the current one.</p>
+<p class="intro">Same four envelopes in each: Groceries ($300 saved), Car repair ($1,250 saved), Electricity (nothing saved, due soon) and Eating out (nothing saved, over Planned). The envelope sheet's purple Saved panel would stay as it is in every option.</p>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="st" viewBox="0 0 10 10"><path d="M5 0 6.2 3.8 10 5 6.2 6.2 5 10 3.8 6.2 0 5 3.8 3.8Z"/></symbol>
+</defs></svg>
+
+<div class="grid">
+
+<!-- CURRENT -->
+<section class="option">
+  <h2>Now: sparkly pill</h2>
+  <p class="note">For comparison. The pill crowds the name, makes rows uneven heights and competes with what is left.</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span>
+      <span class="pill on"><svg class="star" style="fill:#f3d36b"><use href="#st"/></svg>Saved $300.00
+        <svg class="sp" style="top:-7px;right:-5px"><use href="#st"/></svg><svg class="sp" style="top:-6px;right:12px"><use href="#st"/></svg>
+        <svg class="sp" style="bottom:-5px;right:-7px"><use href="#st"/></svg><svg class="sp" style="bottom:-5px;left:4px"><use href="#st"/></svg>
+        <svg class="sp" style="top:-5px;left:-3px"><use href="#st"/></svg></span></span>
+      <span class="left">$212.40</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$600.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$387.60</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span>
+      <span class="pill on"><svg class="star" style="fill:#f3d36b"><use href="#st"/></svg>Saved $1,250.00
+        <svg class="sp" style="top:-7px;right:-5px"><use href="#st"/></svg><svg class="sp" style="top:-6px;right:12px"><use href="#st"/></svg>
+        <svg class="sp" style="bottom:-5px;right:-7px"><use href="#st"/></svg><svg class="sp" style="bottom:-5px;left:4px"><use href="#st"/></svg></span></span>
+      <span class="left">$50.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$50.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="pill">Saved $0.00</span><span class="due">Due 15th</span></span>
+      <span class="left">$140.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$140.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span><span class="pill">Saved $0.00</span></span>
+      <span class="left zero">$0.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$80.00</span></span><span class="cell spent over"><span class="lbl">Spent</span><span class="m">−$95.20</span></span></div></div>
+  </div>
+</section>
+
+<!-- A -->
+<section class="option">
+  <h2>A · Saved as a third cell</h2>
+  <p class="note">Line 2 becomes Saved · Planned · Spent. Solid purple cell with a small gold star when above $0.00; an outlined, quiet cell at $0.00. Line 1 is just name and what is left.</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span></span><span class="left">$212.40</span></div>
+      <div class="cells three"><span class="cell saved"><span class="lbl"><svg class="star"><use href="#st"/></svg>Saved</span><span class="m">$300.00</span></span><span class="cell planned"><span class="lbl">Planned</span><span class="m">$600.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$387.60</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span></span><span class="left">$50.00</span></div>
+      <div class="cells three"><span class="cell saved"><span class="lbl"><svg class="star"><use href="#st"/></svg>Saved</span><span class="m">$1,250.00</span></span><span class="cell planned"><span class="lbl">Planned</span><span class="m">$50.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="left">$140.00</span></div>
+      <div class="cells three"><span class="cell saved zero"><span class="lbl"><svg class="star"><use href="#st"/></svg>Saved</span><span class="m">$0.00</span></span><span class="cell planned"><span class="lbl">Planned</span><span class="m">$140.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="left zero">$0.00</span></div>
+      <div class="cells three"><span class="cell saved zero"><span class="lbl"><svg class="star"><use href="#st"/></svg>Saved</span><span class="m">$0.00</span></span><span class="cell planned"><span class="lbl">Planned</span><span class="m">$80.00</span></span><span class="cell spent over"><span class="lbl">Spent</span><span class="m">−$95.20</span></span></div></div>
+  </div>
+</section>
+
+<!-- B -->
+<section class="option">
+  <h2>B · Saved under what is left</h2>
+  <p class="note">A small purple "★ $300.00 saved" line tucked under the big Remaining figure; nothing at $0.00. Reads as "left this month, plus this much in reserve".</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span></span><span class="stack"><span class="left">$212.40</span><span class="under"><svg class="star purple"><use href="#st"/></svg>$300.00 saved</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$600.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$387.60</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span></span><span class="stack"><span class="left">$50.00</span><span class="under"><svg class="star purple"><use href="#st"/></svg>$1,250.00 saved</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$50.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="left">$140.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$140.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="left zero">$0.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$80.00</span></span><span class="cell spent over"><span class="lbl">Spent</span><span class="m">−$95.20</span></span></div></div>
+  </div>
+</section>
+
+<!-- C -->
+<section class="option">
+  <h2>C · Saved and Left as two columns</h2>
+  <p class="note">A small table: each group bar carries "Saved · Left" headings, and every row lines up its two figures. Easy to scan down; Saved in purple, quiet at $0.00.</p>
+  <div class="phone">
+    <div class="group">Everyday<span class="heads"><span>Saved</span><span>Left</span></span></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span></span><span class="cols"><span class="c s">$300.00</span><span class="c left">$212.40</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$600.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$387.60</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span></span><span class="cols"><span class="c s">$1,250.00</span><span class="c left">$50.00</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$50.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="cols"><span class="c s zero">$0.00</span><span class="c left">$140.00</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$140.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="cols"><span class="c s zero">$0.00</span><span class="c left zero">$0.00</span></span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$80.00</span></span><span class="cell spent over"><span class="lbl">Spent</span><span class="m">−$95.20</span></span></div></div>
+  </div>
+</section>
+
+<!-- D -->
+<section class="option">
+  <h2>D · Quiet star after the name</h2>
+  <p class="note">The lightest touch: a purple "★ $300.00" in plain text beside the name, no pill, no glow; nothing at $0.00. Optional purple stripe on the row's edge (shown) to make saved envelopes findable at a glance.</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env stripe"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span><span class="inline-saved"><svg class="star purple"><use href="#st"/></svg>$300.00</span></span><span class="left">$212.40</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$600.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$387.60</span></span></div></div>
+    <div class="env stripe"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span><span class="inline-saved"><svg class="star purple"><use href="#st"/></svg>$1,250.00</span></span><span class="left">$50.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$50.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="left">$140.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$140.00</span></span><span class="cell spent"><span class="lbl">Spent</span><span class="m">−$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="left zero">$0.00</span></div>
+      <div class="cells"><span class="cell planned"><span class="lbl">Planned</span><span class="m">$80.00</span></span><span class="cell spent over"><span class="lbl">Spent</span><span class="m">−$95.20</span></span></div></div>
+  </div>
+</section>
+
+</div>
+
+<!-- COMPACT -->
+<h2 style="font-size:17px;margin:36px 0 4px">Compact rows (phone)</h2>
+<p class="intro" style="margin-bottom:16px">Compact rows hides line 2, so A's Saved cell goes with it. Two ways to keep Saved in view, with more envelopes than above to show the page density.</p>
+<div class="grid">
+<section class="option">
+  <h2>Compact now</h2>
+  <p class="note">For comparison: the pill stays on line 1.</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span><span class="pill on"><svg class="star"><use href="#st"/></svg>Saved $300.00</span></span><span class="left">$212.40</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span><span class="pill on"><svg class="star"><use href="#st"/></svg>Saved $1,250.00</span></span><span class="left">$50.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="pill">Saved $0.00</span><span class="due">Due 15th</span></span><span class="left">$140.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span><span class="pill">Saved $0.00</span></span><span class="left zero">$0.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Gifts</span><span class="pill on"><svg class="star"><use href="#st"/></svg>Saved $85.00</span></span><span class="left">$20.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Fuel</span><span class="pill">Saved $0.00</span></span><span class="left">$64.10</span></div></div>
+  </div>
+</section>
+
+<section class="option">
+  <h2>Compact · B's line under what is left</h2>
+  <p class="note">Rows with Saved grow by one small line; rows without it stay one line. Matches option B exactly.</p>
+  <div class="phone">
+    <div class="group">Everyday</div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span></span><span class="stack"><span class="left">$212.40</span><span class="under"><svg class="star purple"><use href="#st"/></svg>$300.00 saved</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span></span><span class="stack"><span class="left">$50.00</span><span class="under"><svg class="star purple"><use href="#st"/></svg>$1,250.00 saved</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="left">$140.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="left zero">$0.00</span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Gifts</span></span><span class="stack"><span class="left">$20.00</span><span class="under"><svg class="star purple"><use href="#st"/></svg>$85.00 saved</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Fuel</span></span><span class="left">$64.10</span></div></div>
+  </div>
+</section>
+
+<section class="option">
+  <h2>Compact · Saved first, then Left</h2>
+  <p class="note">Keeps A's order (Saved first) as two lined-up figures, with headings on the group bar. Every row stays one line; Saved is quiet at $0.00.</p>
+  <div class="phone">
+    <div class="group">Everyday<span class="heads"><span>Saved</span><span>Left</span></span></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Groceries</span></span><span class="cols"><span class="c s">$300.00</span><span class="c left">$212.40</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Car repair</span></span><span class="cols"><span class="c s">$1,250.00</span><span class="c left">$50.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Electricity</span><span class="due">Due 15th</span></span><span class="cols"><span class="c s zero">$0.00</span><span class="c left">$140.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Eating out</span></span><span class="cols"><span class="c s zero">$0.00</span><span class="c left zero">$0.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Gifts</span></span><span class="cols"><span class="c s">$85.00</span><span class="c left">$20.00</span></span></div></div>
+    <div class="env"><div class="head"><span class="icon"></span><span class="title"><span class="name">Fuel</span></span><span class="cols"><span class="c s zero">$0.00</span><span class="c left">$64.10</span></span></div></div>
+  </div>
+</section>
+</div>
+
+<!-- DESKTOP -->
+<section class="desk">
+  <h2 style="font-size:17px;margin:0 0 4px">Desktop</h2>
+  <p class="intro" style="margin-bottom:12px">Now (pill beside the name) and with a Saved column. A Saved column fits options A and C; with B or D the desktop could still take the column.</p>
+  <div class="table">
+    <div class="tr now th"><span>Now</span><span>Planned</span><span>Assigned</span><span>Spent</span><span>Remaining</span></div>
+    <div class="tr now"><span class="nm"><span class="icon"></span>Groceries <span class="pill on" style="font-size:12px"><svg class="star"><use href="#st"/></svg>Saved $300.00</span></span><span>$600.00</span><span>$600.00</span><span>−$387.60</span><span class="rem">$212.40</span></div>
+    <div class="tr now"><span class="nm"><span class="icon"></span>Electricity <span class="pill">Saved $0.00</span> <span class="due">Due 15th</span></span><span>$140.00</span><span>$140.00</span><span>−$0.00</span><span class="rem">$140.00</span></div>
+  </div>
+  <div class="table">
+    <div class="tr th"><span>Saved column</span><span class="th-saved">★ Saved</span><span>Planned</span><span>Assigned</span><span>Spent</span><span>Remaining</span></div>
+    <div class="tr"><span class="nm"><span class="icon"></span>Groceries</span><span class="sv">$300.00</span><span>$600.00</span><span>$600.00</span><span>−$387.60</span><span class="rem">$212.40</span></div>
+    <div class="tr"><span class="nm"><span class="icon"></span>Car repair</span><span class="sv">$1,250.00</span><span>$50.00</span><span>$50.00</span><span>−$0.00</span><span class="rem">$50.00</span></div>
+    <div class="tr"><span class="nm"><span class="icon"></span>Electricity <span class="due">Due 15th</span></span><span class="sv zero">$0.00</span><span>$140.00</span><span>$140.00</span><span>−$0.00</span><span class="rem">$140.00</span></div>
+    <div class="tr"><span class="nm"><span class="icon"></span>Eating out</span><span class="sv zero">$0.00</span><span>$80.00</span><span>$80.00</span><span style="color:var(--over)">−$95.20</span><span class="rem" style="color:var(--muted-zero)">$0.00</span></div>
+  </div>
+</section>
+</body>
+</html>

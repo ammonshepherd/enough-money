@@ -69,38 +69,14 @@ export const GripIcon = () => (
 );
 
 /**
- * The app icon in miniature (a purple envelope with two green bills), shown
- * on every Budget row. Decorative; one component so per-envelope icons can
- * replace it later.
+ * A plain purple envelope with a lilac flap (v0.64.1; it held two green
+ * bills before), shown on every Budget row. Decorative; one component so
+ * per-envelope icons can replace it later.
  */
 export const EnvelopeIcon = () => (
-  <svg className="envelope-icon" width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">
-    <rect
-      className="envelope-note-back"
-      x="6"
-      y="0.5"
-      width="11"
-      height="9"
-      rx="1.2"
-      transform="rotate(-8 11 5)"
-    />
-    <rect
-      className="envelope-note-front"
-      x="9"
-      y="1.5"
-      width="10"
-      height="8"
-      rx="1.2"
-      transform="rotate(6 14 5)"
-    />
-    <rect className="envelope-body" x="1" y="6" width="20" height="11.5" rx="2" />
-    <path
-      className="envelope-flap"
-      d="M1.8 6.8 L11 13 L20.2 6.8"
-      fill="none"
-      strokeWidth="1.4"
-      strokeLinejoin="round"
-    />
+  <svg className="envelope-icon" width="22" height="16" viewBox="0 0 22 16" aria-hidden="true">
+    <rect className="envelope-body" x="1" y="1" width="20" height="14" rx="2" />
+    <path className="envelope-flap" d="M2.4 1.6 H19.6 L11 8.2 Z" />
   </svg>
 );
 /** A payment card: the Credit card payments group bar on Budget. */
