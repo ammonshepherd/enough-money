@@ -15,12 +15,16 @@ import { SavedChip } from "./SavedChip";
  * On a desktop it is one table row (name and Saved, Planned, Assigned,
  * Spent, Remaining) and the name shows the envelope in the panel.
  * Tapping what is left opens the move dialog (when some can be moved).
+ * A card's payment envelope has Pay card instead (v0.64.0): the button on
+ * line 2 and its Available to pay open the transaction form filled in with
+ * a payment to the card.
  */
 export function EnvelopeItem({
   envelope,
   page,
   onOpen,
   onMove,
+  onPay,
   desktop,
   selected,
 }: {
@@ -28,6 +32,8 @@ export function EnvelopeItem({
   page: Page;
   onOpen: () => void;
   onMove: () => void;
+  /** A card's envelope: opens the transaction form filled in with a payment to the card. */
+  onPay: () => void;
   desktop: boolean;
   selected: boolean;
 }) {
@@ -53,9 +59,22 @@ export function EnvelopeItem({
       <span className="visually-hidden">{card ? " available to pay" : " remaining"}</span>
     </>
   );
-  // A button when some can be moved out (not a card's envelope, not a past month).
+  // A card's envelope with money to pay its card: Pay card (this month only).
+  const payable = card ? page.payable(envelope.id) : 0;
+  // A button when some can be moved out (not a card's envelope, not a past
+  // month), or, on a card's envelope, when there is something to pay.
   const leftAmount =
-    page.movable(envelope.id) > 0 ? (
+    payable > 0 ? (
+      <button
+        className={`${leftClass} movable`}
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Pay ${envelope.name}: ${formatCents(left)} available to pay`}
+        onClick={onPay}
+      >
+        {leftContent}
+      </button>
+    ) : page.movable(envelope.id) > 0 ? (
       <button
         className={`${leftClass} movable`}
         type="button"
@@ -103,6 +122,17 @@ export function EnvelopeItem({
             <span className="cell-label">Remaining debt</span>{" "}
             <Money cents={asDebt(card.uncovered)} />
           </span>
+          {payable > 0 && (
+            <button
+              className="pay-card"
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Pay card: ${envelope.name}`}
+              onClick={onPay}
+            >
+              Pay card
+            </button>
+          )}
         </div>
       ) : (
         // A phone shows Planned and Spent only (assigning is done from the

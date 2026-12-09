@@ -3,7 +3,7 @@ import type { Budget } from "../../controllers/useBudget";
 import { useBudgetPage } from "../../controllers/useBudgetPage";
 import { useCollapsedGroups } from "../../controllers/useCollapsedGroups";
 import { useCompactRows, useSidebar } from "../../controllers/useLayout";
-import { formFromTransaction } from "../../controllers/useTransactionEntry";
+import { formFromTransaction, type TransactionForm } from "../../controllers/useTransactionEntry";
 import { currentMonth, type Month } from "../../models/month";
 import { accountsHref, budgetHref, manageHref } from "../../models/routes";
 import type { BudgetData } from "../../models/types";
@@ -61,6 +61,19 @@ export function BudgetPage({
   const panel = useSidebar("panel", userId);
   // Desktop: the panel holds the new transaction form (its Add transaction).
   const [adding, setAdding] = useState(false);
+  // Pay card: the form filled in with a payment to a card (a dialog on a
+  // phone, the panel on a desktop); nothing is saved until Save.
+  const [paying, setPaying] = useState<{ key: number; form: TransactionForm } | null>(null);
+  const payCard = (envelopeId: string) => {
+    const form = page.cardPayment(envelopeId);
+    if (!form) return;
+    setPaying({ key: Date.now(), form });
+    if (desktop) {
+      setAdding(false);
+      setEditingId(null);
+      panel.expand();
+    }
+  };
   // Phone only: rows down to name, Saved and what is left (desktop rows are one line).
   const rows = useCompactRows(userId);
   const compact = !desktop && rows.compact;
@@ -71,6 +84,7 @@ export function BudgetPage({
     setOpenId(id);
     setEditingId(null);
     setAdding(false);
+    setPaying(null);
     if (desktop) panel.expand();
   };
   const closeEnvelope = () => {
@@ -113,6 +127,7 @@ export function BudgetPage({
       onExpand={() => collapse.expand(group.id)}
       onOpen={openEnvelope}
       onMove={setMovingId}
+      onPay={payCard}
       desktop={desktop}
       selectedId={desktop ? openId : null}
     />
@@ -217,6 +232,7 @@ export function BudgetPage({
                   <span>Card</span>
                   <span>Available to pay</span>
                   <span>Remaining debt</span>
+                  <span />
                 </div>
                 {groupSection(cardGroup)}
               </div>
@@ -239,21 +255,34 @@ export function BudgetPage({
           </div>
           <SidePanel
             label={
-              adding
-                ? "Add a transaction"
-                : detail
-                  ? `${detail.row.name} envelope`
-                  : `${page.monthLabel} summary`
+              paying
+                ? "Pay card"
+                : adding
+                  ? "Add a transaction"
+                  : detail
+                    ? `${detail.row.name} envelope`
+                    : `${page.monthLabel} summary`
             }
             collapsed={panel.collapsed}
             onToggle={panel.toggle}
             adding={adding}
             onAdd={() => {
+              setPaying(null);
               setAdding(true);
               panel.expand();
             }}
           >
-            {adding ? (
+            {paying ? (
+              <PanelAddTransaction
+                key={paying.key}
+                budget={budget}
+                data={data}
+                accountId={null}
+                initial={paying.form}
+                heading="Pay card"
+                onClose={() => setPaying(null)}
+              />
+            ) : adding ? (
               <PanelAddTransaction
                 budget={budget}
                 data={data}
@@ -287,6 +316,7 @@ export function BudgetPage({
                 docked
                 onClose={closeEnvelope}
                 onEditTransaction={setEditingId}
+                onPay={() => payCard(detail.row.id)}
               />
             ) : (
               <MonthSummary page={page} onOpen={openEnvelope} />
@@ -312,6 +342,7 @@ export function BudgetPage({
             page={page}
             onClose={() => setOpenId(null)}
             onEditTransaction={setEditingId}
+            onPay={() => payCard(detail!.row.id)}
           />
         )}
       </Sheet>
@@ -327,6 +358,16 @@ export function BudgetPage({
         onDelete={async () => {
           if (editing) await page.deleteTransaction(editing.id);
         }}
+      />
+
+      {/* Pay card: opens over the envelope sheet when tapped there. */}
+      <TransactionDialog
+        budget={budget}
+        data={data}
+        open={!desktop && paying !== null}
+        heading="Pay card"
+        initial={() => paying!.form}
+        onClose={() => setPaying(null)}
       />
 
       <Sheet

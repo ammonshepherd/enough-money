@@ -245,3 +245,26 @@ test("card payments are their own box above the envelope table", async ({ page }
   await expect(visa.locator(".cell.debt")).toContainText("$50.00");
   await expect(page.locator(".envelope-table:not(.card-table)")).toContainText("Rent");
 });
+
+test("Pay card fills in a card payment in the panel", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "1000" });
+  await addAccount(page, { name: "Visa", owed: "100" });
+  await goTo(page, "Budget");
+  const visa = envelope(page, "Visa payment");
+  await visa.locator(".envelope-top").click();
+  await panel(page).getByLabel("Assign (negative to take back)").fill("40");
+  await panel(page).getByRole("button", { name: "Assign", exact: true }).click();
+  // The chosen card's sheet in the panel has Pay card too.
+  await expect(panel(page).getByRole("button", { name: "Pay card" })).toBeVisible();
+  await expect(visa.locator(".envelope-left")).toHaveText("$40.00 available to pay");
+
+  await visa.getByRole("button", { name: "Pay card: Visa payment" }).click();
+  const form = panel(page).getByRole("form", { name: "Pay card" });
+  await expect(form.getByLabel("Amount")).toHaveValue("40.00");
+  await expect(form.getByLabel("To account").locator("option:checked")).toHaveText("Visa");
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(form).toBeHidden();
+  await expect(page.locator(".card-debt")).toContainText("-$60.00");
+  await expect(available(page)).toContainText("$960.00");
+});

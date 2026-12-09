@@ -25,7 +25,8 @@ const monthList = (months: string[]) =>
  * of later months' releases from Saved, when offered, comes first (it uses
  * no money). For a new transaction, Available to Assign comes next when it
  * has enough, and covering it all leaves Saved alone. Otherwise release
- * Saved, then move from another envelope or Available to Assign.
+ * Saved, then move from another envelope or Available to Assign. A card's
+ * payment envelope always releases its own Saved first (v0.64.0).
  */
 export function CoverCard({
   entry,
@@ -48,19 +49,23 @@ export function CoverCard({
   const undoLabel = onlyCut
     ? `Undo ${formatCents(onlyCut.amount)} of ${cutMonths}’s release from Saved`
     : `Undo releases from Saved in ${cutMonths}`;
-  const availableFirst = plan.isNew && (plan.availableCoversAll || plan.canUseAvailable);
+  // A card's payment envelope releases its own Saved first (v0.64.0).
+  const availableFirst =
+    !plan.savedFirst && plan.isNew && (plan.availableCoversAll || plan.canUseAvailable);
   const [choice, setChoice] = useState<CoverChoice>(() =>
     cuts
       ? { releaseCuts: cuts }
-      : availableFirst
-        ? AVAILABLE
-        : plan.stillShort === 0
-          ? null
-          : plan.sources[0]
-            ? { fromEnvelopeId: plan.sources[0].id }
-            : plan.canUseAvailable
-              ? AVAILABLE
-              : null,
+      : plan.savedFirst && plan.stillShort === 0
+        ? SAVED
+        : availableFirst
+          ? AVAILABLE
+          : plan.stillShort === 0
+            ? null
+            : plan.sources[0]
+              ? { fromEnvelopeId: plan.sources[0].id }
+              : plan.canUseAvailable
+                ? AVAILABLE
+                : null,
   );
   const cover = useAsyncAction(entry.coverAndSave);
   const noWayToCover =

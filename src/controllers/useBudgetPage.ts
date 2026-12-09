@@ -32,6 +32,8 @@ import type { BudgetData } from "../models/types";
 import { requireCents, requireName } from "./input";
 import { envelopeEdits, nextPosition } from "./envelopeEdits";
 import type { Budget } from "./useBudget";
+import { cardPaymentForm, type TransactionForm } from "./useTransactionEntry";
+import { cardPaymentAmount } from "../models/payCard";
 
 /** A typed Planned or Assigned amount: a number of dollars, zero or more, rounded to the cent. */
 function amountTyped(text: string, label: string) {
@@ -126,6 +128,9 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
   // Moves only in this month and later: a past move would change later months' Saved.
   const canMove = canMoveIn(month, currentMonth());
   const movable = (envelopeId: string) => (canMove ? movableFrom(envelope(envelopeId)) : 0);
+  /** What Pay card fills in for a card's payment envelope; 0 = no Pay card. */
+  const payable = (envelopeId: string) =>
+    cardPaymentAmount(envelope(envelopeId), month, currentMonth());
 
   return {
     view,
@@ -139,6 +144,17 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     showUnused,
     toggleUnused: () => setShowUnused((show) => !show),
     monthLabel: formatMonth(month),
+    /** Pay card's amount for a card's payment envelope (0 = no Pay card). */
+    payable,
+    /**
+     * Pay card: the transaction form filled in with a payment to the card
+     * (all of Available to pay), or null when there is nothing to pay.
+     */
+    cardPayment: (envelopeId: string): TransactionForm | null => {
+      const row = envelope(envelopeId);
+      const amount = payable(envelopeId);
+      return row.card && amount > 0 ? cardPaymentForm(data, row.card.accountId, amount) : null;
+    },
     previousHref: budgetHref(addMonths(month, -1)),
     nextHref: budgetHref(addMonths(month, 1)),
 
