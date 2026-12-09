@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useThemeControl } from "../controllers/useTheme";
 import { THEME_CHOICE_LABELS, THEME_CHOICES } from "../models/theme";
 import { DEFAULT_BRAND, PRESETS } from "../models/themeColour";
+import { SavedCell } from "./budget/SavedCell";
 import { ColourPicker } from "./ColourPicker";
 
 /**
@@ -81,7 +82,7 @@ export function AppearanceSettings() {
         <div className="theme-preview-band">November</div>
         <div className="theme-preview-row">
           <span>Groceries</span>
-          <span className="saved-chip sparkle">Saved $40.00</span>
+          <SavedCell cents={4000} />
         </div>
         <span className="primary-button">Save</span>
       </div>

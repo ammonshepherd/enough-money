@@ -3,6 +3,7 @@ import {
   addGroupWithEnvelopes,
   addTransaction,
   available,
+  choosePageMenu,
   editCell,
   envelope,
   goTo,
@@ -106,12 +107,12 @@ test("tapping another cell saves the one being edited", async ({ page }) => {
   await expect(field(page, "Fun", "Planned")).toBeVisible();
 });
 
-test("phone rows show Planned and Spent, not Assigned", async ({ page }) => {
+test("phone rows show Saved, Planned and Spent, not Assigned", async ({ page }) => {
   await editCell(page, "Groceries", "assigned", "200");
   const row = envelope(page, "Groceries");
-  await expect(row.locator(".envelope-cells .cell")).toHaveCount(2);
+  await expect(row.locator(".envelope-cells .cell")).toHaveCount(3);
   await expect(row.locator(".cell.assigned")).toHaveCount(0);
-  await expect(row.locator(".envelope-cells")).toHaveText("Planned $0.00Spent $0.00");
+  await expect(row.locator(".envelope-cells")).toHaveText("Saved $0.00Planned $0.00Spent $0.00");
   await expectAssigned(page, "Groceries", "$200.00");
 });
 
@@ -137,12 +138,17 @@ test("Spent shows whether the month kept to Planned; groups show no totals", asy
   await expect(heading).not.toContainText("$");
   await expect(heading.getByRole("button", { name: "Add envelope to Everyday" })).toBeVisible();
 
-  // Saved: quiet at $0.00, purple with a star and six sparkles once money is saved.
+  // Saved: the first cell, quiet at $0.00 and solid once money is saved.
   await editCell(page, "Fun", "assigned", "40");
-  await expect(envelope(page, "Fun").locator(".saved-chip")).toHaveText("Saved $0.00");
-  await expect(envelope(page, "Fun").locator(".saved-chip svg")).toHaveCount(0);
+  await expect(envelope(page, "Fun").locator(".cell.saved.zero")).toHaveText("Saved $0.00");
   await page.getByRole("link", { name: "Next month" }).click();
-  const chip = envelope(page, "Fun").locator(".saved-chip.sparkle");
-  await expect(chip).toHaveText("Saved $40.00");
-  await expect(chip.locator('svg[aria-hidden="true"]')).toHaveCount(7);
+  const saved = envelope(page, "Fun").locator(".envelope-cells .cell").first();
+  await expect(saved).toHaveText("Saved $40.00");
+  await expect(saved).not.toHaveClass(/zero/);
+  await expect(envelope(page, "Fun").locator(".saved-line")).toBeHidden();
+
+  // Compact rows: Saved moves under what is left.
+  await choosePageMenu(page, "Compact rows");
+  await expect(saved).toBeHidden();
+  await expect(envelope(page, "Fun").locator(".saved-line")).toHaveText("$40.00 saved");
 });

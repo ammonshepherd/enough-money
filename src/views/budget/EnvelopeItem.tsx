@@ -7,13 +7,14 @@ import { ErrorMessage, Money, SpentAmount } from "../components";
 import { EnvelopeIcon } from "../icons";
 import { EditableCell } from "./EditableCell";
 import { DueChip } from "./DueDay";
-import { SavedChip } from "./SavedChip";
+import { SavedCell, SavedLine } from "./SavedCell";
 
 /**
- * One envelope: name, Saved, its due day and what is left; then Planned (tap to edit in
- * place) and Spent. Tapping the top line opens its sheet.
- * On a desktop it is one table row (name and Saved, Planned, Assigned,
- * Spent, Remaining) and the name shows the envelope in the panel.
+ * One envelope: name, its due day and what is left; then Saved, Planned (tap
+ * to edit in place) and Spent. Tapping the top line opens its sheet.
+ * Compact rows hide line 2, so Saved then shows under what is left instead.
+ * On a desktop it is one table row (name, Saved, Planned, Assigned, Spent,
+ * Remaining) and the name shows the envelope in the panel.
  * Tapping what is left opens the move dialog (when some can be moved).
  * A card's payment envelope has Pay card instead (v0.64.0): the button on
  * line 2 and its Available to pay open the transaction form filled in with
@@ -105,12 +106,19 @@ export function EnvelopeItem({
               {envelope.name}
               {!envelope.inUse && <small> · not used this month</small>}
             </span>
-            {!card && <SavedChip cents={envelope.saved} />}
             <DueChip due={page.due(envelope.id)} />
           </span>
         </button>
         {/* On a desktop, what is left is the row's last column instead. */}
-        {!desktop && leftAmount}
+        {!desktop &&
+          (card ? (
+            leftAmount
+          ) : (
+            <span className="envelope-left-stack">
+              {leftAmount}
+              <SavedLine cents={envelope.saved} />
+            </span>
+          ))}
       </div>
 
       {/* A card's Available to pay is its amount on the right (on a desktop,
@@ -135,9 +143,10 @@ export function EnvelopeItem({
           )}
         </div>
       ) : (
-        // A phone shows Planned and Spent only (assigning is done from the
+        // A phone shows Saved, Planned and Spent (assigning is done from the
         // Available to Assign banner or the sheet); a desktop adds Assigned.
-        <div className={desktop ? "envelope-cells" : "envelope-cells two"}>
+        <div className="envelope-cells">
+          <SavedCell cents={envelope.saved} />
           <EditableCell
             className="cell planned"
             label="Planned"

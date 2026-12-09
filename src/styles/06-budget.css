@@ -1,4 +1,4 @@
-/* The Budget page: Available to Assign, groups, envelope rows, Saved pill, card payments, and its desktop table and month summary. */
+/* The Budget page: Available to Assign, groups, envelope rows, Saved cells, card payments, and its desktop table and month summary. */
 
 .budget-page {
   display: grid;
@@ -361,33 +361,21 @@
   flex: none;
 }
 
-.envelope-note-back {
-  fill: var(--envelope-note-back);
-}
-
-.envelope-note-front {
-  fill: var(--envelope-note-front);
-}
-
 .envelope-body {
   fill: var(--envelope-body);
 }
 
 .envelope-flap {
-  stroke: var(--envelope-flap);
+  fill: var(--envelope-flap);
 }
 
-/* The Saved stars (pill and panel), coloured by tone. */
+/* The Saved panel's stars, coloured by tone. */
 .sparkle-gold {
   fill: var(--sparkle-gold);
 }
 
 .sparkle-lilac {
   fill: var(--sparkle-lilac);
-}
-
-.sparkle-white {
-  fill: var(--sparkle-white);
 }
 
 .envelope-title {
@@ -472,7 +460,7 @@ button.envelope-left:focus-visible {
   border-color: var(--card);
 }
 
-/* Due day: a quiet label after the name and Saved; amber when near. */
+/* Due day: a quiet label after the name; amber when near. */
 
 .due-chip {
   color: var(--muted);
@@ -488,93 +476,30 @@ button.envelope-left:focus-visible {
   background: var(--warning-bg);
 }
 
-/* Saved: a pill next to the name; solid purple with sparkles once above $0.00. */
+/* Compact rows: Saved under what is left ("★ $300.00 saved"). */
 
-.saved-chip {
-  display: inline-flex;
+.envelope-left-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.saved-line {
+  display: none;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--saved-quiet);
-  background: var(--brand-tint);
-  font-size: 11px;
-  font-weight: 600;
+  gap: 3px;
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-/* Rows with this chip are a few pixels taller; that is expected. */
-
-.saved-chip.sparkle {
-  position: relative;
-  gap: 5px;
-  margin: 3px 6px 3px 2px;
-  padding: 4px 12px 4px 8px;
-  color: var(--on-brand);
-  background: var(--brand);
-  box-shadow:
-    0 0 0 2px var(--saved-glow),
-    0 2px 6px rgb(var(--shadow-rgb) / 0.25);
-  font-size: 13px;
-  font-weight: 800;
+.saved-line .saved-star {
+  fill: var(--accent-text);
 }
 
-.saved-chip .sp {
-  position: absolute;
-}
-
-.saved-chip .sp1 {
-  inset-block-start: -7px;
-  inset-inline-end: -5px;
-}
-
-.saved-chip .sp2 {
-  inset-block-start: -6px;
-  inset-inline-end: 12px;
-}
-
-.saved-chip .sp3 {
-  inset-block-end: -5px;
-  inset-inline-end: -7px;
-}
-
-.saved-chip .sp4 {
-  inset-block-end: -5px;
-  inset-inline-start: 4px;
-}
-
-.saved-chip .sp5 {
-  inset-block-start: -5px;
-  inset-inline-start: -3px;
-}
-
-/* A glint inside the pill. */
-
-.saved-chip .sp6 {
-  inset-block-start: 9px;
-  inset-inline-end: 3px;
-}
-
-/* One twinkle when the row appears. */
-
-.saved-chip .star {
-  animation: chip-twinkle 1.2s ease-in-out 1;
-}
-
-@keyframes chip-twinkle {
-  50% {
-    opacity: 0.5;
-    transform: scale(0.75) rotate(20deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .saved-chip .star {
-    animation: none;
-  }
-}
-
-/* Planned, Assigned, Spent (or a card's Available to pay and Remaining debt). */
+/* Saved, Planned, Assigned, Spent (or a card's Available to pay and Remaining debt). */
 
 .envelope-cells {
   display: grid;
@@ -642,6 +567,48 @@ button.cell::after {
   font-weight: 800;
 }
 
+/* Saved (v0.64.1, in place of the pill): solid purple with a gold star once
+   above $0.00, outlined and quiet at $0.00. */
+
+.cell.saved {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.cell.saved .cell-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--on-brand-muted);
+}
+
+.cell.saved .money {
+  font-weight: 800;
+}
+
+.saved-star {
+  flex: none;
+  fill: var(--sparkle-gold);
+}
+
+.cell.saved.zero {
+  color: var(--muted-zero);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.cell.saved.zero .cell-label {
+  color: var(--muted);
+}
+
+.cell.saved.zero .money {
+  font-weight: 600;
+}
+
+.cell.saved.zero .saved-star {
+  fill: var(--muted-zero);
+}
+
 .cell.spent {
   background: var(--grey-cell);
 }
@@ -694,11 +661,15 @@ button.cell::after {
 }
 
 /* Compact rows (phone, from the page menu): each envelope shows only line 1
-   (name, Saved and what is left). */
+   (name and what is left, with Saved under it). */
 
 .compact-rows .envelope-cells,
 .compact-rows .envelope-extra {
   display: none;
+}
+
+.compact-rows .saved-line {
+  display: inline-flex;
 }
 
 .envelope-sheet {
@@ -868,7 +839,7 @@ button.cell::after {
   text-align: end;
 }
 
-.envelope-colhead span:nth-child(5) {
+.envelope-colhead span:nth-child(6) {
   padding-inline-end: 0;
 }
 
@@ -883,16 +854,16 @@ button.cell::after {
 }
 
 .desktop .group-heading h2 {
-  grid-column: 1 / 5;
+  grid-column: 1 / 6;
 }
 
 .desktop .group-total {
-  grid-column: 5;
+  grid-column: 6;
   text-align: end;
 }
 
 .desktop .add-envelope-button {
-  grid-column: 6;
+  grid-column: 7;
   border-radius: 0.5rem;
 }
 
@@ -937,7 +908,7 @@ button.cell::after {
 
 .desktop .envelope-cells .cell {
   align-items: flex-end;
-  padding: 5px 8px;
+  padding: 5px 6px;
   text-align: end;
 }
 
@@ -956,6 +927,22 @@ button.cell::after {
 .desktop .envelope-cells .cell.editing input {
   font-size: 13.5px;
   text-align: end;
+}
+
+/* The Saved column: purple figures, quiet at $0.00; no fill or frame. */
+
+.desktop .envelope-cells .cell.saved {
+  color: var(--accent-text);
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop .envelope-cells .cell.saved.zero {
+  color: var(--muted-zero);
+}
+
+.desktop .envelope-cells .cell.saved.zero .money {
+  font-weight: 400;
 }
 
 .desktop button.cell:hover {
@@ -980,7 +967,7 @@ button.cell::after {
 }
 
 .desktop .envelope-left {
-  grid-column: 5;
+  grid-column: 6;
   margin: 0;
   text-align: end;
 }
@@ -995,7 +982,7 @@ button.cell::after {
 }
 
 .desktop .envelope-extra {
-  grid-column: 2 / 6;
+  grid-column: 2 / 7;
   justify-content: flex-end;
 }
 
