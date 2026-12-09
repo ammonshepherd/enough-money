@@ -31,6 +31,7 @@ import {
   type TransferInput,
 } from "../models/transfers";
 import { isTracking } from "../models/accounts";
+import { cardPaymentDefaults } from "../models/payCard";
 import type { Account, BudgetData, Transaction } from "../models/types";
 import { requireCents } from "./input";
 import type { Budget } from "./useBudget";
@@ -99,6 +100,12 @@ export interface CoverPlan extends TransactionShortfall {
   moreShort: number;
   /** A card's payment envelope: a payment it cannot cover is never Uncategorized. */
   isCardPayment: boolean;
+  /**
+   * A card's payment envelope with Saved to release (v0.64.0): releasing
+   * its Saved is offered first, before Available to Assign, even for a new
+   * transaction, since that money was set aside to pay the card.
+   */
+  savedFirst: boolean;
   /** A purchase on a credit card: one nothing can cover can be put on card debt. */
   isCardPurchase: boolean;
   envelopeName: string;
@@ -180,6 +187,35 @@ export function blankTransactionForm(data: BudgetData, accountId?: string | null
     onCardDebt: false,
   };
 }
+
+/**
+ * Pay card: a new transaction form filled in with a payment of `amount` to
+ * the card, a Transfer out of the account that paid it last, with that
+ * payment's payee (see cardPaymentDefaults), dated today. With no account to pay from, the form
+ * starts on the card's side and the user picks the other account.
+ */
+export function cardPaymentForm(
+  data: BudgetData,
+  cardAccountId: string,
+  amount: Cents,
+): TransactionForm {
+  const { fromAccountId: from, payee } = cardPaymentDefaults(data, cardAccountId);
+  return {
+    ...blankTransactionForm(data, from ?? cardAccountId),
+    direction: from ? "outflow" : "inflow",
+    amount: (amount / 100).toFixed(2),
+    payee,
+    category: TRANSFER,
+    transferAccountId: from ? cardAccountId : "",
+  };
+}
+
+/**
+ * A card payment its payment envelope's own Saved covers in full (and not a
+ * later month's shortfall): released without asking (v0.64.0).
+ */
+const quietRelease = (plan: CoverPlan) =>
+  plan.isCardPayment && !plan.releaseCuts && plan.fromSaved > 0 && plan.stillShort === 0;
 
 /** The amount a split must add up to: what is typed, or 0 until it is a number. */
 const splitTotal = (form: TransactionForm): Cents => Math.max(0, parseCents(form.amount) ?? 0);
@@ -335,12 +371,16 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
     const [short, ...rest] = transactionShortfalls(budgetWith(data, [], changes), pending);
     if (!short) return null;
     const view = buildBudgetMonth(budgetWith(data, pending, changes), short.month);
+    const isCardPayment = Boolean(
+      data.envelopes.find((e) => e.id === short.envelopeId)?.cardAccountId,
+    );
     return {
       ...short,
       save,
       covered,
       moreShort: rest.length,
-      isCardPayment: Boolean(data.envelopes.find((e) => e.id === short.envelopeId)?.cardAccountId),
+      isCardPayment,
+      savedFirst: isCardPayment && short.fromSaved > 0,
       isCardPurchase:
         save.kind === "transaction" &&
         save.input.amount < 0 &&
@@ -360,6 +400,52 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       available: view.assignable,
     };
   };
+
+  /**
+   * The cover prompt the user must answer next (see planFor), or null. A
+   * card payment that its payment envelope's own Saved covers needs no
+   * prompt (v0.64.0): that Saved was set aside for the card, and a card's
+   * row shows it only inside Available to pay, so it is released quietly.
+   */
+  const nextPlan = (save: PendingSave, covered: Cover[], isNew: boolean) => {
+    let plan = planFor(save, covered, isNew);
+    while (plan && quietRelease(plan)) {
+      const { envelopeId, month, fromSaved } = plan;
+      covered = [...covered, { envelopeId, month, fromSaved, stillShort: 0, choice: null }];
+      plan = planFor(save, covered, isNew);
+    }
+    return { plan, covered };
+  };
+
+  /** Makes every cover, then saves the transaction, as one change. */
+  const saveCovered = (save: PendingSave, covered: Cover[]) =>
+    budget.change(async (s) => {
+      for (const cover of covered) {
+        if (cover.fromSaved > 0) {
+          await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
+            released: cover.fromSaved,
+          });
+        }
+        if (cover.stillShort === 0) continue;
+        if (cover.choice && typeof cover.choice === "object" && "releaseCuts" in cover.choice) {
+          for (const cut of cover.choice.releaseCuts) {
+            await s.adjustEnvelopeMonth(cover.envelopeId, cut.month, { released: -cut.amount });
+          }
+        } else if (cover.choice === "available") {
+          await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
+            assigned: cover.stillShort,
+          });
+        } else if (cover.choice) {
+          await s.moveBetweenEnvelopes(
+            cover.choice.fromEnvelopeId,
+            cover.envelopeId,
+            cover.month,
+            cover.stillShort,
+          );
+        }
+      }
+      await store(save)(s);
+    });
 
   /** Saves a pending transaction or transfer with the given store. */
   const store = (save: PendingSave) => (s: DataStore) =>
@@ -500,9 +586,9 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
         form.category === TRANSFER
           ? { kind: "transfer", input: toTransfer(form).input }
           : { kind: "transaction", input: toInput(form) };
-      const plan = planFor(save, [], !form.id);
+      const { plan, covered } = nextPlan(save, [], !form.id);
       if (plan) return { kind: "cover", plan };
-      await budget.change(store(save));
+      await saveCovered(save, covered);
       return { kind: "saved" };
     },
 
@@ -533,36 +619,9 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
         stillShort: allFromAvailable ? plan.shortfall : plan.stillShort,
         choice: choice === "saved" ? null : choice,
       };
-      const covered = [...plan.covered, cover];
-      const next = planFor(plan.save, covered, plan.isNew);
+      const { plan: next, covered } = nextPlan(plan.save, [...plan.covered, cover], plan.isNew);
       if (next) return { kind: "cover", plan: next };
-      await budget.change(async (s) => {
-        for (const cover of covered) {
-          if (cover.fromSaved > 0) {
-            await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
-              released: cover.fromSaved,
-            });
-          }
-          if (cover.stillShort === 0) continue;
-          if (cover.choice && typeof cover.choice === "object" && "releaseCuts" in cover.choice) {
-            for (const cut of cover.choice.releaseCuts) {
-              await s.adjustEnvelopeMonth(cover.envelopeId, cut.month, { released: -cut.amount });
-            }
-          } else if (cover.choice === "available") {
-            await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
-              assigned: cover.stillShort,
-            });
-          } else if (cover.choice) {
-            await s.moveBetweenEnvelopes(
-              cover.choice.fromEnvelopeId,
-              cover.envelopeId,
-              cover.month,
-              cover.stillShort,
-            );
-          }
-        }
-        await store(plan.save)(s);
-      });
+      await saveCovered(plan.save, covered);
       return { kind: "saved" };
     },
   };

@@ -176,16 +176,21 @@ export function PanelAddTransaction({
   budget,
   data,
   accountId,
+  initial: filled,
+  heading = "Add a transaction",
   onClose,
 }: {
   budget: Budget;
   data: BudgetData;
   /** The account open on Accounts; null elsewhere. */
   accountId: string | null;
+  /** A form already filled in (Pay card); otherwise a blank one. */
+  initial?: TransactionForm;
+  heading?: string;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [initial] = useState(() => blankTransactionForm(data, accountId));
+  const [initial] = useState(() => filled ?? blankTransactionForm(data, accountId));
 
   useEffect(() => {
     focusMarked(box.current);
@@ -206,7 +211,7 @@ export function PanelAddTransaction({
         budget={budget}
         data={data}
         initial={initial}
-        heading="Add a transaction"
+        heading={heading}
         onDone={onClose}
         onCancel={onClose}
         focusAmount

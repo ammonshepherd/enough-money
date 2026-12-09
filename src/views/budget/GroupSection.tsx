@@ -19,6 +19,7 @@ export function GroupSection({
   onExpand,
   onOpen,
   onMove,
+  onPay,
   desktop,
   selectedId,
 }: {
@@ -30,6 +31,8 @@ export function GroupSection({
   onOpen: (envelopeId: string) => void;
   /** Opens the move dialog for an envelope (its left amount was tapped). */
   onMove: (envelopeId: string) => void;
+  /** Pay card on a card's payment envelope: the form filled in with a payment. */
+  onPay: (envelopeId: string) => void;
   desktop: boolean;
   /** The envelope shown in the desktop panel. */
   selectedId: string | null;
@@ -117,6 +120,7 @@ export function GroupSection({
                   page={page}
                   onOpen={() => onOpen(envelope.id)}
                   onMove={() => onMove(envelope.id)}
+                  onPay={() => onPay(envelope.id)}
                   desktop={desktop}
                   selected={envelope.id === selectedId}
                 />

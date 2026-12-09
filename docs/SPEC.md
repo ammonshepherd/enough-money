@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.63.0.
+Version described: 0.64.0.
 
 ## 1. Purpose
 
@@ -307,7 +307,13 @@ These are implemented in `budgetMath.ts` and the controllers:
   whenever `assignable` allows (v0.42.0), and chooses it. When it can cover
   the whole shortfall, choosing it assigns all of it and leaves Saved alone;
   the picker then also offers "Release from Saved" when Saved alone covers
-  it. Editing a transaction keeps the older order. Otherwise (or when
+  it. Editing a transaction keeps the older order. A card payment whose
+  payment envelope's own Saved covers what Remaining lacks gets no prompt
+  (v0.64.0, `quietRelease`): the Saved is released and the payment saved,
+  since that money was set aside for the card and its row shows Saved only
+  inside Available to pay. When Saved covers only part (`savedFirst`), the
+  prompt releases it first as below and lists Available to Assign last.
+  Otherwise (or when
   another envelope is chosen) this
   envelope's Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"),
   and the picker ("Then cover $X from") covers the rest from other
@@ -611,6 +617,19 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   save fails. A card payment envelope shows Available to pay once, as its
   amount on the right (heard as "available to pay"), and only a Remaining
   debt cell on line 2 (v0.42.2), negative like all debt (v0.42.3).
+- Pay card (v0.64.0, `src/models/payCard.ts`): in the current month, on an
+  open card that owes something, when its payment envelope holds money, the
+  row has a "Pay card" button on line 2 (its own last column on a desktop,
+  after Remaining debt) and its Available to pay is a button too; the
+  envelope sheet has Pay card under "Extra paid". Each opens the
+  transaction form titled "Pay card" (a dialog on a phone, over the sheet
+  when tapped there; the panel on a desktop) filled in with a Transfer of
+  all of Available to pay (Saved + Remaining, `cardPaymentAmount`), dated
+  today, from the account on the other side of the card's latest payment,
+  with that side's payee (else the first open budget checking account and
+  "Payment to ⟨card⟩", `cardPaymentDefaults`), to the card. Nothing is saved
+  until Save; any field can be changed first. The part held in Saved is
+  released without a prompt (see Cover prompt).
 - Typing amounts (decided in v0.35.0): every amount field (transaction
   amount and split lines, Planned, Assigned and its number pad, the Assign
   and Move money dialogs, Assign and Release on the envelope sheet, opening
@@ -668,8 +687,9 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
     debt −$Y" (Owed: the card's debt at the end of the month; Remaining debt:
     the part of it not set aside; both negative, v0.42.3), "Extra paid $X
     this month · $Y this year" (`cardExtraPaid`, see the info pane's EXTRA
-    PAID; the year adds up its months), "Assign (negative to take back)", the Saved panel and how it fills,
-    and no Delete.
+    PAID; the year adds up its months), Pay card (see above), "Assign
+    (negative to take back)", the Saved panel and how it fills, and no
+    Delete.
 - Moving money out of an envelope (v0.31.0): what is left on the right of a
   row (the Remaining column on a desktop) is a button ("Move money from
   ⟨name⟩: $X remaining") when some can be moved, and opens "Move money" (a

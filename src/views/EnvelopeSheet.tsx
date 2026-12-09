@@ -27,6 +27,7 @@ export function EnvelopeSheet({
   page,
   onClose,
   onEditTransaction,
+  onPay,
   docked = false,
 }: {
   detail: Detail;
@@ -34,6 +35,8 @@ export function EnvelopeSheet({
   onClose: () => void;
   /** Opens a transaction in the edit dialog, over this sheet (or, docked, in the panel). */
   onEditTransaction: (id: string) => void;
+  /** Pay card (a card's payment envelope): the transaction form filled in with a payment. */
+  onPay: () => void;
   /** In the desktop panel rather than a bottom sheet: no drag handle. */
   docked?: boolean;
 }) {
@@ -115,6 +118,11 @@ export function EnvelopeSheet({
               Extra paid <Money cents={row.card.extraPaid.month} /> this month ·{" "}
               <Money cents={row.card.extraPaid.yearToDate} /> this year
             </span>
+            {page.payable(row.id) > 0 && (
+              <button className="pay-card" type="button" aria-haspopup="dialog" onClick={onPay}>
+                Pay card
+              </button>
+            )}
           </div>
           {row.shortfall > 0 && (
             <p className="short sheet-short">

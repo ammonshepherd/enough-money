@@ -226,6 +226,12 @@ non-card budget balances − all envelope money (P included)`.
   3. otherwise (always when editing), or when another choice is picked:
      release from this envelope's Saved, then move from another envelope or
      assign the rest from Available to Assign.
+     A card payment that its payment envelope's own Saved covers needs no
+     prompt (decided in v0.64.0, `quietRelease` in `useTransactionEntry.ts`):
+     that Saved is released by itself, since it was set aside to pay the
+     card and a card's row shows it only inside Available to pay. When Saved
+     covers only part, the prompt skips step 2 (`savedFirst`): Saved first,
+     then the rest, Available to Assign listed last.
 - No later month's Saved may go negative either (v0.40.1): a change in a past
   month (spending, moving, taking back) may use only what that month leaves
   over beyond what later months already released (`givable` /
@@ -320,6 +326,14 @@ non-card budget balances − all envelope money (P included)`.
   debt (Uncovered), no Saved pill;
   its sheet shows Available to pay, what is owed, an Assign form (negative to
   take back) and the Saved panel, and no Delete.
+- Pay card (decided in v0.64.0, `src/models/payCard.ts`): in the current
+  month, on an open card that owes something and whose payment envelope
+  holds money, a "Pay card" button on the row (and in its sheet; the
+  Available to pay amount too) opens the transaction form filled in, never
+  saved: a Transfer of all of Available to pay, dated today, from the
+  account that last paid the card, with that payment's payee (else the
+  first open budget checking account and "Payment to ⟨card⟩"), to the
+  card. The user saves it; the part in Saved is released without a prompt.
 - Desktop layout (decided in v0.26.0, `docs/proposals/desktop-layout.md`):
   from 1000px wide, signed in, a collapsible left sidebar replaces the header
   and bottom bar (listing every open account with its balance under

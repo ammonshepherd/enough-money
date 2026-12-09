@@ -449,6 +449,29 @@ button.envelope-left:focus-visible {
   color: var(--muted-zero);
 }
 
+/* Pay card (v0.64.0): on a card's payment envelope, opens the transaction
+   form filled in with a payment to the card. */
+
+.pay-card {
+  justify-self: end;
+  align-self: center;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  color: var(--card);
+  background: var(--card-tint);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pay-card:hover,
+.pay-card:focus-visible {
+  border-color: var(--card);
+}
+
 /* Due day: a quiet label after the name and Saved; amber when near. */
 
 .due-chip {
@@ -984,7 +1007,7 @@ button.cell::after {
    Card | Available to pay | Remaining debt; the frame is the box itself. */
 
 .card-table {
-  --env-cols: minmax(9rem, 1fr) 9.5rem 9.5rem;
+  --env-cols: minmax(9rem, 1fr) 9.5rem 9.5rem 6.5rem;
   border-color: var(--card-line);
 }
 
@@ -1026,6 +1049,10 @@ button.cell::after {
 
 .card-table .envelope-cells .cell {
   grid-column: 3;
+}
+
+.card-table .pay-card {
+  grid-column: 4;
 }
 
 .card-table .envelope-extra {

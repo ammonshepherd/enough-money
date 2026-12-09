@@ -26,6 +26,15 @@
   font-size: 0.8125rem;
 }
 
+/* Pay card on a card's payment envelope (styled in 06-budget.css). */
+
+.sheet-hero .pay-card {
+  justify-self: start;
+  margin-block-start: 0.5rem;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.9375rem;
+}
+
 /* "Money flow this month": the amounts that add up to Remaining (v0.40.0). */
 
 .money-flow {
