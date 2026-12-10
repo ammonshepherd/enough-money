@@ -137,6 +137,18 @@ export interface Transaction {
   tagIds: string[];
 }
 
+/**
+ * A bank statement an account was matched to (see statements.ts): its end
+ * date and ending balance, signed like every balance (a card's is negative
+ * when it owes). Only a record: no budget math.
+ */
+export interface AccountStatement {
+  id: string;
+  accountId: string;
+  endDate: IsoDate;
+  balance: Cents;
+}
+
 /** Everything one household's budget needs, loaded at once. */
 export interface BudgetData {
   household: Household;
@@ -155,4 +167,6 @@ export interface BudgetData {
   goals: EnvelopeGoal[];
   /** The household's saved payees, suggested in the transaction form (see payees.ts). */
   payees: Payee[];
+  /** Finished bank statements, every account's (see statements.ts). */
+  statements: AccountStatement[];
 }

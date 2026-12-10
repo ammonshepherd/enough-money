@@ -8,7 +8,7 @@
  * imports still skip rows already imported), where a row came from (`source`),
  * transfer links, splits, closed accounts, each card's payment envelope, the
  * saved CSV column mappings, envelope due days, tags, envelope goals, saved payees, each month's
- * Expected income and when rows were created (ties in a day keep their order). The SQL functions export_backup / restore_backup read and
+ * Expected income, finished bank statements and when rows were created (ties in a day keep their order). The SQL functions export_backup / restore_backup read and
  * write it; see supabase/migrations/20261020105751_backup_restore.sql.
  *
  * validateBackup checks the same rules the database enforces, so a broken or
@@ -132,6 +132,15 @@ export interface BackupMonthPlan {
   expected_income: number;
 }
 
+/** A bank statement an account was matched to (see statements.ts). */
+export interface BackupAccountStatement {
+  account_id: string;
+  end_date: string;
+  /** Signed like the account's balance (a card's is negative when it owes). */
+  balance: number;
+  created_at: string | null;
+}
+
 export interface Backup {
   format: typeof BACKUP_FORMAT;
   version: typeof BACKUP_VERSION;
@@ -159,6 +168,8 @@ export interface Backup {
   payees?: BackupPayee[];
   /** Missing in files made before v0.55.0 (no Expected income then). */
   month_plans?: BackupMonthPlan[];
+  /** Missing in files made before v0.66.0 (no statements then). */
+  account_statements?: BackupAccountStatement[];
 }
 
 /** Largest amount the database accepts (its bigint checks). */
@@ -323,6 +334,13 @@ export function validateBackup(value: unknown): Backup {
     expected_income: notNegative,
   });
 
+  const statements = optionalRows<BackupAccountStatement>(value, "account_statements", {
+    account_id: id,
+    end_date: date,
+    balance: amount,
+    created_at: timestamp,
+  });
+
   const unique = <T>(list: T[], key: (row: T) => string, what: string) => {
     const seen = new Set<string>();
     for (const row of list) {
@@ -342,6 +360,7 @@ export function validateBackup(value: unknown): Backup {
   unique(tagLinks, (x) => `${x.transaction_id} ${x.tag_id}`, "a tag on one transaction");
   unique(payees, (p) => payeeKey(p.name), "a payee name");
   unique(monthPlans, (m) => m.month, "a month's Expected income");
+  unique(statements, (x) => `${x.account_id} ${x.end_date}`, "a statement of one account");
   unique(
     transactions.filter((t) => t.import_key !== null),
     (t) => `${t.account_id} ${t.import_key}`,
@@ -375,6 +394,11 @@ export function validateBackup(value: unknown): Backup {
     if (r.account_id !== null && !accountById.has(r.account_id)) {
       fail(`income rule “${r.pattern}” names a missing account.`);
     }
+  }
+
+  for (const x of statements) {
+    if (!accountById.has(x.account_id))
+      fail(`a statement of ${x.end_date} is of a missing account.`);
   }
 
   // Transactions and transfers.
@@ -533,6 +557,10 @@ export function withFreshIds(
     envelope_goals: (backup.envelope_goals ?? []).map((g) => ({
       ...g,
       category_id: fresh(g.category_id),
+    })),
+    account_statements: (backup.account_statements ?? []).map((x) => ({
+      ...x,
+      account_id: fresh(x.account_id),
     })),
   };
 }

@@ -222,6 +222,21 @@ export interface DataStore {
    * Resolves to how many changed.
    */
   setReconciled(transactionIds: string[], reconciled: boolean): Promise<number>;
+  /**
+   * Finishes reconciling an open account to a bank statement, all or
+   * nothing: marks the ticked transactions reconciled, then saves the
+   * statement, but only when the reconciled balance on the end date equals
+   * `balance` exactly and the end date is after the account's latest
+   * statement (statements.ts finishProblem). Resolves to the statement's id.
+   */
+  finishStatement(
+    accountId: string,
+    endDate: IsoDate,
+    balance: Cents,
+    transactionIds: string[],
+  ): Promise<string>;
+  /** Removes an open account's latest statement; its transactions keep their reconciled mark. */
+  undoStatement(statementId: string): Promise<void>;
 
   /** Adds a tag (name unique ignoring case); resolves to its id. */
   addTag(householdId: string, tag: TagDetails): Promise<string>;

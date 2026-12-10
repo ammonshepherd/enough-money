@@ -32,6 +32,12 @@ import {
 } from "../models/transfers";
 import { isTracking } from "../models/accounts";
 import { cardPaymentDefaults } from "../models/payCard";
+import {
+  changesStatement,
+  coveringStatement,
+  statementNote,
+  statementWarning,
+} from "../models/statements";
 import type { Account, BudgetData, Transaction } from "../models/types";
 import { requireCents } from "./input";
 import type { Budget } from "./useBudget";
@@ -490,6 +496,48 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
     otherAccounts,
     transferAccountOf,
 
+    /**
+     * The question to ask before saving, when the save changes the date,
+     * amount, account or reconciled mark of a transaction a finished bank
+     * statement covers (either side of a transfer); null otherwise, or when
+     * the form cannot be saved anyway (saving then shows why).
+     */
+    statementWarning: (form: TransactionForm): string | null => {
+      if (!form.id) return null;
+      let sides: {
+        id?: string;
+        accountId: string;
+        date: string;
+        amount: Cents;
+        reconciled?: boolean;
+      }[];
+      try {
+        sides = form.category === TRANSFER ? toTransfer(form).input.sides : [toInput(form)];
+      } catch {
+        return null;
+      }
+      const original = data.transactions.find((t) => t.id === form.id);
+      const partner = original ? transferPartner(data, original) : null;
+      const ids = new Set([form.id, partner?.id, ...sides.map((s) => s.id)]);
+      const changed = data.transactions.filter((tx) => {
+        if (!ids.has(tx.id) || !coveringStatement(data, tx)) return false;
+        const side = sides.find((s) => s.id === tx.id);
+        // A side the save lets go is deleted when typed in, kept as it is when imported.
+        if (!side) return tx.importKey === null;
+        return changesStatement(tx, { ...side, reconciled: side.reconciled ?? tx.reconciled });
+      });
+      // One form, so one question, naming the first statement covering it.
+      return statementWarning(data, changed.slice(0, 1));
+    },
+    /** A note to add to the delete question when a finished bank statement covers the transaction (or its other side). */
+    deleteStatementNote: (form: TransactionForm): string | null => {
+      const original = data.transactions.find((t) => t.id === form.id);
+      if (!original) return null;
+      const partner = transferPartner(data, original);
+      const covered = [original, partner].filter((tx) => tx && coveringStatement(data, tx));
+      return statementNote(data, covered.slice(0, 1) as Transaction[]);
+    },
+
     /** The form switched to a split: the chosen envelope (if any) starts the first line. */
     startSplit: (form: TransactionForm): TransactionForm => {
       const envelopeId = [TRANSFER, INCOME, SPLIT].includes(form.category) ? "" : form.category;
@@ -576,8 +624,8 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       }
       return `Also adds the matching ${form.direction === "outflow" ? "inflow" : "outflow"} in ${name}.`;
     },
-    groups: [...data.groups]
-      .sort((a, b) => a.position - b.position)
+    groups: data.groups
+      .toSorted((a, b) => a.position - b.position)
       .map((g) => ({
         ...g,
         // A card's payment envelope fills itself, so it is never a choice here.

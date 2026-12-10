@@ -468,6 +468,7 @@ describe("Expected income and the plan (v0.55.0)", () => {
   const data = (over: Partial<BudgetData> = {}): BudgetData => ({
     household: { id: "h", name: "Home" },
     incomeRules: [],
+    statements: [],
     tags: [],
     goals: [],
     payees: [],

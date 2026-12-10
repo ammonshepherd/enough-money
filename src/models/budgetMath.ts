@@ -108,7 +108,7 @@ export function computeEnvelopeMonth(
  * Input order does not matter; the result is sorted by month.
  */
 export function computeEnvelopeHistory(inputs: readonly EnvelopeMonthInput[]): EnvelopeMonth[] {
-  const sorted = [...inputs].sort((a, b) => a.month.localeCompare(b.month));
+  const sorted = inputs.toSorted((a, b) => a.month.localeCompare(b.month));
   const result: EnvelopeMonth[] = [];
   let saved = 0;
   for (const input of sorted) {

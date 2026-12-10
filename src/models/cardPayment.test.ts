@@ -84,6 +84,7 @@ function household(): BudgetData {
       },
     ],
     monthPlans: [],
+    statements: [],
     envelopeMonths: [],
     transactions: [],
   };

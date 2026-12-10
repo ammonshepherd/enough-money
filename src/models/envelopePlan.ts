@@ -142,7 +142,7 @@ export function previewEnvelopePlan(data: BudgetData, month: Month, text: string
 
   // Existing names; the first by position wins if two share a name.
   const byPosition = <T extends { position: number }>(items: T[]) =>
-    [...items].sort((a, b) => a.position - b.position);
+    items.toSorted((a, b) => a.position - b.position);
   const groupIds = new Map<string, string>();
   for (const g of byPosition(data.groups)) {
     if (!groupIds.has(nameKey(g.name))) groupIds.set(nameKey(g.name), g.id);

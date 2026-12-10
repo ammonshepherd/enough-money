@@ -94,6 +94,7 @@ const budget = (transactions: Transaction[]): BudgetData => ({
     },
   ],
   monthPlans: [],
+  statements: [],
   envelopeMonths: [],
   transactions,
   incomeRules: [],

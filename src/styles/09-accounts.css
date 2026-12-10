@@ -980,6 +980,163 @@
   cursor: pointer;
 }
 
+/* The latest bank statement under the month (v0.66.0): green tick when it
+   still matches, amber when a later edit broke it. */
+
+.statement-status {
+  margin: 10px 0 0;
+  color: var(--success-text);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.statement-status::before {
+  content: "✓ ";
+}
+
+.statement-status.broken {
+  color: var(--warning-text);
+}
+
+.statement-status.broken::before {
+  content: "! ";
+}
+
+/* Reconcile sheet (or panel): the statement, the figures, the rows to tick. */
+
+.statement-latest {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--success-text);
+  background: var(--inflow-tint);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.statement-latest p {
+  margin: 0;
+}
+
+.statement-latest.broken {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.statement-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.statement-figures > div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.statement-figures dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.statement-figures dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-difference.done {
+  color: var(--on-solid);
+  background: var(--success);
+}
+
+.statement-difference.done dt {
+  color: inherit;
+}
+
+.statement-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.statement-rows-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.statement-rows h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.statement-count {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.statement-rows ul {
+  max-block-size: min(50vh, 28rem);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  list-style: none;
+}
+
+.statement-rows li + li {
+  border-block-start: 1px solid var(--row-line);
+}
+
+.statement-rows li.ticked {
+  background: var(--row-checked);
+}
+
+.statement-rows label {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.statement-rows input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--reconciled);
+}
+
+.statement-row-date {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statement-row-payee {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Room between Finish and Cancel, so a tap on one never lands on the other. */
+.statement-form .form-actions .secondary-button {
+  margin-block-start: 0.75rem;
+}
+
+.statement-note {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
 /* An open account's list crosses months: a divider above each month. */
 
 .activity-month-head {

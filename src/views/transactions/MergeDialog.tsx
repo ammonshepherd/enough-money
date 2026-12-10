@@ -84,6 +84,7 @@ export function MergeDialog({ batch, onClose }: { batch: Batch; onClose: () => v
               <p>Assign more first, then merge.</p>
             </section>
           ))}
+          {plan.statementNote && <p className="notice statement-note">{plan.statementNote}</p>}
         </>
       )}
 

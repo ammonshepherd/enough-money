@@ -9,6 +9,7 @@ import type {
   SkippedImportRow,
   TransactionImportPreview,
 } from "../models/transactionImport";
+import { statementWarning } from "../models/statements";
 import type { BudgetData } from "../models/types";
 import { ErrorMessage, Money } from "./components";
 
@@ -145,6 +146,10 @@ export function TransactionImport({
               type="button"
               disabled={save.pending || saveCount(preview) === 0}
               onClick={async () => {
+                // Matching a transaction a finished statement covers asks first.
+                const matched = preview?.matches.filter((m) => !m.separate).map((m) => m.tx) ?? [];
+                const warning = statementWarning(data, matched, "Match");
+                if (warning && !window.confirm(warning)) return;
                 if ((await save.run()).ok) setInputKey((k) => k + 1);
               }}
             >

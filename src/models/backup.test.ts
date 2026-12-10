@@ -121,6 +121,10 @@ function sample(): Backup {
       { month: "2030-01", expected_income: 420_000 },
       { month: "2030-02", expected_income: 0 },
     ],
+    account_statements: [
+      { account_id: "chk", end_date: "2030-01-31", balance: 95_000, created_at: null },
+      { account_id: "visa", end_date: "2030-01-15", balance: -4_200, created_at: null },
+    ],
   };
 }
 
@@ -354,6 +358,24 @@ describe("validateBackup with Expected income", () => {
   });
 });
 
+describe("validateBackup with bank statements", () => {
+  it("reads a file made before statements as having none", () => {
+    const old: Partial<Backup> = sample();
+    delete old.account_statements;
+    expect(() => validateBackup(old)).not.toThrow();
+  });
+
+  it("checks statements like the database", () => {
+    refuses((b) => (b.account_statements![0]!.account_id = "gone"), "missing account");
+    refuses((b) => (b.account_statements![0]!.end_date = "2030-02-30x"), "bad end_date");
+    refuses((b) => (b.account_statements![0]!.balance = 1.5), "bad balance");
+    refuses(
+      (b) => (b.account_statements![1] = { ...b.account_statements![0]! }),
+      "a statement of one account appears twice",
+    );
+  });
+});
+
 describe("validateBackup with due days", () => {
   it("reads a file made before due days as having none", () => {
     const old = sample();
@@ -404,6 +426,7 @@ describe("withFreshIds", () => {
       transaction_id: fresh.transactions[1]!.id,
       tag_id: fresh.tags![0]!.id,
     });
+    expect(fresh.account_statements![1]).toMatchObject({ account_id: visa, balance: -4_200 });
     expect(fresh.envelope_goals![1]).toMatchObject({
       category_id: fresh.categories[1]!.id,
       amount: 80_000,
@@ -451,6 +474,7 @@ describe("helpers", () => {
       groups: [],
       envelopes: [],
       monthPlans: [],
+      statements: [],
       envelopeMonths: [],
       transactions: [],
       incomeRules: [],
