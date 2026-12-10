@@ -803,6 +803,13 @@
   margin-block-end: 0;
 }
 
+/* A collapsed card's pane is its name line alone, with what it owes (v0.66.1). */
+
+.account-pane-parts > .account-pane-top.alone {
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--brand-line);
+}
+
 .account-pane-today {
   position: sticky;
   inset-block-start: 0;
@@ -810,7 +817,11 @@
   padding-block: max(8px, env(safe-area-inset-top)) 8px;
 }
 
+/* flow-root keeps a first child's top margin inside the tint (it showed as
+   a pale strip under the pinned balances on All accounts). */
+
 .account-pane-rest {
+  display: flow-root;
   padding-block-start: 0;
 }
 
@@ -827,6 +838,35 @@
   gap: 10px;
   min-block-size: 2.75rem;
   margin: -4px -4px 8px 0;
+}
+
+/* v0.66.1: the name and, on a collapsed card, what it owes: on one line,
+   the amount wrapping under the name only when the name is long. */
+
+.account-pane-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  min-inline-size: 0;
+}
+
+.account-pane-name h2 {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.account-pane-owed {
+  flex: none;
+  margin: 0 0 0 auto;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-pane-owed.negative {
+  color: var(--spend-text);
 }
 
 .account-pane-head h2 {
@@ -929,7 +969,8 @@
 .pane-month {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 4px;
   margin: 8px -8px;
   border-block: 1px solid var(--brand-line);
   color: var(--brand-text);
@@ -954,10 +995,33 @@
   background: rgb(var(--brand-rgb) / 0.08);
 }
 
-/* Collapsed: the picker under the one balance, a little tighter. */
+/* v0.66.1: the arrows sit beside the month, which keeps one width so they
+   stay put from month to month. */
 
-.account-figures.folded + .pane-month {
-  margin-block-end: 0;
+.pane-month span {
+  min-inline-size: 10em;
+  text-align: center;
+}
+
+/* v0.66.1: the picker and the month's figures in one indented white box,
+   the picker as its header, apart from today's balances and the search. */
+
+.pane-month-box {
+  margin: 10px 8px 4px;
+  overflow: hidden;
+  border: 1px solid var(--brand-outline);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.pane-month-box .pane-month {
+  margin: 0;
+  border-block: 0;
+  border-block-end: 1px solid var(--brand-line);
+}
+
+.pane-month-box .account-figures {
+  padding: 10px 14px 12px;
 }
 
 .account-actions {

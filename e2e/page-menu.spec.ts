@@ -149,6 +149,24 @@ test("Accounts: fold dates, collapse the info pane, sort income first", async ({
   await page.keyboard.press("Escape");
 });
 
+test("a collapsed card's info pane is its name line with what it owes", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Visa", owed: "300.00" });
+  await openAccount(page, "Visa");
+  const pane = page.getByRole("region", { name: "Visa", exact: true });
+  await expect(pane.locator(".pane-month-box")).toBeVisible();
+  await choosePageMenu(page, "Collapse info pane");
+  await expect(pane.getByRole("heading", { name: "Visa" })).toBeVisible();
+  await expect(pane.locator(".account-pane-owed")).toHaveText("Owed today -$300.00");
+  await expect(pane.locator(".account-figure")).toHaveCount(0);
+  await expect(pane.getByRole("navigation", { name: "Month" })).toHaveCount(0);
+  // Still the search, pinned at the very top now nothing above it stays.
+  await expect(page.getByRole("combobox", { name: /Search/ })).toBeVisible();
+  await choosePageMenu(page, "Collapse info pane");
+  await expect(pane.getByRole("navigation", { name: "Month" })).toBeVisible();
+  await expect(pane.locator(".account-pane-owed")).toHaveCount(0);
+});
+
 test("Manage: Sign out is in the menu", async ({ page }) => {
   await signInWithHousehold(page);
   await goTo(page, "Manage");

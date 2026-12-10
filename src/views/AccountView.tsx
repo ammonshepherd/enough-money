@@ -32,10 +32,10 @@ type Tool = "review" | "edit" | "import" | "reconcile";
  * Accounts with something open: All accounts (every budget account) or one
  * account, each listing every transaction under month dividers. An info
  * pane pinned to the top (under an "← Accounts" link back to the list)
- * holds the name, today's balances, the month picker with the month's
- * figures under it, the latest bank statement's line, and for an open
- * account the pencil (edit), Reconcile (StatementReconcile) and Import CSV;
- * To review and the transaction list follow. A search field and sort
+ * holds the name, today's balances, a box of the month picker with the
+ * month's figures under it, the latest bank statement's line, and for an
+ * open account the pencil (edit), Reconcile (StatementReconcile) and Import
+ * CSV; To review and the transaction list follow. A search field and sort
  * menu sit pinned between the pane and the ticked-rows bar; while a search
  * is on, To review steps aside so only the matches show.
  * On a desktop, editing (a transaction or the account), importing, adding
@@ -174,43 +174,44 @@ export function AccountView({
     </a>
   );
 
-  const todayFigures = paneCollapsed ? (
-    <dl className="account-figures folded" aria-label={`${title} balance`}>
-      {view.figures ? (
-        <Figure label={balanceLabel} cents={headline(view.figures)} />
-      ) : (
-        <Figure label="Balance Today" cents={view.balance.today} />
-      )}
-    </dl>
-  ) : view.figures ? (
-    <dl className="account-figures" aria-label={`${title} balances today`}>
-      <Figure label={reconciledLabel} cents={view.figures.reconciled} />
-      {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
-    </dl>
-  ) : (
-    <AllAccountsToday balance={view.balance} />
-  );
+  // A collapsed card keeps only its name line (v0.66.1), with what it owes
+  // today (every transaction, as its row on the list) beside the name.
+  const collapsedOwed = paneCollapsed && isCard && view.figures ? view.figures.current : null;
+  const todayFigures =
+    paneCollapsed && isCard ? null : paneCollapsed ? (
+      <dl className="account-figures folded" aria-label={`${title} balance`}>
+        {view.figures ? (
+          <Figure label={balanceLabel} cents={headline(view.figures)} />
+        ) : (
+          <Figure label="Balance Today" cents={view.balance.today} />
+        )}
+      </dl>
+    ) : view.figures ? (
+      <dl className="account-figures" aria-label={`${title} balances today`}>
+        <Figure label={reconciledLabel} cents={view.figures.reconciled} />
+        {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
+      </dl>
+    ) : (
+      <AllAccountsToday balance={view.balance} />
+    );
 
-  const paneRest = paneCollapsed ? (
-    // A card's headline (Total Owed) is the month's: its month stays in sight.
-    isCard ? (
-      monthNav
-    ) : null
-  ) : view.figures ? (
+  const paneRest = paneCollapsed ? null : view.figures ? (
     <>
       <dl className="account-figures" aria-label={`${title} opening balance`}>
         <Figure label="Opening Balance" cents={view.figures.opening} />
       </dl>
-      {monthNav}
-      <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
-        <Figure label="Month Start" cents={view.figures.monthStart} />
-        <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
-        <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
-        {isCard && <Figure label={balanceLabel} cents={view.figures.monthEnd} />}
-        {view.figures.extraPaid !== null && (
-          <Figure label="Extra Paid" cents={view.figures.extraPaid} />
-        )}
-      </dl>
+      <div className="pane-month-box">
+        {monthNav}
+        <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
+          <Figure label="Month Start" cents={view.figures.monthStart} />
+          <Figure label="Money In" cents={view.figures.moneyIn} signed tone="in" />
+          <Figure label="Money Out" cents={-view.figures.moneyOut} signed tone="out" />
+          {isCard && <Figure label={balanceLabel} cents={view.figures.monthEnd} />}
+          {view.figures.extraPaid !== null && (
+            <Figure label="Extra Paid" cents={view.figures.extraPaid} />
+          )}
+        </dl>
+      </div>
     </>
   ) : (
     <AllAccountsMonth totals={view.totals} monthLabel={view.monthLabel} monthNav={monthNav} />
@@ -223,12 +224,25 @@ export function AccountView({
   // pinned, and the rest (opening balance, the month) scrolls away.
   const pane = (
     <section className="account-pane-parts" aria-labelledby="account-pane-title">
-      <div className="account-pane account-pane-top">
+      <div
+        className={
+          todayFigures ? "account-pane account-pane-top" : "account-pane account-pane-top alone"
+        }
+      >
         <div className="account-pane-head">
-          <h2 id="account-pane-title">
-            {title}
-            {account?.closedAt && <span className="account-closed-tag">Closed</span>}
-          </h2>
+          {/* The amount sits beside the name, or under it when the name is long. */}
+          <div className="account-pane-name">
+            <h2 id="account-pane-title">
+              {title}
+              {account?.closedAt && <span className="account-closed-tag">Closed</span>}
+            </h2>
+            {collapsedOwed !== null && (
+              <p className={collapsedOwed < 0 ? "account-pane-owed negative" : "account-pane-owed"}>
+                <span className="visually-hidden">Owed today </span>
+                {formatCents(collapsedOwed)}
+              </p>
+            )}
+          </div>
           {editable && (
             <button
               ref={pencil}
@@ -242,7 +256,8 @@ export function AccountView({
           )}
         </div>
       </div>
-      <div ref={today} className="account-pane account-pane-today">
+      {/* Kept (hidden) when empty, so the pinned height it passes on drops to 0. */}
+      <div ref={today} className="account-pane account-pane-today" hidden={!todayFigures}>
         {todayFigures}
       </div>
       {(paneRest || showActions) && (
@@ -624,7 +639,7 @@ function AllAccountsMonth({
   monthNav: ReactNode;
 }) {
   return (
-    <>
+    <div className="pane-month-box">
       {monthNav}
       <dl className="account-figures" aria-label={`All accounts totals for ${monthLabel}`}>
         <div className="account-figure in">
@@ -636,7 +651,7 @@ function AllAccountsMonth({
           <dd>{formatSignedCents(-totals.moneyOut)}</dd>
         </div>
       </dl>
-    </>
+    </div>
   );
 }
 
