@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.65.0.
+Version described: 0.65.1.
 
 ## 1. Purpose
 
@@ -679,7 +679,10 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
     a card's payment envelope shows its group as plain text) over the envelope
     name, with a pencil button to rename it
     ("Envelope name"; blur or Enter saves, Escape puts the name back; not on
-    a card's payment envelope, which is named after its card);
+    a card's payment envelope, which is named after its card). Since v0.65.1
+    Enter and Escape do nothing while an IME (Japanese, Chinese or Korean
+    typing) is still choosing a word, here and for group names
+    (`EditableTitle` in `src/views/components.tsx`);
   - "Remaining this month" (large), plus Short if overspent;
   - "Money flow this month" (v0.40.0, a bordered list): Assigned & moved,
     Released from Saved, Refunded, Spent, then Remaining in bold under a

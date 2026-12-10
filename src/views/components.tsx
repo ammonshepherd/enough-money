@@ -150,7 +150,8 @@ export function SingleFieldForm({
 /**
  * A sheet's title with a pencil button to rename it, or (`row`) a list row's
  * name that is renamed by tapping it. While renaming, Enter or leaving the
- * field saves (when it changed); Escape puts the name back.
+ * field saves (when it changed); Escape puts the name back. Neither acts
+ * while an IME is still composing a word (v0.65.1).
  */
 export function EditableTitle({
   name,
@@ -183,6 +184,10 @@ export function EditableTitle({
     if (result.ok) setEditing(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // While an IME (Japanese, Chinese or Korean typing) is building a word,
+    // Enter picks the word and Escape drops it: leave both to the IME.
+    // keyCode 229 catches Safari, which clears isComposing too early.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter") {
       event.preventDefault();
       void commit();

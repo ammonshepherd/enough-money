@@ -138,6 +138,30 @@ test("an envelope is renamed in its sheet; a card's payment envelope is not", as
   await expect(card.getByRole("button", { name: /^Rename/ })).toHaveCount(0);
 });
 
+test("renaming waits for an IME to finish the word before Enter or Escape act", async ({
+  page,
+}) => {
+  await signInWithHousehold(page);
+  await addGroupWithEnvelopes(page, "Everyday", ["Food"]);
+
+  const sheet = await openEnvelope(page, "Food");
+  await sheet.getByRole("button", { name: "Rename Food" }).click();
+  const field = sheet.getByLabel("Envelope name");
+  await field.fill("食費");
+
+  // Enter and Escape that pick or drop an IME word: as most browsers send
+  // them (isComposing), and as Safari does (keyCode 229).
+  await field.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await field.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+  await field.dispatchEvent("keydown", { key: "Escape", isComposing: true });
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue("食費");
+
+  // The word is done: Enter saves.
+  await field.press("Enter");
+  await expect(page.getByRole("dialog", { name: "食費 envelope" })).toBeVisible();
+});
+
 test("the envelope sheet moves an envelope to another group", async ({ page }) => {
   await signInWithHousehold(page);
   await addGroupWithEnvelopes(page, "Bills", ["Rent"]);
