@@ -520,7 +520,7 @@ export function createMemoryStore(): DataStore {
     async importEnvelopePlan(_householdId, month, rows, expectedIncome) {
       const b = budget();
       const byPosition = <T extends { position: number }>(items: T[]) =>
-        [...items].sort((x, y) => x.position - y.position);
+        items.toSorted((x, y) => x.position - y.position);
       // Like the database: a bad Expected income fails the whole import.
       if (expectedIncome !== undefined) checkExpectedIncome(month, expectedIncome);
       for (const row of rows) {

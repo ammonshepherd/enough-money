@@ -574,7 +574,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     const find = async () =>
       (await store.load())!.transactions.find((t) => t.payee === input.payee)!;
     let tx = await find();
-    expect([...tx.tagIds].sort()).toEqual([t1, t2].sort());
+    expect(tx.tagIds.toSorted()).toEqual([t1, t2].toSorted());
     // Left out = kept.
     await store.saveTransaction(householdId, { ...input, id: tx.id, amount: -1_000 });
     expect((await find()).tagIds).toHaveLength(2);
@@ -602,7 +602,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
         (t) =>
           t.payee === prefix && t.isTransfer && [ids.checking, ids.savings].includes(t.accountId),
       );
-    let [out, into] = [...(await sides())].sort((a, b) => a.amount - b.amount);
+    let [out, into] = (await sides()).toSorted((a, b) => a.amount - b.amount);
     expect(out!.tagIds).toEqual([t1]);
     expect(into!.tagIds).toEqual([]);
     // An edit that leaves a side's tags out keeps them.
@@ -613,7 +613,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
         { ...side(ids.savings, 4_000), id: into!.id, tagIds: [t1] },
       ],
     });
-    [out, into] = [...(await sides())].sort((a, b) => a.amount - b.amount);
+    [out, into] = (await sides()).toSorted((a, b) => a.amount - b.amount);
     expect(out!.tagIds).toEqual([t1]);
     expect(into!.tagIds).toEqual([t1]);
   });
@@ -705,12 +705,12 @@ export function storeRuleTests(makeStore: StoreFactory) {
       sides: [{ ...side(ids.checking, -3_000), reconciled: true }, side(ids.savings, 3_000)],
     });
     const sides = async () =>
-      [
-        ...(await store.load())!.transactions.filter(
+      (await store.load())!.transactions
+        .filter(
           (t) =>
             t.payee === prefix && t.isTransfer && [ids.checking, ids.savings].includes(t.accountId),
-        ),
-      ].sort((a, b) => a.amount - b.amount);
+        )
+        .toSorted((a, b) => a.amount - b.amount);
     let [out, into] = await sides();
     expect(out!.reconciled).toBe(true);
     expect(into!.reconciled).toBe(false);

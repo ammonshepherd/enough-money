@@ -100,7 +100,7 @@ export function planMerge(
   const tagIds = [...new Set(unique.flatMap((t) => t.tagIds))];
   if (tagIds.length > MAX_TAGS) return refuse(MERGE_MESSAGES.tooManyTags);
 
-  const [keep, ...others] = [...unique].sort(mergeOrder) as [Transaction, ...Transaction[]];
+  const [keep, ...others] = unique.toSorted(mergeOrder) as [Transaction, ...Transaction[]];
   const decided = [keep, ...others].find((t) => decision(t) !== null);
   // Names typed in win over a bank's description; a transfer keeps its own.
   const typed =

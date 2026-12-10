@@ -98,7 +98,7 @@ export function placesLeft(people: HouseholdPeople): number {
 
 /** The owner first, then members by email (as the database's household_people). */
 export function sortMembers(members: HouseholdMember[]): HouseholdMember[] {
-  return [...members].sort(
+  return members.toSorted(
     (a, b) =>
       Number(b.role === "owner") - Number(a.role === "owner") ||
       a.email.toLowerCase().localeCompare(b.email.toLowerCase()),

@@ -114,7 +114,7 @@ export function applyPayeeMerge<P extends Payee, T extends Pick<Transaction, "pa
 
 /** Alphabetical, ignoring case. */
 export const sortPayees = <T extends Payee>(payees: T[]): T[] =>
-  [...payees].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  payees.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
 /** How many transactions carry each payee name (by `payeeKey`). */
 export function payeeUseCounts(

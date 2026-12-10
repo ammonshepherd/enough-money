@@ -276,7 +276,7 @@ function MergeTicked({
   onDone: (merged: boolean) => void;
 }) {
   // The most used name is chosen first; "" = another name, typed.
-  const [choice, setChoice] = useState(() => [...ticked].sort((a, b) => b.uses - a.uses)[0]!.id);
+  const [choice, setChoice] = useState(() => ticked.toSorted((a, b) => b.uses - a.uses)[0]!.id);
   const [other, setOther] = useState("");
   const ids = ticked.map((p) => p.id);
   const chosen = ticked.find((p) => p.id === choice);

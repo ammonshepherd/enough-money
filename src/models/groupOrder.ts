@@ -16,7 +16,7 @@ export function cardGroupId(data: Pick<BudgetData, "envelopes">): string | null 
 /** Every group, the card group first, then by position (and name on a tie). */
 export function orderedGroups(data: Pick<BudgetData, "groups" | "envelopes">): EnvelopeGroup[] {
   const cards = cardGroupId(data);
-  return [...data.groups].sort(
+  return data.groups.toSorted(
     (a, b) =>
       Number(b.id === cards) - Number(a.id === cards) ||
       a.position - b.position ||
