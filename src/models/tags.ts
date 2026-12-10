@@ -69,7 +69,7 @@ export function checkTagNameFree(tags: Tag[], name: string, exceptId?: string): 
 
 /** Alphabetical, ignoring case. */
 export const sortTags = (tags: Tag[]): Tag[] =>
-  [...tags].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  tags.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
 /** A transaction's tags, alphabetical. Ids of deleted tags are skipped. */
 export function tagsOf(tx: Pick<Transaction, "tagIds">, tags: Tag[]): Tag[] {

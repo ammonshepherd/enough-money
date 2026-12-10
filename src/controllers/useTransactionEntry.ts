@@ -624,8 +624,8 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       }
       return `Also adds the matching ${form.direction === "outflow" ? "inflow" : "outflow"} in ${name}.`;
     },
-    groups: [...data.groups]
-      .sort((a, b) => a.position - b.position)
+    groups: data.groups
+      .toSorted((a, b) => a.position - b.position)
       .map((g) => ({
         ...g,
         // A card's payment envelope fills itself, so it is never a choice here.
