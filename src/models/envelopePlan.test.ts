@@ -24,6 +24,7 @@ function household(): BudgetData {
       },
     ],
     monthPlans: [],
+    statements: [],
     envelopeMonths: [
       { envelopeId: "rent", month: "2026-10", assigned: 0, released: 0, planned: 100_000 },
     ],

@@ -8,6 +8,7 @@ import { asDebt, formatCents, formatSignedCents } from "../models/money";
 import type { Month } from "../models/month";
 import type { AccountFigures, ActivityBalance, ActivityTotals } from "../models/activity";
 import { accountsHref } from "../models/routes";
+import { statementLine, statementStatus } from "../models/statements";
 import type { BudgetData, Transaction } from "../models/types";
 import { EditAccount } from "./AccountForm";
 import { CardDebt } from "./CardDebt";
@@ -15,6 +16,7 @@ import { Sheet } from "./components";
 import { ArrowLeftIcon, PencilIcon } from "./icons";
 import { MenuGroup, MenuItem, PageMenu } from "./PageMenu";
 import { SidePanel } from "./SidePanel";
+import { StatementReconcile } from "./StatementReconcile";
 import { PanelAddTransaction, TransactionDialog, TransactionEntry } from "./TransactionEntry";
 import { TransactionImport } from "./TransactionImport";
 import { TransactionList } from "./transactions/TransactionList";
@@ -24,15 +26,16 @@ import { ReviewCard, SelectionBar } from "./transactions/TransactionTools";
 type Page = ReturnType<typeof useAccountsPage>;
 
 /** What the desktop panel (or a sheet on a phone) holds besides a transaction being edited. */
-type Tool = "review" | "edit" | "import";
+type Tool = "review" | "edit" | "import" | "reconcile";
 
 /**
  * Accounts with something open: All accounts (every budget account) or one
  * account, each listing every transaction under month dividers. An info
  * pane pinned to the top (under an "← Accounts" link back to the list)
  * holds the name, today's balances, the month picker with the month's
- * figures under it, and for an open account the pencil (edit) and Import
- * CSV; To review and the transaction list follow. A search field and sort
+ * figures under it, the latest bank statement's line, and for an open
+ * account the pencil (edit), Reconcile (StatementReconcile) and Import CSV;
+ * To review and the transaction list follow. A search field and sort
  * menu sit pinned between the pane and the ticked-rows bar; while a search
  * is on, To review steps aside so only the matches show.
  * On a desktop, editing (a transaction or the account), importing, adding
@@ -213,6 +216,8 @@ export function AccountView({
     <AllAccountsMonth totals={view.totals} monthLabel={view.monthLabel} monthNav={monthNav} />
   );
   const showActions = editable !== null && !paneCollapsed;
+  // The latest bank statement (statements.ts): matched, or broken by a later edit.
+  const statement = account && !paneCollapsed ? statementStatus(data, account.id) : null;
 
   // One box in three parts: the name scrolls away, today's balances stay
   // pinned, and the rest (opening balance, the month) scrolls away.
@@ -243,8 +248,16 @@ export function AccountView({
       {(paneRest || showActions) && (
         <div className="account-pane account-pane-rest">
           {paneRest}
+          {statement && (
+            <p className={statement.matches ? "statement-status" : "statement-status broken"}>
+              {statementLine(statement, isCard)}
+            </p>
+          )}
           {showActions && (
             <div className="account-actions">
+              <button className="pane-action" type="button" onClick={() => openTool("reconcile")}>
+                Reconcile
+              </button>
               <button className="pane-action" type="button" onClick={() => openTool("import")}>
                 Import CSV
               </button>
@@ -350,6 +363,15 @@ export function AccountView({
   const importCsv = editable && (
     <TransactionImport budget={budget} data={data} accountId={editable.id} />
   );
+  const reconcile = editable && (
+    <StatementReconcile
+      key={editable.id}
+      budget={budget}
+      data={data}
+      accountId={editable.id}
+      onDone={closeTool}
+    />
+  );
 
   // A tracking account has nothing to review: the panel says what it is instead.
   const tracking = account?.onBudget === false;
@@ -412,6 +434,13 @@ export function AccountView({
     panelBody = (
       <PanelBack label={backLabel} onBack={closeTool}>
         {editAccount}
+      </PanelBack>
+    );
+  } else if (tool === "reconcile" && reconcile) {
+    panelLabel = `Reconcile ${editable.name}`;
+    panelBody = (
+      <PanelBack label={backLabel} onBack={closeTool}>
+        {reconcile}
       </PanelBack>
     );
   } else if (tool === "import" && importCsv) {
@@ -480,6 +509,13 @@ export function AccountView({
             onClose={closeTool}
           >
             {() => editAccount}
+          </Sheet>
+          <Sheet
+            open={tool === "reconcile" && editable !== null}
+            label={`Reconcile ${editable?.name ?? "account"}`}
+            onClose={closeTool}
+          >
+            {() => reconcile}
           </Sheet>
           <Sheet
             open={tool === "import" && editable !== null}

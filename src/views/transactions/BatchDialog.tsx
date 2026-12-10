@@ -157,6 +157,9 @@ export function BatchDialog({
           {plan.imported === 1 ? "it" : "them"} again.
         </p>
       )}
+      {plan && !blocked && plan.statementNote && (
+        <p className="notice statement-note">{plan.statementNote}</p>
+      )}
       {plan && count === 0 && plan.excluded.length === 0 && (
         <p className="empty-state">No ticked rows left to change.</p>
       )}

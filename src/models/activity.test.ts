@@ -73,6 +73,7 @@ const budget = (transactions: Transaction[], accounts?: Account[]): BudgetData =
     { id: "kids", groupId: "g", name: "Kids", position: 1, cardAccountId: null, dueDay: null },
   ],
   monthPlans: [],
+  statements: [],
   envelopeMonths: [],
   transactions,
   incomeRules: [],

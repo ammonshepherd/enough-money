@@ -46,6 +46,7 @@ import {
   WRONG_PASSWORD,
 } from "./signInDetails";
 import { MAX_SPLIT_LINES } from "./splits";
+import { finishProblem, STATEMENT_MESSAGES } from "./statements";
 import {
   MAX_TAGS_PER_TRANSACTION,
   checkTagNameFree,
@@ -198,6 +199,7 @@ export function createMemoryStore(): DataStore {
     goals: [],
     payees: [],
     monthPlans: [],
+    statements: [],
   });
   /** The household's people, the signed-in user among them. */
   const people = (): HouseholdPeople => {
@@ -793,6 +795,32 @@ export function createMemoryStore(): DataStore {
       }
       return changed;
     },
+    async finishStatement(accountId, endDate, balance, transactionIds) {
+      const b = budget();
+      const problem = finishProblem(b, accountId, endDate, balance, transactionIds);
+      if (problem) throw new UserFacingError(problem);
+      const ids = new Set(transactionIds);
+      for (const tx of b.transactions) if (ids.has(tx.id)) tx.reconciled = true;
+      const statementId = id();
+      b.statements.push({ id: statementId, accountId, endDate, balance });
+      return statementId;
+    },
+    async undoStatement(statementId) {
+      const b = budget();
+      const statement = b.statements.find((s) => s.id === statementId);
+      if (!statement) throw new UserFacingError(STATEMENT_MESSAGES.notFound);
+      if (b.accounts.find((a) => a.id === statement.accountId)?.closedAt) {
+        throw new UserFacingError(STATEMENT_MESSAGES.closed);
+      }
+      if (
+        b.statements.some(
+          (s) => s.accountId === statement.accountId && s.endDate > statement.endDate,
+        )
+      ) {
+        throw new UserFacingError(STATEMENT_MESSAGES.notLatest);
+      }
+      b.statements = b.statements.filter((s) => s !== statement);
+    },
     async saveTransfer(input) {
       const b = budget();
       const [first, second] = input.sides;
@@ -998,6 +1026,12 @@ export function createMemoryStore(): DataStore {
           month: m.month,
           expected_income: m.expectedIncome,
         })),
+        account_statements: b.statements.map((s) => ({
+          account_id: s.accountId,
+          end_date: s.endDate,
+          balance: s.balance,
+          created_at: null,
+        })),
       };
     },
     async restoreBackup(_householdId, backup) {
@@ -1076,6 +1110,12 @@ export function createMemoryStore(): DataStore {
         monthPlans: (file.month_plans ?? []).map((m) => ({
           month: m.month,
           expectedIncome: m.expected_income,
+        })),
+        statements: (file.account_statements ?? []).map((s) => ({
+          id: id(),
+          accountId: s.account_id,
+          endDate: s.end_date,
+          balance: s.balance,
         })),
       };
       // Like restore_backup: the file's own list, else the typed payees.

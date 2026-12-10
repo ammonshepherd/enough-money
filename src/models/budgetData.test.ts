@@ -70,6 +70,7 @@ function household(): BudgetData {
       { id: "fun", groupId: "g", name: "Fun", position: 1, cardAccountId: null, dueDay: null },
     ],
     monthPlans: [],
+    statements: [],
     envelopeMonths: [
       { envelopeId: "food", month: "2026-09", assigned: 40_000, released: 0, planned: 0 },
       { envelopeId: "food", month: "2026-10", assigned: 30_000, released: 5_000, planned: 45_000 },
