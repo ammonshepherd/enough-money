@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.65.1.
+Version described: 0.65.2.
 
 ## 1. Purpose
 
@@ -845,7 +845,12 @@ $0.00 balance.
     a card shows it too since v0.62.0).
     The month picker (`PaneMonth`, v0.62.0, in place of the month band):
     ‹ OCTOBER 2026 › (44px buttons, "Previous month" / "Next month", the
-    month announced), between thin lines across the pane. It keeps the
+    month announced; centred, the arrows beside the month since v0.65.2).
+    Since v0.65.2 it heads a box with the month's figures
+    (`.pane-month-box`: white, a 1px lilac border, 14px corners, set 8px
+    in from the pane's sides, a thin line under the picker), which sets
+    them apart from today's balances above and the search below; the
+    Accounts list's info box has the same box. It keeps the
     account open and changes only the figures under it, never the list.
     The month's figures: MONTH START (every transaction dated before the
     month's first day: `accountBalance` with `before`), MONEY IN (green)
@@ -863,9 +868,12 @@ $0.00 balance.
     this account (no account picker) in a sheet with Close.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
     1, then only the headline balance on one line (AVAILABLE BALANCE,
-    CURRENT BALANCE on a tracking account, TOTAL OWED on a card with the
-    month picker under it, BALANCE TODAY on All accounts); the other
-    figures and Import CSV are hidden. Kept in
+    CURRENT BALANCE on a tracking account, BALANCE TODAY on All
+    accounts); the other figures and Import CSV are hidden. A card shows
+    line 1 alone since v0.65.2, with what it owes today (its balance,
+    every transaction, as its row on the list; red, 17px 800, screen
+    readers hear "Owed today") after the name, under it when the name is
+    long; no month picker, so nothing of the pane stays pinned. Kept in
     localStorage under `em.accounts.paneCollapsed.<userId>` ("1" or "0";
     unreadable means open), for every account.
 - Search and sort (since v0.33.0, `TransactionSearch.tsx`,

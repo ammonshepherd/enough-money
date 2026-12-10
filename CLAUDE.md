@@ -370,7 +370,8 @@ non-card budget balances − all envelope money (P included)`.
   Budget: Compact rows, Collapse/Expand all groups, Go to this month (in
   another month), Edit groups (`#manage/groups`). Accounts list: Add
   account. An account or All accounts open: Collapse/Expand all dates,
-  Collapse info pane (only the balance, or Balance Today, stays;
+  Collapse info pane (only the balance, or Balance Today, stays; a card
+  keeps only its name line, with what it owes today, v0.65.2;
   remembered per device and user, `layoutPrefs.ts`), and sorts: Date,
   Name, Amount, Envelope, Income/expense, Ascending or Descending. Manage: Sign out. A desktop keeps its own controls.
 - Manage (decided in v0.46.0, named Settings before, list redesigned in
@@ -430,8 +431,9 @@ non-card budget balances − all envelope money (P included)`.
   links open All accounts), so Back closes it; the month is shared with
   Budget. No Accounts view has a month band (v0.62.0): the month picker
   sits in the info box or pane, between today's balances and the month's
-  figures (`PaneMonth` in `src/views/AccountView.tsx`), and changes only
-  those figures, never a list. The list (Add account, a sheet, is in the
+  figures (`PaneMonth` in `src/views/AccountView.tsx`; since v0.65.2 it
+  heads an indented white box with rounded corners holding them, arrows
+  beside the month), and changes only those figures, never a list. The list (Add account, a sheet, is in the
   page menu): an info box with All accounts' figures (below), "All
   accounts", then Checking, Credit cards and
   Tracking groups (`groupAccounts`), each row a link with name and balance;
