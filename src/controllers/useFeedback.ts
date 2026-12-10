@@ -29,6 +29,7 @@ export function useFeedback(budget: Budget) {
       if ((await send.run(message)).ok) {
         setMessage("");
         setSent(true);
+        budget.notify("Feedback sent");
       }
     },
   };

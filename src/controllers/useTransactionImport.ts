@@ -14,6 +14,7 @@ import { monthOf } from "../models/month";
 import { accountsHref } from "../models/routes";
 import type { BudgetData } from "../models/types";
 import type { Budget } from "./useBudget";
+import { countOf } from "../models/notices";
 
 const MAX_FILE_BYTES = 2_000_000;
 
@@ -145,6 +146,9 @@ export function useTransactionImport(budget: Budget, data: BudgetData, startAcco
       setSeparate(new Set());
       const newest = rows.reduce((latest, row) => (row.date > latest ? row.date : latest), "");
       // Every match is saved or the import fails, so the rest were added.
+      budget.notify(
+        saved === 0 ? "Nothing new to import" : `${countOf(saved, "transaction")} imported`,
+      );
       setDone({
         accountName: account.name,
         added: saved - matches.length,

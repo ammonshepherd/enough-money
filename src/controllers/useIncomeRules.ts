@@ -1,6 +1,7 @@
 import { inflowsMatchingRules, readIncomeRule } from "../models/incomeRules";
 import type { BudgetData } from "../models/types";
 import type { Budget } from "./useBudget";
+import { countOf } from "../models/notices";
 
 /** Manage → Income rules: list, add and delete rules, and apply them to inflows to review. */
 export function useIncomeRules(budget: Budget, data: BudgetData) {
@@ -22,10 +23,12 @@ export function useIncomeRules(budget: Budget, data: BudgetData) {
     addRule: async (pattern: string, accountId: string) => {
       const rule = readIncomeRule(pattern, accountId || null);
       await budget.change((store) => store.addIncomeRule(data.household.id, rule));
+      budget.notify("Income rule added");
     },
 
     deleteRule: async (ruleId: string) => {
       await budget.change((store) => store.deleteIncomeRule(ruleId));
+      budget.notify("Income rule deleted");
     },
 
     /** Marks every inflow to review that a rule matches as Income. */
@@ -35,6 +38,7 @@ export function useIncomeRules(budget: Budget, data: BudgetData) {
       await budget.change(async (store) => {
         await store.markIncome(ids);
       });
+      budget.notify(`${countOf(ids.length, "row")} marked as Income`);
     },
   };
 }

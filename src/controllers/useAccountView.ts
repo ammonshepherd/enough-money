@@ -26,6 +26,7 @@ import {
 import { inflowsMatchingRules } from "../models/incomeRules";
 import { addMonths, formatMonth, todayIso, type Month } from "../models/month";
 import type { Cents } from "../models/money";
+import { countOf, deletedNotice } from "../models/notices";
 import { accountsHref } from "../models/routes";
 import { sortTags } from "../models/tags";
 import {
@@ -274,6 +275,14 @@ export function useAccountView(
               }),
             );
             clearSelection();
+            const rowsText = countOf(ids.length, "row");
+            budget.notify(
+              action.kind === "delete"
+                ? `${rowsText} deleted`
+                : action.kind === "move"
+                  ? `${rowsText} moved`
+                  : `Date changed on ${rowsText}`,
+            );
           },
           /** What merging the ticked rows would do, or why they cannot merge. */
           planMerge: planMergeView,
@@ -296,6 +305,7 @@ export function useAccountView(
               }),
             );
             clearSelection();
+            budget.notify(`${countOf(after.size, "row")} merged into one`);
           },
         }
       : null;
@@ -397,6 +407,8 @@ export function useAccountView(
         }),
       );
       clearSelection();
+      const rowsText = countOf(selectedRows.length, "row");
+      budget.notify(reconciled ? `${rowsText} reconciled` : `${rowsText} marked unreconciled`);
     },
 
     /**
@@ -429,6 +441,9 @@ export function useAccountView(
           ),
         }),
       );
+      const tag = data.tags.find((t) => t.id === tagId)?.name ?? "Tag";
+      const rowsText = countOf(selectedRows.length, "row");
+      budget.notify(on ? `${tag} added to ${rowsText}` : `${tag} taken off ${rowsText}`);
     },
     /** Adds a new tag by name and puts it on every ticked row. */
     tagSelectedWithNew: async (name: string) => {
@@ -436,10 +451,13 @@ export function useAccountView(
       await addNamedTag(budget, data, name, (store, tagId) =>
         store.tagTransactions(ids, tagId, true),
       );
+      budget.notify(`${name.trim()} added to ${countOf(selectedRows.length, "row")}`);
     },
 
     deleteTransaction: async (id: string) => {
+      const tx = data.transactions.find((t) => t.id === id);
       await budget.change((store) => store.deleteTransaction(id));
+      budget.notify(tx ? deletedNotice(tx) : "Transaction deleted");
     },
 
     /** Marks these inflows as Income, so they count toward Available to Assign. */
@@ -447,6 +465,9 @@ export function useAccountView(
       await budget.change(async (store) => {
         await store.markIncome(ids);
       });
+      budget.notify(
+        ids.length === 1 ? "Marked as Income" : `${countOf(ids.length, "row")} marked as Income`,
+      );
     },
   };
 }

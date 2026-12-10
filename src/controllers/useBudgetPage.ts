@@ -25,6 +25,7 @@ import {
 import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePlan";
 import { dueLabel, withDueDay } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
+import { assignedNotice, countOf, deletedNotice } from "../models/notices";
 import { activeGoal, checkGoalDetails } from "../models/goals";
 import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
 import { budgetHref } from "../models/routes";
@@ -113,6 +114,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       (store) => store.adjustEnvelopeMonth(envelopeId, month, { assigned: amount }),
       (current) => withEnvelopeMonth(current, envelopeId, month, { assigned: amount }),
     );
+    budget.notify(assignedNotice(envelope(envelopeId).name, amount));
   };
 
   /** The envelope's active goal and how it stands (never on a card's payment envelope). */
@@ -213,6 +215,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
           ),
       );
       setOffer({ month, show: false });
+      budget.notify(`Plan copied to ${countOf(rows.length, "envelope")}`);
     },
 
     /**
@@ -261,13 +264,16 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       if (amount === null) throw new UserFacingError("Goal: enter an amount like 1200.00");
       const goal = checkGoalDetails({ amount, date }, todayIso());
       await budget.change((store) => store.setGoal(householdId, envelopeId, goal));
+      budget.notify("Goal set");
     },
     /** Archives a met goal: kept, no longer shown. */
     archiveGoal: async (goalId: string) => {
       await budget.change((store) => store.archiveGoal(goalId));
+      budget.notify("Goal archived");
     },
     deleteGoal: async (goalId: string) => {
       await budget.change((store) => store.deleteGoal(goalId));
+      budget.notify("Goal deleted");
     },
 
     /**
@@ -338,6 +344,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
           (store) => store.adjustEnvelopeMonth(fromId, month, { assigned: -amount }),
           (current) => withEnvelopeMonth(current, fromId, month, { assigned: -amount }),
         );
+        budget.notify(`Moved ${formatCents(amount)} to Available to Assign`);
         return;
       }
       envelope(toId);
@@ -351,6 +358,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
             { assigned: amount },
           ),
       );
+      budget.notify(`Moved ${formatCents(amount)} to ${envelope(toId).name}`);
     },
 
     /** Moves money from this envelope's Saved into Remaining. */
@@ -362,6 +370,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       await budget.change((store) =>
         store.adjustEnvelopeMonth(envelopeId, month, { released: amount }),
       );
+      budget.notify(`Released ${formatCents(amount)} from Saved`);
     },
 
     /**
@@ -389,7 +398,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
      * number pad ("250", or "120.00 + 50" to add). The difference comes
      * from, or goes back to, Available to Assign.
      */
-    setAssigned: async (envelopeId: string, text: string) => {
+    setAssigned: async (envelopeId: string, text: string, announce = false) => {
       const row = envelope(envelopeId);
       const change = assignedTyped(text, row.assigned) - row.assigned;
       if (change === 0) return;
@@ -412,6 +421,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
         (store) => store.adjustEnvelopeMonth(envelopeId, month, { assigned: change }),
         (current) => withEnvelopeMonth(current, envelopeId, month, { assigned: change }),
       );
+      if (announce) budget.notify(assignedNotice(row.name, change));
     },
 
     addEnvelope: async (groupId: string, name: string) => {
@@ -420,19 +430,24 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       await budget.change((store) =>
         store.addEnvelope(householdId, groupId, envelopeName, nextPosition(siblings)),
       );
+      budget.notify(`Added ${envelopeName}`);
     },
 
     ...envelopeEdits(budget, data),
 
     deleteEnvelope: async (envelopeId: string) => {
+      const name = data.envelopes.find((e) => e.id === envelopeId)?.name ?? "Envelope";
       await budget.change((store) => store.deleteEnvelope(envelopeId));
+      budget.notify(`Deleted ${name}`);
     },
 
     /** A transaction tapped in an envelope sheet, to edit; undefined once it is gone. */
     transaction: (id: string) => data.transactions.find((tx) => tx.id === id),
 
     deleteTransaction: async (id: string) => {
+      const tx = data.transactions.find((t) => t.id === id);
       await budget.change((store) => store.deleteTransaction(id));
+      budget.notify(tx ? deletedNotice(tx) : "Transaction deleted");
     },
   };
 }

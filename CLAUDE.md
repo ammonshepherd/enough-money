@@ -389,6 +389,13 @@ non-card budget balances − all envelope money (P included)`.
   Manage lists it; both open `#manage/feedback`, a message box whose text
   alone (at most 5,000 characters, no app data) is emailed to the owner
   through the `send-feedback` Edge Function and Bird, Reply-To the user.
+- Action notice (decided in v0.65.0, `src/models/notices.ts`,
+  `Notice.tsx`, display only): after an action succeeds its controller
+  calls `budget.notify` with a few words ("−$45.20 from Groceries"); a dark
+  pill shows them at the top over everything (a popover, so above open
+  dialogs) for 2.5 seconds. Never for typing in place, drag reordering,
+  collapsing, sorting or searching; errors stay inline. A new action
+  that saves something adds its notice.
 - Debt is shown negative everywhere (decided in v0.42.3, `asDebt` in
   `src/models/money.ts`): card balances, Total Owed, the Credit card debt
   strip, Owed and Remaining debt on a card's payment envelope, "Card

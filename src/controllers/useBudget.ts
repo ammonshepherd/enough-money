@@ -36,6 +36,8 @@ export interface Budget {
   changeEmail: (currentPassword: string, newEmail: string) => Promise<void>;
   /** Manage → Account Info: the user's display name ("" removes it); changes no data. */
   setDisplayName: (name: string) => Promise<void>;
+  /** Shows the brief notice saying what an action did ("Transaction saved"); call it once the action succeeded. */
+  notify: (text: string) => void;
 }
 
 const toState = (data: BudgetData | null): BudgetState =>
@@ -46,7 +48,7 @@ const toState = (data: BudgetData | null): BudgetState =>
  * each change the data is reloaded from the store, so what the pages show is
  * always what was saved.
  */
-export function useBudget(store: DataStore): Budget {
+export function useBudget(store: DataStore, notify: (text: string) => void = () => {}): Budget {
   const [state, setState] = useState<BudgetState>({ status: "loading" });
 
   const reload = useCallback(async () => {
@@ -98,15 +100,27 @@ export function useBudget(store: DataStore): Budget {
   const sendFeedback = useCallback((message: string) => store.sendFeedback(message), [store]);
 
   const changePassword = useCallback(
-    (current: string, next: string) => store.changePassword(current, next),
-    [store],
+    async (current: string, next: string) => {
+      await store.changePassword(current, next);
+      notify("Password changed");
+    },
+    [store, notify],
   );
   const changeEmail = useCallback(
-    (current: string, email: string) => store.changeEmail(current, email),
-    [store],
+    async (current: string, email: string) => {
+      await store.changeEmail(current, email);
+      notify("Confirmation links sent");
+    },
+    [store, notify],
   );
 
-  const setDisplayName = useCallback((name: string) => store.setDisplayName(name), [store]);
+  const setDisplayName = useCallback(
+    async (name: string) => {
+      await store.setDisplayName(name);
+      notify("Display name saved");
+    },
+    [store, notify],
+  );
 
   return {
     state,
@@ -118,5 +132,6 @@ export function useBudget(store: DataStore): Budget {
     changePassword,
     changeEmail,
     setDisplayName,
+    notify,
   };
 }

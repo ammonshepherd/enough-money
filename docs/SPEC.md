@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.64.0.
+Version described: 0.65.0.
 
 ## 1. Purpose
 
@@ -358,6 +358,32 @@ These are implemented in `budgetMath.ts` and the controllers:
   Sign out. A desktop has no page menu: those pages keep their own controls
   (the sort menus beside the search, Sign out on Manage, Add account in
   the panel).
+- Action notice (v0.65.0, `src/models/notices.ts`, `useNotice`,
+  `Notice.tsx`, display only): once an action succeeds, a dark pill with a
+  tick and a few words ("−$45.20 from Groceries", "$50.00 assigned to
+  Groceries", "3 rows reconciled", "Renamed to Gas") shows at the top of
+  the screen over everything, open dialogs and sheets included (a popover
+  in the browser's top layer), for 2.5 seconds, then fades. A new one
+  replaces it; tapping it takes it away; screen readers hear it (a live
+  region). Controllers call `budget.notify` after the change. A
+  transaction says its signed amount and where it went
+  (`transactionNotice`): "−$45.20 from Groceries", "+$25.00 refund to
+  Gas", "−$80.00 split across 2 envelopes", "+$2,000.00 income", "−$300.00
+  put on Rewards Visa debt", "+$20.00 credit on Rewards Visa", "−$12.34
+  from Checking, to review" or, in a tracking account, "in Car loan"; a
+  transfer "$200.00 moved from Checking to Savings" or "$515.67 paid to
+  Rewards Visa from Checking" (`transferNotice`); an edit starts
+  "Updated: "; a delete says "Deleted −$45.20, Corner shop". Shown for
+  saving, deleting and merging transactions and transfers, Mark as
+  Income, the ticked-rows bar, assigning (the Available to Assign dialog,
+  the phone's number pad, a card's Assign form), Move money, Release from
+  Saved, copying or importing a plan, goals, adding, renaming, moving and
+  deleting envelopes and groups, accounts (add, save, close), CSV import,
+  Manage's payees, tags, income rules, household, invites, Account Info,
+  Backup and Give Feedback. Not for typing in place (Planned, a desktop
+  Assigned cell, a due day, Expected income), drag reordering, collapsing,
+  sorting, searching or Appearance, where the change already shows under
+  the finger. Errors stay inline by their forms.
 - New version banner (`useAppUpdate`, `UpdateBanner`): once a newer deploy
   has downloaded, a white card floats over the top of the screen, signed in
   or not: "A new version of EnoughMoney is available." with Later (hides it
