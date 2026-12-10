@@ -280,14 +280,20 @@ non-card budget balances − all envelope money (P included)`.
   envelopes are reordered, renamed and moved to another group with "Move
   to…"). Renaming and moving go through `src/controllers/envelopeEdits.ts`.
 - Envelope rows run edge to edge. Line 1: the envelope icon (`EnvelopeIcon`,
-  decorative), name and a Saved pill ("Saved $X": solid purple with a star,
-  six sparkles and a glow once above $0.00, quiet at $0.00), its due day ("Due 15th", v0.57.0) and what is left
+  decorative; a plain purple envelope with a lilac flap since v0.64.1),
+  name, its due day ("Due 15th", v0.57.0) and what is left
   on the right (muted at $0.00; no visible caption, screen readers hear
-  "remaining"). Line 2: Planned and Spent cells (decided in v0.40.0:
+  "remaining"). Line 2: Saved, Planned and Spent cells (Saved first,
+  decided in v0.64.1 in place of a sparkly pill by the name: solid purple
+  with a small gold star once above $0.00, outlined and quiet at $0.00,
+  `SavedCell`; a desktop row has a Saved column first, purple figures)
+  (decided in v0.40.0:
   phone rows show no Assigned, which is set from the Available to Assign
   banner or the sheet; a desktop row keeps a typed Assigned column) (Spent with a minus, "−$45.20", as everywhere Spent shows; "Compact
   rows" in the page menu, phone only, hides line 2 and below, remembered per
-  device and user in localStorage, `src/models/layoutPrefs.ts`). Planned is edited in place (tap; blur or Enter saves,
+  device and user in localStorage, `src/models/layoutPrefs.ts`; it shows
+  Saved as a small purple "★ $X saved" under what is left instead, and
+  nothing at $0.00, `SavedLine`). Planned is edited in place (tap; blur or Enter saves,
   Escape cancels; amounts rounded to the cent by `roundMoney`; never
   negative). Assigned (decided in v0.30.0): on a phone, in the
   sheet, tapping opens a number pad along the bottom (digits, decimal
@@ -323,7 +329,7 @@ non-card budget balances − all envelope money (P included)`.
   refunds beyond the month's spending (`outflow` / `refunded` in
   `EnvelopeMonth`; math unchanged). A card's payment envelope shows Available
   to pay (Saved + Remaining) once, as its amount on the right, and Remaining
-  debt (Uncovered), no Saved pill;
+  debt (Uncovered), no Saved cell;
   its sheet shows Available to pay, what is owed, an Assign form (negative to
   take back) and the Saved panel, and no Delete.
 - Pay card (decided in v0.64.0, `src/models/payCard.ts`): in the current
@@ -572,7 +578,7 @@ non-card budget balances − all envelope money (P included)`.
   only, like Planned: it changes no other number and nothing tracks
   payment. Set in the envelope sheet (a picker under Planned, Assigned and
   Spent: None, 1st–31st), shown as "Due 15th" on line 1 of the row after
-  the name and Saved pill (Compact rows and desktop too; never on a
+  the name (Compact rows and desktop too; never on a
   collapsed group's bar). A day past a short month's end falls on its last
   day. Amber ("soon") from 3 days before through the due day, only in the
   current month.

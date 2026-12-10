@@ -74,7 +74,7 @@ export function BudgetPage({
       panel.expand();
     }
   };
-  // Phone only: rows down to name, Saved and what is left (desktop rows are one line).
+  // Phone only: rows down to name and what is left, Saved under it (desktop rows are one line).
   const rows = useCompactRows(userId);
   const compact = !desktop && rows.compact;
   const groupIds = data.groups.map((g) => g.id);
@@ -242,6 +242,7 @@ export function BudgetPage({
                 {tableGroups.length > 0 && (
                   <div className="envelope-colhead" aria-hidden="true">
                     <span>Envelope</span>
+                    <span>Saved</span>
                     <span>Planned</span>
                     <span>Assigned</span>
                     <span>Spent</span>

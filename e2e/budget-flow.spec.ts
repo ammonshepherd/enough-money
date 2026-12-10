@@ -87,14 +87,14 @@ test("add an account, envelopes, assign, spend, and cover a shortfall", async ({
 
   // Next month: Fun's unspent $100 is now Saved, and the month is in the URL.
   await goTo(page, "Budget");
-  // With nothing saved yet, the Saved pill is quiet (no sparkles).
-  await expect(envelope(page, "Fun").locator(".saved-chip.sparkle")).toHaveCount(0);
+  // With nothing saved yet, the Saved cell is quiet.
+  await expect(envelope(page, "Fun").locator(".cell.saved.zero")).toBeVisible();
   await expect(envelope(page, "Fun")).toContainText("Saved $0.00");
   await page.getByRole("link", { name: "Next month" }).click();
   await expect(page).toHaveURL(/#budget\/\d{4}-\d{2}$/);
   await expect(envelope(page, "Fun")).toContainText("Saved $100.00");
   // Saved stands out to encourage saving.
-  await expect(envelope(page, "Fun").locator(".saved-chip.sparkle")).toBeVisible();
+  await expect(envelope(page, "Fun").locator(".cell.saved:not(.zero)")).toBeVisible();
   await expect(envelope(page, "Fun").locator(".envelope-remaining")).toHaveText("$0.00");
 
   // Releasing Saved makes it spendable without changing Available to Assign.

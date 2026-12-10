@@ -84,13 +84,21 @@ test("envelopes are one-line rows under a band with the month and Available to A
   await expect(band.getByRole("link", { name: "Next month" })).toBeVisible();
   await expect(band.getByRole("region", { name: "Available to Assign" })).toContainText("$700.00");
 
-  // Planned, Assigned, Spent and Remaining sit on the name's line.
+  // Saved, Planned, Assigned, Spent and Remaining sit on the name's line,
+  // Saved first.
   const row = envelope(page, "Groceries");
   const name = await row.locator(".envelope-name").boundingBox();
-  for (const cell of [".cell.planned", ".cell.assigned", ".cell.spent", ".envelope-left"]) {
+  const cells = [".cell.saved", ".cell.planned", ".cell.assigned", ".cell.spent", ".envelope-left"];
+  let lastX = name!.x;
+  for (const cell of cells) {
     const box = await row.locator(cell).boundingBox();
     expect(Math.abs(box!.y + box!.height / 2 - (name!.y + name!.height / 2))).toBeLessThan(12);
+    expect(box!.x).toBeGreaterThan(lastX);
+    lastX = box!.x;
   }
+  await expect(page.locator(".envelope-colhead").last()).toHaveText(
+    "EnvelopeSavedPlannedAssignedSpentRemaining",
+  );
   await expect(row.locator(".envelope-left")).toContainText("$300.00");
 
   // The band stays at the top while the page scrolls.
