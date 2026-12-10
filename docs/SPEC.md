@@ -1559,10 +1559,11 @@ Decided or wanted, but not in the app:
   Manage → Envelope groups instead of a sheet; the accounts list kept as a left column
   while an account is open.
 
-- Import and matching: suggesting duplicates by themselves (a typed
-  transaction after its bank row was imported is merged by hand since
-  v0.63.0); undoing a match or a merge; skipping one row in the import
-  preview.
+- Import and matching: undoing a match or a merge (to be part of a general
+  undo for budget and transaction actions, on hold, ideas in
+  `docs/proposals/undo.md`); skipping one
+  row in the import preview. Suggesting duplicates by themselves was
+  dropped (2026-12-10): duplicates are merged by hand (v0.63.0).
 - Deleting an imported transaction removes its import key, so the next CSV
   that covers its date adds it again (a card payment comes back as a card
   credit). Options: void instead of delete (`transactions.voided` is set

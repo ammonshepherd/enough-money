@@ -14,8 +14,8 @@ typed after its bank row was imported" (SPEC §9), by hand.
 - **Meaning:** combining duplicates only. Combining different transactions
   into one total or one split is not part of it.
 - **Where:** Merge on the ticked-rows bar in an open account only (not All
-  accounts, not To review). No automatic duplicate suggestions; they could
-  come later, perhaps in a paid tier.
+  accounts, not To review). No automatic duplicate suggestions (dropped for
+  good on 2026-12-10).
 - **Which rows:** two or more, in the one open account, with exactly the
   same amount. At most one transfer. Splits take part.
 - **The one kept:** a transfer, else an imported row, else a typed one;
@@ -48,5 +48,5 @@ function `merge_transactions`, the memory store, Merge on the bar
 (`MergeDialog`), and the tests in `transactionMerge.test.ts`,
 `storeRules.shared.ts` and `e2e/merge-transactions.spec.ts`.
 
-Not built: undoing a merge (the voided rows are kept, so it could be added),
-and automatic duplicate suggestions.
+Not built: undoing a merge (the voided rows are kept, so it could be added;
+planned as part of a general undo).
