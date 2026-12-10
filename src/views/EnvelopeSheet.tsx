@@ -192,7 +192,7 @@ export function EnvelopeSheet({
                 label="Assigned"
                 envelopeName={row.name}
                 cents={row.assigned}
-                onSave={(text) => page.setAssigned(row.id, text)}
+                onSave={(text) => page.setAssigned(row.id, text, true)}
               />
             )}
             <div className="sheet-field">

@@ -13,6 +13,7 @@ export function useHousehold(budget: Budget, data: BudgetData) {
         (store) => store.renameHousehold(data.household.id, householdName),
         (d) => ({ ...d, household: { ...d.household, name: householdName } }),
       );
+      budget.notify("Household renamed");
     },
   };
 }

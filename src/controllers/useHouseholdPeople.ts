@@ -56,6 +56,7 @@ export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: str
       const email = checkInvite(people, userId, text);
       try {
         const outcome = await budget.query((store) => store.inviteMember(householdId, email));
+        budget.notify("Invite sent");
         return inviteSentMessage(email, outcome);
       } finally {
         await reload();
@@ -65,6 +66,7 @@ export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: str
     cancelInvite: async (inviteId: string) => {
       try {
         await budget.query((store) => store.cancelInvite(inviteId));
+        budget.notify("Invite cancelled");
       } finally {
         await reload();
       }
@@ -73,6 +75,7 @@ export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: str
     removeMember: async (memberId: string) => {
       try {
         await budget.query((store) => store.removeMember(householdId, memberId));
+        budget.notify("Member removed");
       } finally {
         await reload();
       }
@@ -120,6 +123,7 @@ export function useIncomingInvites(budget: Budget) {
     decline: async (inviteId: string) => {
       try {
         await budget.query((store) => store.declineInvite(inviteId));
+        budget.notify("Invite declined");
       } finally {
         await reload();
       }

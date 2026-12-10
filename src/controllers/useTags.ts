@@ -44,6 +44,7 @@ export function useTags(budget: Budget, data: BudgetData) {
       await budget.change(async (store) => {
         await store.addTag(data.household.id, clean);
       });
+      budget.notify(`Added ${clean.name}`);
     },
 
     updateTag: async (tagId: string, tag: TagDetails) => {
@@ -53,11 +54,14 @@ export function useTags(budget: Budget, data: BudgetData) {
         (store) => store.updateTag(tagId, clean),
         (d) => ({ ...d, tags: d.tags.map((t) => (t.id === tagId ? { ...t, ...clean } : t)) }),
       );
+      budget.notify(`${clean.name} saved`);
     },
 
     /** Takes the tag off every transaction too. */
     deleteTag: async (tagId: string) => {
+      const name = data.tags.find((t) => t.id === tagId)?.name ?? "Tag";
       await budget.change((store) => store.deleteTag(tagId));
+      budget.notify(`Deleted ${name}`);
     },
   };
 }

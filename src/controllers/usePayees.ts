@@ -12,6 +12,7 @@ import {
 } from "../models/payees";
 import type { BudgetData } from "../models/types";
 import type { Budget } from "./useBudget";
+import { countOf } from "../models/notices";
 
 /** A saved payee with how many transactions carry its name. */
 export interface PayeeRow extends Payee {
@@ -69,6 +70,7 @@ export function usePayees(budget: Budget, data: BudgetData) {
             ? d
             : { ...d, payees: d.payees.map((p) => (p.id === payeeId ? { ...p, name: clean } : p)) },
       );
+      budget.notify(`Renamed to ${clean}`);
     },
 
     /**
@@ -90,6 +92,7 @@ export function usePayees(budget: Budget, data: BudgetData) {
         (store) => store.mergePayees(payeeIds, merge.name),
         (d) => ({ ...d, ...applyPayeeMerge(merge, d.payees, d.transactions) }),
       );
+      budget.notify(`${countOf(payeeIds.length, "payee")} merged into ${merge.name}`);
     },
 
     /** Takes it off the list only: its transactions keep their payee. */
@@ -98,6 +101,7 @@ export function usePayees(budget: Budget, data: BudgetData) {
         (store) => store.deletePayee(payeeId),
         (d) => ({ ...d, payees: d.payees.filter((p) => p.id !== payeeId) }),
       );
+      budget.notify("Payee deleted");
     },
   };
 }

@@ -851,3 +851,75 @@
   color: var(--on-brand);
   background: var(--brand);
 }
+
+/*
+ * The brief notice after an action (v0.65.0, Notice.tsx): a dark pill at the
+ * top, over everything (a popover in the top layer; the z-index is for
+ * browsers without popovers). It fades in, then out at the end of its time
+ * (the delays are set by Notice.tsx). Tapping it takes it away.
+ */
+.notice-toast {
+  position: fixed;
+  inset: max(0.75rem, env(safe-area-inset-top)) auto auto 50%;
+  z-index: 70;
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  max-inline-size: min(calc(100% - 2rem), 26rem);
+  margin: 0;
+  padding: 0.6rem 1.05rem 0.6rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: visible;
+  color: var(--surface);
+  background: var(--ink);
+  box-shadow: 0 0.6rem 1.6rem rgb(var(--ink-rgb) / 0.3);
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.3;
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation-name: notice-in, notice-out;
+  animation-timing-function: ease-out, ease-in;
+  animation-fill-mode: both, forwards;
+}
+
+.notice-toast.open {
+  display: flex;
+}
+
+.notice-toast span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice-check {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -0.6rem);
+  }
+}
+
+@keyframes notice-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-toast {
+    animation-name: none;
+  }
+}

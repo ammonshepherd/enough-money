@@ -33,11 +33,13 @@ export function useEnvelopeGroups(budget: Budget, data: BudgetData) {
       await budget.change((store) =>
         store.addGroup(data.household.id, groupName, nextPosition(data.groups)),
       );
+      budget.notify(`Added ${groupName}`);
     },
 
     renameGroup: async (groupId: string, name: string) => {
       const groupName = requireName(name, "Group name");
       await budget.change((store) => store.renameGroup(groupId, groupName));
+      budget.notify(`Renamed to ${groupName}`);
     },
 
     /** The card group's id: pinned first, never dragged, holds only card envelopes. */
@@ -66,7 +68,9 @@ export function useEnvelopeGroups(budget: Budget, data: BudgetData) {
 
     /** Only an empty group can be deleted; its envelopes keep their history. */
     deleteGroup: async (groupId: string) => {
+      const name = data.groups.find((g) => g.id === groupId)?.name ?? "Group";
       await budget.change((store) => store.deleteGroup(groupId));
+      budget.notify(`Deleted ${name}`);
     },
   };
 }

@@ -36,6 +36,7 @@ import type { Account, BudgetData, Transaction } from "../models/types";
 import { requireCents } from "./input";
 import type { Budget } from "./useBudget";
 import { addNamedTag } from "./useTags";
+import { transactionNotice, transferNotice } from "../models/notices";
 
 /** The category choice for a transfer: it is neither spending nor income. */
 export const TRANSFER = "transfer";
@@ -418,8 +419,8 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
   };
 
   /** Makes every cover, then saves the transaction, as one change. */
-  const saveCovered = (save: PendingSave, covered: Cover[]) =>
-    budget.change(async (s) => {
+  const saveCovered = async (save: PendingSave, covered: Cover[]) => {
+    await budget.change(async (s) => {
       for (const cover of covered) {
         if (cover.fromSaved > 0) {
           await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
@@ -446,6 +447,12 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       }
       await store(save)(s);
     });
+    budget.notify(
+      save.kind === "transfer"
+        ? transferNotice(save.input, data, save.input.transferId !== null)
+        : transactionNotice(save.input, data, save.input.id !== undefined),
+    );
+  };
 
   /** Saves a pending transaction or transfer with the given store. */
   const store = (save: PendingSave) => (s: DataStore) =>

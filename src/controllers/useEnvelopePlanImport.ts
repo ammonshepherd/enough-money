@@ -90,6 +90,7 @@ export function useEnvelopePlanImport(budget: Budget, data: BudgetData, fixedMon
         ),
       );
       setFile(null);
+      budget.notify("Plan imported");
       setDone({ month: preview.month, count: rows.length, income: expectedIncome !== null });
     },
   };

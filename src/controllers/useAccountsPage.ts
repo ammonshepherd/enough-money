@@ -73,6 +73,7 @@ export function useAccountsPage(budget: Budget, data: BudgetData, month: Month) 
     addAccount: async (form: AccountForm) => {
       const account = readAccountForm(form);
       await budget.change((store) => store.addAccount(data.household.id, account));
+      budget.notify(`Added ${account.name}`);
     },
 
     /**
@@ -99,6 +100,7 @@ export function useAccountsPage(budget: Budget, data: BudgetData, month: Month) 
         );
       }
       await budget.change((store) => store.updateAccount(accountId, changes));
+      budget.notify(`${name} saved`);
     },
 
     /** Closing keeps the account and its history; only a zero balance can be closed. */
@@ -108,7 +110,9 @@ export function useAccountsPage(budget: Budget, data: BudgetData, month: Month) 
           "Move the balance out first: only a $0.00 account can be closed.",
         );
       }
+      const name = data.accounts.find((a) => a.id === accountId)?.name ?? "Account";
       await budget.change((store) => store.closeAccount(accountId));
+      budget.notify(`${name} closed`);
     },
   };
 }

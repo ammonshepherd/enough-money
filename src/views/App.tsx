@@ -3,6 +3,7 @@ import { useAppUpdate } from "../controllers/useAppUpdate";
 import { useBudget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
 import { useInstallPrompt } from "../controllers/useInstallPrompt";
+import { useNotice } from "../controllers/useNotice";
 import { useEmailLink } from "../controllers/useEmailLink";
 import { useDesktop, useSidebar } from "../controllers/useLayout";
 import { useSession } from "../controllers/useSession";
@@ -34,6 +35,7 @@ import { ManagePage } from "./pages/ManagePage";
 import { SetPasswordPage } from "./SetPasswordPage";
 import { SignInPage } from "./SignInPage";
 import { MenuSlotProvider } from "./PageMenu";
+import { Notice } from "./Notice";
 import { AddTransactionButton } from "./TransactionEntry";
 import { UpdateBanner } from "./UpdateBanner";
 
@@ -175,7 +177,8 @@ function SignedInApp({
   desktop: boolean;
   install: Install;
 }) {
-  const budget = useBudget(store);
+  const notice = useNotice();
+  const budget = useBudget(store, notice.show);
   const location = useHashRoute();
   const theme = useTheme(session.userId);
   const { state } = budget;
@@ -235,6 +238,7 @@ function SignedInApp({
       {add}
       {/* The bottom bar only once there is a budget to move around in. */}
       {!desktop && data && nav}
+      <Notice notice={notice.notice} onDismiss={notice.dismiss} />
     </ThemeContext.Provider>
   );
 

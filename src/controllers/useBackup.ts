@@ -60,6 +60,7 @@ export function useBackup(budget: Budget, data: BudgetData) {
       const fileName = backupFileName(todayIso());
       download(fileName, `${JSON.stringify(backup, null, 2)}\n`);
       setExported({ fileName, summary: summarizeBackup(backup) });
+      budget.notify("Backup downloaded");
     },
 
     chooseFile: async (file: File | null) => {
@@ -91,6 +92,7 @@ export function useBackup(budget: Budget, data: BudgetData) {
       await budget.change((store) => store.restoreBackup(data.household.id, chosen.backup));
       setRestored(chosen.summary);
       setChosen(null);
+      budget.notify("Backup restored");
     },
   };
 }

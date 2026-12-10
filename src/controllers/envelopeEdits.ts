@@ -32,6 +32,7 @@ export function envelopeEdits(budget: Budget, data: BudgetData) {
           ),
         }),
       );
+      budget.notify(`Renamed to ${envelopeName}`);
     },
 
     /** Moves an envelope to the bottom of another group. Its money and history go with it. */
@@ -53,6 +54,8 @@ export function envelopeEdits(budget: Budget, data: BudgetData) {
           ),
         }),
       );
+      const group = data.groups.find((g) => g.id === groupId)?.name;
+      budget.notify(group ? `Moved to ${group}` : "Envelope moved");
     },
   };
 }
