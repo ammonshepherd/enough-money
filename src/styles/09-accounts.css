@@ -1127,6 +1127,11 @@
   white-space: nowrap;
 }
 
+/* Room between Finish and Cancel, so a tap on one never lands on the other. */
+.statement-form .form-actions .secondary-button {
+  margin-block-start: 0.75rem;
+}
+
 .statement-note {
   background: var(--warning-bg);
   color: var(--warning-text);
