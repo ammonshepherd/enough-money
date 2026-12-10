@@ -643,9 +643,8 @@ left plus Saved / Planned / Assigned / Refunded / Spent per envelope; month pick
 kept in the URL; linked transfers (both sides in one entry) so transfers are not
 spending.
 
-Later: suggesting duplicates by themselves (Merge, v0.63.0, joins a
-transaction typed after its bank row was imported by hand; import already
-matches typed transactions, and transfers link to bank rows),
+Later: undoing budget and transaction actions (on hold,
+`docs/proposals/undo.md`),
 statement reconciliation (v0.27.0 added only the reconciled mark),
 bulk actions on ticked rows beyond reconciling, tagging, Change date,
 Move and Delete
