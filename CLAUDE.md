@@ -738,6 +738,12 @@ the version, changed files, tests run, remaining limitations, and the PR link.
 
 - Changes that leave the built app untouched (CLAUDE.md, docs, proposals)
   get no version bump and no "what's new" note.
+- Code changes the household can neither see nor notice (refactors,
+  modernising code, test tidy-ups; decided after v0.65.1) get no release of
+  their own: commit them on their own branch, with no version bump, and
+  merge that branch into the next version's branch, whose bump and note
+  cover it. Released alone, one would still show the update banner (it
+  appears whenever the app's files change) with nothing new behind it.
 - Display-only or cosmetic changes are a patch version (z); anything that changes
   the decided math needs the owner's approval first and is a feature version (y).
 - Every version bump adds its "what's new" note to `public/whats-new.json`
