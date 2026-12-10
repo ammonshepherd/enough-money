@@ -28,6 +28,7 @@ import { addMonths, formatMonth, todayIso, type Month } from "../models/month";
 import type { Cents } from "../models/money";
 import { countOf, deletedNotice } from "../models/notices";
 import { accountsHref } from "../models/routes";
+import { changesStatement, statementNote, statementWarning } from "../models/statements";
 import { sortTags } from "../models/tags";
 import {
   addFilter,
@@ -74,6 +75,8 @@ export interface BatchPlan {
   }[];
   /** Delete: ready rows from a bank file, which the next import can add again. */
   imported: number;
+  /** Set when a finished bank statement covers some ready rows (statements.ts statementNote). */
+  statementNote: string | null;
 }
 
 /** What merging the ticked rows would do (transactionMerge.ts), shown before it is confirmed. */
@@ -90,6 +93,8 @@ export type MergeView =
       voided: Transaction[];
       /** What it would leave short (as for a batch); the merge waits until it is fixed. */
       shortfalls: { name: string; month: Month; short: Cents }[];
+      /** Set when a finished bank statement covers some of the rows merged. */
+      statementNote: string | null;
     };
 
 interface SearchState {
@@ -218,6 +223,13 @@ export function useAccountView(
         ready.map((tx) => batchChange(tx, action)),
       ).map(named),
       imported: action.kind === "delete" ? importedCount(ready) : 0,
+      statementNote: statementNote(
+        data,
+        ready.filter((tx) => {
+          const after = batchChange(tx, action).after;
+          return changesStatement(tx, after);
+        }),
+      ),
     };
   };
   // Merging: the ticked rows' own transactions (a transfer's side in this account).
@@ -233,6 +245,7 @@ export function useAccountView(
       ...plan,
       mergedCategory: row.portions.length > 0 ? `Split (${row.portions.length})` : row.category,
       shortfalls: batchShortfalls(data, mergeChanges(plan)).map(named),
+      statementNote: statementNote(data, [plan.keep, ...plan.voided]),
     };
   };
   const batch =
@@ -393,6 +406,18 @@ export function useAccountView(
     clearSelection,
     /** Delete, Move, Change date and Merge for ticked rows; null unless an open account is shown. */
     batch,
+    /**
+     * The question to ask before marking the ticked rows unreconciled when a
+     * finished bank statement covers some of them; null otherwise.
+     */
+    unreconcileWarning: (): string | null => {
+      const ids = new Set(selectedRows.flatMap((r) => r.sideIds));
+      return statementWarning(
+        data,
+        data.transactions.filter((t) => ids.has(t.id)),
+        "Unreconcile",
+      );
+    },
     /** Marks the ticked rows reconciled with the bank (or not), then unticks them. */
     setReconciled: async (reconciled: boolean) => {
       const ids = selectedRows.flatMap((r) => r.sideIds);

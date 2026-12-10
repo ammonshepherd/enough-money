@@ -72,6 +72,9 @@ export function TransactionEditor({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // A change a finished bank statement depends on asks first (warn, never lock).
+    const warning = entry.statementWarning(form);
+    if (warning && !window.confirm(warning)) return;
     const result = await save.run(form);
     if (!result.ok) return;
     if (result.value.kind === "cover") onNeedsCover(result.value.plan);
@@ -291,7 +294,8 @@ export function TransactionEditor({
             const question = entry.isTransfer(form)
               ? "Delete this transfer? Its other side goes too (an imported bank row is kept, as Uncategorized)."
               : "Delete this transaction?";
-            if (window.confirm(question)) void remove.run();
+            const note = entry.deleteStatementNote(form);
+            if (window.confirm(note ? `${note}\n\n${question}` : question)) void remove.run();
           }}
         >
           {entry.isTransfer(form) ? "Delete transfer" : "Delete transaction"}

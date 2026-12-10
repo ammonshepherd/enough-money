@@ -19,6 +19,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_statements: {
+        Row: {
+          account_id: string
+          balance: number
+          created_at: string
+          created_by: string | null
+          end_date: string
+          household_id: string
+          id: string
+        }
+        Insert: {
+          account_id: string
+          balance: number
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          household_id: string
+          id?: string
+        }
+        Update: {
+          account_id?: string
+          balance?: number
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          household_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_statements_household_id_account_id_fkey"
+            columns: ["household_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "account_statements_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           closed_at: string | null
@@ -611,6 +656,15 @@ export type Database = {
       }
       delete_transactions: { Args: { p_ids: string[] }; Returns: number }
       export_backup: { Args: { p_household_id: string }; Returns: Json }
+      finish_statement: {
+        Args: {
+          p_account_id: string
+          p_balance: number
+          p_end_date: string
+          p_ids: string[]
+        }
+        Returns: string
+      }
       household_people: {
         Args: { p_household_id: string }
         Returns: {
@@ -710,6 +764,7 @@ export type Database = {
         Args: { p_ids: string[]; p_on: boolean; p_tag_id: string }
         Returns: number
       }
+      undo_statement: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

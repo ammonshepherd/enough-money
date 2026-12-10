@@ -88,7 +88,10 @@ export function SelectionBar({ view }: { view: View }) {
       short: "Unreconcile",
       icon: <BankOffIcon />,
       disabled: reconcile.pending,
-      run: () => void reconcile.run(false),
+      run: () => {
+        const warning = view.unreconcileWarning();
+        if (!warning || window.confirm(warning)) void reconcile.run(false);
+      },
     });
   tools.push({
     key: "tags",

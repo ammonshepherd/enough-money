@@ -48,6 +48,7 @@ function budget(transactions: Transaction[]): BudgetData {
     groups: [],
     envelopes: [],
     monthPlans: [],
+    statements: [],
     envelopeMonths: [],
     transactions,
   };

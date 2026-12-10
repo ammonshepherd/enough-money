@@ -9,6 +9,7 @@
  */
 import { expect, it } from "vitest";
 import { UserFacingError, type DataStore, type TransactionInput } from "./dataStore";
+import { STATEMENT_MESSAGES } from "./statements";
 import type { ImportFormat } from "./transactionImport";
 import type { TransferSide } from "./transfers";
 
@@ -642,6 +643,53 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect(tx).toMatchObject({ reconciled: true, amount: -2_000 });
     await store.saveTransaction(householdId, { ...input, id: tx.id, reconciled: false });
     expect((await find()).reconciled).toBe(false);
+  });
+
+  it("finishes a statement only at a $0.00 difference, in date order, undoing only the latest", async () => {
+    const { store, ids, save, prefix } = await setUp(makeStore);
+    await save(ids.checking, -1_000, []);
+    const load = async () => (await store.load())!;
+    const tx = (await load()).transactions.find(
+      (t) => t.accountId === ids.checking && t.payee === prefix,
+    )!;
+    const statementsOf = async () =>
+      (await load()).statements
+        .filter((s) => s.accountId === ids.checking)
+        .sort((a, b) => a.endDate.localeCompare(b.endDate));
+
+    await expect(store.finishStatement(ids.checking, "2026-09-30", 100_000, [])).rejects.toThrow(
+      STATEMENT_MESSAGES.beforeOpening,
+    );
+    // Off by a cent: nothing is saved, not even the tick.
+    await expect(
+      store.finishStatement(ids.checking, "2026-10-31", 99_001, [tx.id]),
+    ).rejects.toThrow(STATEMENT_MESSAGES.mismatch);
+    expect((await load()).transactions.find((t) => t.id === tx.id)!.reconciled).toBe(false);
+    // A row of another account (or after the end date) cannot be ticked in.
+    await expect(store.finishStatement(ids.savings, "2026-10-31", 99_000, [tx.id])).rejects.toThrow(
+      STATEMENT_MESSAGES.rowNotInStatement,
+    );
+    await expect(
+      store.finishStatement(ids.checking, "2026-10-04", 99_000, [tx.id]),
+    ).rejects.toThrow(STATEMENT_MESSAGES.rowNotInStatement);
+
+    const first = await store.finishStatement(ids.checking, "2026-10-31", 99_000, [tx.id]);
+    expect((await load()).transactions.find((t) => t.id === tx.id)!.reconciled).toBe(true);
+    expect(await statementsOf()).toMatchObject([
+      { id: first, endDate: "2026-10-31", balance: 99_000 },
+    ]);
+    await expect(store.finishStatement(ids.checking, "2026-10-31", 99_000, [])).rejects.toThrow(
+      STATEMENT_MESSAGES.notAfterLatest,
+    );
+    const second = await store.finishStatement(ids.checking, "2026-11-30", 99_000, []);
+
+    await expect(store.undoStatement(first)).rejects.toThrow(STATEMENT_MESSAGES.notLatest);
+    await store.undoStatement(second);
+    expect((await statementsOf()).map((s) => s.id)).toEqual([first]);
+    // Undoing keeps the rows' reconciled mark.
+    await store.undoStatement(first);
+    expect(await statementsOf()).toEqual([]);
+    expect((await load()).transactions.find((t) => t.id === tx.id)!.reconciled).toBe(true);
   });
 
   it("puts only a card purchase without an envelope on card debt", async () => {

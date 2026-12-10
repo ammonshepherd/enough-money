@@ -1,6 +1,6 @@
 # Proposal: reconciling an account against a bank statement
 
-Status: **chosen as the next step for reconciling, not built.** Written
+Status: **decided 2026-11-01 and 2026-12-10, shipped in v0.66.0.** Written
 2026-11-01 against v0.39.0. The owner picked this option (and the choices
 below) when discussing how to mark "October is done and matches the bank".
 
@@ -37,18 +37,31 @@ month):
 - **Every account can be reconciled:** checking, credit cards and tracking
   accounts.
 
-## Still to decide
+## Decided by the owner (2026-12-10)
 
-- What happens to a statement record when a later edit breaks it (after the
-  warning): mark it "no longer matches" on the info pane, or drop it?
-- Whether a statement record can be deleted or redone, and whether only the
-  latest one can be.
-- Whether the warning covers bulk actions on ticked rows and CSV import
-  matching (a bank row matched to a typed transaction that is reconciled).
-- Phone and desktop layouts for the reconcile screen (a sheet on a phone,
-  the right panel on a desktop, like the account edit form).
+- **A broken statement is kept and flagged.** The info pane says "No longer
+  matches the statement of Oct 31, 2026 ($X): off by $Y" until the rows
+  match again or the statement is undone.
+- **Only the latest statement can be undone** (and then done again). Its
+  rows keep their reconciled mark.
+- **The warning covers bulk actions and import matching too**: Change
+  date, Move, Delete and Merge say so in their dialog; Mark unreconciled
+  and Import CSV matching a covered typed transaction ask first.
+- **All in one sheet** on a phone (the right panel on a desktop): the date,
+  the balance, the difference and the rows to tick together.
 
-## What building it touches
+## As built (v0.66.0)
+
+- Only changes a statement depends on ask: date, amount, account and the
+  reconciled mark (and deleting). Payee, memo, envelope and tags don't.
+- A row is covered when it is reconciled and dated on or before one of its
+  account's statements; the warning names the earliest such statement.
+- Each statement must end after the account's latest one. The sheet lists
+  rows not reconciled yet; rows already reconciled count by themselves.
+- Ticks are saved only by Finish, together with the statement
+  (`finish_statement`); Cancel leaves everything as it was.
+
+## What building it touched
 
 - A new table (say `account_statements`: account, end date, balance,
   created at/by) with household RLS, a SQL function to finish (checks the

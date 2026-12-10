@@ -371,7 +371,7 @@ non-card budget balances − all envelope money (P included)`.
   another month), Edit groups (`#manage/groups`). Accounts list: Add
   account. An account or All accounts open: Collapse/Expand all dates,
   Collapse info pane (only the balance, or Balance Today, stays; a card
-  keeps only its name line, with what it owes today, v0.65.2;
+  keeps only its name line, with what it owes today, v0.66.1;
   remembered per device and user, `layoutPrefs.ts`), and sorts: Date,
   Name, Amount, Envelope, Income/expense, Ascending or Descending. Manage: Sign out. A desktop keeps its own controls.
 - Manage (decided in v0.46.0, named Settings before, list redesigned in
@@ -431,7 +431,7 @@ non-card budget balances − all envelope money (P included)`.
   links open All accounts), so Back closes it; the month is shared with
   Budget. No Accounts view has a month band (v0.62.0): the month picker
   sits in the info box or pane, between today's balances and the month's
-  figures (`PaneMonth` in `src/views/AccountView.tsx`; since v0.65.2 it
+  figures (`PaneMonth` in `src/views/AccountView.tsx`; since v0.66.1 it
   heads an indented white box with rounded corners holding them, arrows
   beside the month), and changes only those figures, never a list. The list (Add account, a sheet, is in the
   page menu): an info box with All accounts' figures (below), "All
@@ -481,7 +481,19 @@ non-card budget balances − all envelope money (P included)`.
   (two rows since v0.62.2: count, total and ×, then centred tools, a small
   icon over one word, on one line, those that don't fit under More)
   (decided in v0.27.0: `transactions.reconciled` is only a mark: no
-  statement balance, no lock on edits, no budget math). The transaction
+  lock on edits, no budget math). Statement reconciliation (decided in
+  v0.66.0, `src/models/statements.ts`, display only, no budget math):
+  an open account's Reconcile button opens one sheet with the
+  statement's end date and ending balance (a card's as owed), its rows not
+  reconciled yet up to that date to tick, and the difference; Finish only
+  at exactly $0.00 (never an adjustment transaction) marks them and saves
+  an `account_statements` row; each statement ends after the account's
+  latest one, and only the latest can be undone (rows stay reconciled).
+  The info pane shows the latest: matched, or no longer matching once an
+  edit broke it (kept, never dropped). Nothing is locked: changing the
+  date, amount, account or mark of a row a statement covers, deleting it,
+  Mark unreconciled and import matching ask first; batch dialogs say so.
+  The transaction
   form sets it too (v0.53.0): a small Reconciled switch, off for a new
   transaction (for a transfer, this side only). In an open account the
   bar also has Change date, Move and Delete (decided in v0.54.0,
@@ -553,7 +565,7 @@ non-card budget balances − all envelope money (P included)`.
 - Backup (decided in v0.28.0, `src/models/backup.ts`): Manage → Backup exports the
   whole household to one JSON file (every column that matters, including
   reconciled, voided, import keys, source, card debt marks, transfer links, closed accounts,
-  CSV mappings, income rules, tags, goals, payees, Expected income and envelope due days); Restore from Backup (Manage → Budget, in red) loads such a file only into an empty
+  CSV mappings, income rules, tags, goals, payees, Expected income, envelope due days and bank statements); Restore from Backup (Manage → Budget, in red) loads such a file only into an empty
   household, all or nothing, with fresh ids. When a column or table is added,
   add it to `export_backup`, `restore_backup`, the `Backup` types and
   `validateBackup` (bump the format version if old files need converting).
@@ -645,10 +657,10 @@ left plus Saved / Planned / Assigned / Refunded / Spent per envelope; month pick
 kept in the URL; linked transfers (both sides in one entry) so transfers are not
 spending.
 
-Later: suggesting duplicates by themselves (Merge, v0.63.0, joins a
-transaction typed after its bank row was imported by hand; import already
-matches typed transactions, and transfers link to bank rows),
-statement reconciliation (v0.27.0 added only the reconciled mark),
+Later: undoing budget and transaction actions (on hold,
+`docs/proposals/undo.md`),
+locking reconciled rows or closing a budget month (statement
+reconciliation shipped in v0.66.0),
 bulk actions on ticked rows beyond reconciling, tagging, Change date,
 Move and Delete
 (`docs/proposals/bulk-actions.md`), tithing/fast-offering rules. See
@@ -660,12 +672,12 @@ The PR #4 prototype was replaced in v0.2.0 by the migrations in
 `supabase/migrations/` (applied to the dev project; file names match the
 project's migration history). Tables: households, household_members, accounts,
 category_groups, categories (= envelopes), category_months, transactions,
-transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, payees, month_plans, household_invites. Every table has household-scoped RLS; multi-row
+transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, payees, month_plans, household_invites, account_statements. Every table has household-scoped RLS; multi-row
 writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transactions`,
-`move_transactions`, `redate_transactions`, `merge_transactions`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
+`move_transactions`, `redate_transactions`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
 `export_backup`, `restore_backup`, and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,
 `my_household_invites`, `accept_household_invite`,

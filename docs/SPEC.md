@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.65.2.
+Version described: 0.66.1.
 
 ## 1. Purpose
 
@@ -177,6 +177,7 @@ visitors get nothing.
 | `envelope_goals`          | envelope, `amount` (> 0), `goal_date`, `archived_at` (null = active). At most one active goal per envelope (partial unique index); never on a card's payment envelope (trigger). Cascades when the envelope is deleted. Display only (v0.44.0).                                                                                                    |
 | `month_plans`             | (household, `YYYY-MM`) → `expected_income` (0 to 999,999,999,999 cents): the month's Expected income (v0.55.0). No row = not set (no limit on Planned). Display only: the limit is the app's check.                                                                                                                                                |
 | `payees`                  | name (1–200 chars, trimmed; unique per household ignoring case). The saved payees the form suggests (v0.45.0); transactions keep their payee as text, with no link to this table. Filled by a trigger (below); deleting one changes no transaction.                                                                                                |
+| `account_statements`      | account, `end_date`, `balance` (signed like the account's: a card's is negative when it owes), `created_at`, `created_by`. A bank statement the account was matched to (v0.66.0, `statements.ts`); unique per account and end date. Written only by `finish_statement` / `undo_statement` and restore. Cascades with the account. Display only.    |
 | `household_invites`       | household, `email` (lowercased; unique per household), `invited_by`. An email invited to join (v0.60.0); deleted when accepted, declined or cancelled. Members can read their household's; written only by the invite functions.                                                                                                                   |
 
 Database checks (constraint triggers, deferred to commit where noted):
@@ -206,6 +207,8 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `redate_transactions(ids, date)`                                      | Gives up to 2000 basic transactions one date, never before their account opened; all or nothing; returns how many changed.                                                                                                                                                                                                                                                                                                                    |
 | `merge_transactions(ids)`                                             | Merges 2–2000 duplicates in one open account, all with the same amount and at most one transfer (v0.63.0, `transactionMerge.ts`): keeps one (a transfer, else imported, else typed; latest date, then smallest id), which takes the envelope or split, Income or card debt mark the others agree on, a typed row's payee and memo, every tag and the reconciled mark; voids the others (nothing given, import key kept). Returns the kept id. |
 | `set_reconciled(ids, reconciled)`                                     | Marks (or unmarks) up to 2000 transactions reconciled with the bank; rows already so are left alone; returns how many changed.                                                                                                                                                                                                                                                                                                                |
+| `finish_statement(account, end_date, balance, ids)`                   | Reconciles an open account to a bank statement (v0.66.0), all or nothing: the end date must be on or after the opening date and after the account's latest statement; the ids (≤ 2000) must be its non-voided transactions dated on or before it; marks them reconciled, then saves the statement only when opening balance plus reconciled transactions up to the end date equals `balance` exactly. Returns the statement's id.             |
+| `undo_statement(id)`                                                  | Removes an open account's latest statement (an older one is refused); its transactions keep their reconciled mark.                                                                                                                                                                                                                                                                                                                            |
 | `reorder_category_groups(household, ids)`                             | Saves the order of the household's groups; the list must name every group once.                                                                                                                                                                                                                                                                                                                                                               |
 | `reorder_categories(group, ids)`                                      | Saves the order of a group's envelopes; the list must name every envelope of the group once.                                                                                                                                                                                                                                                                                                                                                  |
 | `export_backup(household)`                                            | Returns the whole household as one backup JSON object (one statement, so a consistent snapshot); see "Backup" under Manage.                                                                                                                                                                                                                                                                                                                   |
@@ -845,8 +848,8 @@ $0.00 balance.
     a card shows it too since v0.62.0).
     The month picker (`PaneMonth`, v0.62.0, in place of the month band):
     ‹ OCTOBER 2026 › (44px buttons, "Previous month" / "Next month", the
-    month announced; centred, the arrows beside the month since v0.65.2).
-    Since v0.65.2 it heads a box with the month's figures
+    month announced; centred, the arrows beside the month since v0.66.1).
+    Since v0.66.1 it heads a box with the month's figures
     (`.pane-month-box`: white, a 1px lilac border, 14px corners, set 8px
     in from the pane's sides, a thin line under the picker), which sets
     them apart from today's balances above and the search below; the
@@ -864,13 +867,37 @@ $0.00 balance.
     in the month, i.e. what paid down the debt, never below $0.00 (a month
     with more out than in is $0.00, nothing carried). Month start plus the
     month's net activity is the next month's start.
-  - "Import CSV" (an open account only) opens the bank import already set to
-    this account (no account picker) in a sheet with Close.
+  - The latest bank statement (v0.66.0, `statementStatus` /
+    `statementLine` in `statements.ts`), under the month's figures, while
+    the account has one: green "✓ Matched the bank at $X on Oct 31, 2026"
+    (a card's as "$X owed"), or amber "! No longer matches the statement
+    of Oct 31, 2026 ($X): off by $Y" once a later edit changed the
+    reconciled balance on its date. Kept until it matches again or is
+    undone.
+  - "Reconcile" and "Import CSV" (an open account only). Reconcile (v0.66.0,
+    `StatementReconcile.tsx`, `useStatementReconcile`) opens one sheet (the
+    panel on a desktop, "Reconcile ⟨name⟩"): the latest statement's line
+    with Undo this statement (only the latest; confirmed; its rows stay
+    reconciled); Statement end date (today to start) and Ending balance on
+    the statement (a card: Amount owed on the statement, positive);
+    Statement, Reconciled and Difference (statement − reconciled, green at
+    $0.00); then "Not reconciled yet (N)", the account's rows not
+    reconciled and not voided dated on or before the end date, newest
+    first, each a checkbox with date, payee and amount, and Tick all /
+    Untick all. Ticking updates Reconciled and Difference at once (nothing
+    is saved yet). Finish is enabled only at a $0.00 difference and saves
+    the ticks and the statement together (`finish_statement`); Cancel
+    saves nothing. No adjustment transaction is ever offered. A date before
+    the account opened, or not after its latest statement, shows why
+    under the fields and offers no rows. Rows already reconciled count by
+    themselves; a wrong one is unmarked in the list first. Import CSV opens
+    the bank import already set to this account (no account picker) in a
+    sheet with Close.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
     1, then only the headline balance on one line (AVAILABLE BALANCE,
     CURRENT BALANCE on a tracking account, BALANCE TODAY on All
     accounts); the other figures and Import CSV are hidden. A card shows
-    line 1 alone since v0.65.2, with what it owes today (its balance,
+    line 1 alone since v0.66.1, with what it owes today (its balance,
     every transaction, as its row on the list; red, 17px 800, screen
     readers hear "Owed today") after the name, under it when the name is
     long; no month picker, so nothing of the pane stays pinned. Kept in
@@ -1017,7 +1044,19 @@ picker it shows is gone).
   side in the open account, or both sides (adding $0.00) on All accounts; it
   shows reconciled when every side it stands for is. Opening something else
   clears the ticks; changing the month does not (v0.62.0). Reconciled is only a
-  mark: it changes no budget math and does not stop editing. To review rows
+  mark: it changes no budget math and does not stop editing. Mark
+  unreconciled asks first when a finished statement covers a ticked row
+  (v0.66.0, below).
+- Changes to a reconciled statement's rows (v0.66.0, warn, never lock): a
+  transaction is covered by a statement when it is reconciled, not voided
+  and dated on or before a statement of its account (`coveringStatement`
+  in `statements.ts`; named by the earliest). Saving the transaction form
+  with a new date, amount or account or with Reconciled off (either side
+  of a transfer), deleting it, Mark unreconciled and Import CSV matching a
+  bank row to it each ask first ("This was reconciled with the statement
+  of Oct 31, 2026. Change it anyway?"; `statementWarning`). Change date,
+  Move, Delete and Merge show the same in their dialog as a note
+  (`statementNote`). Payee, memo, envelope and tags never ask. To review rows
   have no checkboxes. While a search or chip hides some rows, the count,
   total and Mark reconciled cover only the ticked rows shown, and ticking
   then drops hidden ticks, so nothing out of sight is ever marked.
@@ -1088,8 +1127,8 @@ picker it shows is gone).
 - The panel shows the To review card (same content and buttons; "Nothing to
   review…" when empty) until something is chosen: a transaction (in the
   list or in To review; the row is highlighted), the pencil ("Edit ⟨name⟩",
-  focus returns to the pencil after), or Import CSV ("Import CSV into
-  ⟨name⟩"). "‹ Back to To review", Save, Cancel and Delete return to To
+  focus returns to the pencil after), Reconcile ("Reconcile ⟨name⟩") or
+  Import CSV ("Import CSV into ⟨name⟩"). "‹ Back to To review", Save, Cancel and Delete return to To
   review; closing the account returns to the list.
 - Add transaction opens the form in the panel (see above), starting in the
   open account.
@@ -1363,7 +1402,9 @@ none chosen, Envelopes is open.
   v0.45.0 has none and restores with the payees of its typed transactions,
   as the trigger lists them), and each month's Expected income
   (`month_plans`: month and `expected_income`; a file from before v0.55.0
-  has none).
+  has none), and finished bank statements (`account_statements`: account,
+  end date, balance and `created_at`, restored as they were even when no
+  longer matching; a file from before v0.66.0 has none).
 - **Restore from Backup** (red, under Budget, `BackupRestore`) reads a file, checks every database rule first
   (`validateBackup`: types and limits, unique ids/months/split
   envelopes/import keys per account, tag and payee names ignoring case, tags per
@@ -1526,10 +1567,11 @@ Decided or wanted, but not in the app:
   Manage → Envelope groups instead of a sheet; the accounts list kept as a left column
   while an account is open.
 
-- Import and matching: suggesting duplicates by themselves (a typed
-  transaction after its bank row was imported is merged by hand since
-  v0.63.0); undoing a match or a merge; skipping one row in the import
-  preview.
+- Import and matching: undoing a match or a merge (to be part of a general
+  undo for budget and transaction actions, on hold, ideas in
+  `docs/proposals/undo.md`); skipping one
+  row in the import preview. Suggesting duplicates by themselves was
+  dropped (2026-12-10): duplicates are merged by hand (v0.63.0).
 - Deleting an imported transaction removes its import key, so the next CSV
   that covers its date adds it again (a card payment comes back as a card
   credit). Options: void instead of delete (`transactions.voided` is set
@@ -1543,11 +1585,11 @@ Decided or wanted, but not in the app:
   batch actions on All accounts, on transfers and splits, moving imported
   rows, and ticking rows in To review. Open decisions are in
   `docs/proposals/bulk-actions.md`.
-- Reconciliation beyond the mark: entering a statement balance and
-  finishing only when the ticked rows match it, locking reconciled rows,
-  a separate cleared status, "Select all" for a day or month. Statement
-  reconciliation is chosen as the next step, with its decisions in
-  `docs/proposals/statement-reconciliation.md`.
+- Reconciliation beyond statements (statement reconciliation shipped in
+  v0.66.0, `docs/proposals/statement-reconciliation.md`): locking
+  reconciled rows, a separate cleared status, unmarking a reconciled row
+  from inside the reconcile sheet, undoing an older statement, a list of
+  every past statement, and closing a budget month ("October is done").
 - Later months' Saved, beyond spending: only spending and card payments are
   checked against later months (`laterReserve`, v0.40.1; undoing later
   releases, v0.41.0). Deleting a refund, moving a refund to another envelope, or
@@ -1589,5 +1631,4 @@ Decided or wanted, but not in the app:
   keeping a search in the URL or across accounts; a "Needs review" queue
   for transfer matches, running balances on each row, swipe
   actions (such as marking cleared), a memo per split part, and charts on the
-  info pane. A "Reconcile" button with a statement difference (see
-  reconciliation above).
+  info pane.

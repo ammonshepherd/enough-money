@@ -215,89 +215,108 @@ export function createSupabaseStore(
       // Each query is paged, so each ends its order on a unique key: rows
       // tied on the earlier columns then keep their place between pages.
       const exact = { count: "exact" } as const;
-      const [accounts, groups, envelopes, months, transactions, rules, tags, goals, payees, plans] =
-        await Promise.all([
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("accounts")
-                .select("*", exact)
-                .order("created_at")
-                .order("id")
-                .range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db().from("category_groups").select("*", exact).order("id").range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) => db().from("categories").select("*", exact).order("id").range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("category_months")
-                .select("*", exact)
-                .order("category_id")
-                .order("month")
-                .range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("transactions")
-                .select(
-                  "*, transaction_allocations(category_id, amount), transaction_tags(tag_id)",
-                  exact,
-                )
-                .order("date", { ascending: false })
-                .order("created_at", { ascending: false })
-                .order("id", { ascending: false })
-                .range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("income_rules")
-                .select("id, pattern, account_id", exact)
-                .order("created_at")
-                .order("id")
-                .range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db().from("tags").select("id, name, color", exact).order("id").range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("envelope_goals")
-                .select("id, category_id, amount, goal_date, archived_at", exact)
-                .order("id")
-                .range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) => db().from("payees").select("id, name", exact).order("id").range(from, to),
-            check,
-          ),
-          fetchAll(
-            (from, to) =>
-              db()
-                .from("month_plans")
-                .select("month, expected_income", exact)
-                .order("month")
-                .range(from, to),
-            check,
-          ),
-        ]);
+      const [
+        accounts,
+        groups,
+        envelopes,
+        months,
+        transactions,
+        rules,
+        tags,
+        goals,
+        payees,
+        plans,
+        statements,
+      ] = await Promise.all([
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("accounts")
+              .select("*", exact)
+              .order("created_at")
+              .order("id")
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) => db().from("category_groups").select("*", exact).order("id").range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) => db().from("categories").select("*", exact).order("id").range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("category_months")
+              .select("*", exact)
+              .order("category_id")
+              .order("month")
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("transactions")
+              .select(
+                "*, transaction_allocations(category_id, amount), transaction_tags(tag_id)",
+                exact,
+              )
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: false })
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("income_rules")
+              .select("id, pattern, account_id", exact)
+              .order("created_at")
+              .order("id")
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db().from("tags").select("id, name, color", exact).order("id").range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("envelope_goals")
+              .select("id, category_id, amount, goal_date, archived_at", exact)
+              .order("id")
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) => db().from("payees").select("id, name", exact).order("id").range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("month_plans")
+              .select("month, expected_income", exact)
+              .order("month")
+              .range(from, to),
+          check,
+        ),
+        fetchAll(
+          (from, to) =>
+            db()
+              .from("account_statements")
+              .select("id, account_id, end_date, balance", exact)
+              .order("id")
+              .range(from, to),
+          check,
+        ),
+      ]);
 
       return {
         household: household.data,
@@ -362,6 +381,12 @@ export function createSupabaseStore(
         })),
         payees: payees.map((p) => ({ id: p.id, name: p.name })),
         monthPlans: plans.map((p) => ({ month: p.month, expectedIncome: p.expected_income })),
+        statements: statements.map((x) => ({
+          id: x.id,
+          accountId: x.account_id,
+          endDate: x.end_date,
+          balance: x.balance,
+        })),
       };
     },
 
@@ -782,6 +807,21 @@ export function createSupabaseStore(
       });
       check(error);
       return data ?? 0;
+    },
+
+    async finishStatement(accountId, endDate, balance, transactionIds) {
+      const { data, error } = await db().rpc("finish_statement", {
+        p_account_id: accountId,
+        p_end_date: endDate,
+        p_balance: balance,
+        p_ids: transactionIds,
+      });
+      check(error);
+      return data!;
+    },
+
+    async undoStatement(statementId) {
+      check((await db().rpc("undo_statement", { p_id: statementId })).error);
     },
 
     async saveTransfer(input) {
