@@ -24,6 +24,12 @@ always describes the app as of that version (including §9, not built yet).
   `kiqbgjgvptgknmboazaq` ("enough-money-test"), used only by tests; see
   `docs/testing.md`.
 - Vitest (unit/integration) and Playwright (UI).
+- Browser support: this project's Baseline target is Baseline Widely
+  available (the app is installed on phones, so iOS Safari counts). A newer
+  feature needs a fallback or feature detection (`@supports`), and any
+  polyfill is bundled from npm and loaded with `import()`, never from a
+  CDN (the Content Security Policy blocks outside scripts). Web UI work
+  follows the Modern Web Guidance plugin (`.claude/settings.json`).
 - Hash routing, so any static host serves every page from one `index.html`.
 - Hosting (moved from GitHub Pages in v0.37.0): Cloudflare at
   `https://enoughmoney.app` (Cloudflare registrar and DNS), a Worker that
