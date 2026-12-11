@@ -124,7 +124,7 @@ export function BatchDialog({
       {plan && plan.excluded.length > 0 && (
         <section className="batch-warning" aria-labelledby="batch-excluded">
           <h3 id="batch-excluded">
-            {plural(plan.excluded.length, "ticked row")} can’t be changed together
+            {plural(plan.excluded.length, "selected row")} can’t be changed together
           </h3>
           <ul>
             {plan.excluded.map(({ tx, reason }) => (
@@ -142,7 +142,8 @@ export function BatchDialog({
             type="button"
             onClick={() => batch.untick(plan.excluded.map(({ tx }) => tx.id))}
           >
-            Untick {plan.excluded.length === 1 ? "this row" : `these ${plan.excluded.length} rows`}
+            Deselect{" "}
+            {plan.excluded.length === 1 ? "this row" : `these ${plan.excluded.length} rows`}
           </button>
         </section>
       )}
@@ -164,7 +165,7 @@ export function BatchDialog({
               type="button"
               onClick={() => batch.untick(s.transactionIds)}
             >
-              Untick the {plural(s.transactionIds.length, "row")} causing this
+              Deselect the {plural(s.transactionIds.length, "row")} causing this
             </button>
           ) : (
             <p>Assign more first, or change these rows one at a time.</p>
@@ -201,7 +202,7 @@ export function BatchDialog({
         <p className="notice statement-note">{plan.statementNote}</p>
       )}
       {plan && count === 0 && plan.excluded.length === 0 && (
-        <p className="empty-state">No ticked rows left to change.</p>
+        <p className="empty-state">No selected rows left to change.</p>
       )}
 
       <ErrorMessage error={save.error} />

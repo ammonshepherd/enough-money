@@ -128,11 +128,11 @@ test("ticked payees merge into one of their names or a new one", async ({ page }
   await expect(list.getByRole("button", { name: /^(Rename|Merge)$/ })).toHaveCount(0);
 
   // One tick is not enough to merge.
-  await section.getByLabel("Tick payee Amzn Mktp").check();
-  const bar = section.getByRole("toolbar", { name: "Ticked payees" });
-  await expect(bar).toContainText("1 ticked");
+  await section.getByLabel("Select payee Amzn Mktp").check();
+  const bar = section.getByRole("toolbar", { name: "Selected payees" });
+  await expect(bar).toContainText("1 selected");
   await expect(bar.getByRole("button", { name: "Merge…" })).toHaveCount(0);
-  await section.getByLabel("Tick payee Amazon").check();
+  await section.getByLabel("Select payee Amazon").check();
 
   // × and Cancel close the merge without merging; the ticks stay.
   const sheet = page.getByRole("dialog", { name: "Merge payees" });
@@ -143,7 +143,7 @@ test("ticked payees merge into one of their names or a new one", async ({ page }
   await bar.getByRole("button", { name: "Merge…" }).click();
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(sheet).toBeHidden();
-  await expect(bar).toContainText("2 ticked");
+  await expect(bar).toContainText("2 selected");
 
   // Picking one of their names (the most used is picked first).
   await bar.getByRole("button", { name: "Merge…" }).click();
@@ -161,9 +161,9 @@ test("ticked payees merge into one of their names or a new one", async ({ page }
   ]);
 
   // Or typing a new one.
-  await section.getByLabel("Tick payee Cafe Roma", { exact: true }).check();
-  await section.getByLabel("Tick payee Roma Cafe").check();
-  await section.getByLabel("Tick payee Cafe  Roma Downtown").check();
+  await section.getByLabel("Select payee Cafe Roma", { exact: true }).check();
+  await section.getByLabel("Select payee Roma Cafe").check();
+  await section.getByLabel("Select payee Cafe  Roma Downtown").check();
   await bar.getByRole("button", { name: "Merge…" }).click();
   await sheet.getByLabel("Another name").check();
   await expect(sheet.getByRole("button", { name: "Merge", exact: true })).toBeDisabled();

@@ -29,7 +29,7 @@ const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected transact
 const tick = (page: Page, payee: string) =>
   activityRow(page, payee).getByRole("checkbox").first().check();
 const batchDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Change ticked transactions" });
+  page.getByRole("dialog", { name: "Change selected transactions" });
 /** Uses a tool of the bar: its button, or under More when it doesn't fit. */
 async function useTool(page: Page, name: string) {
   const button = bar(page).getByRole("button", { name, exact: true });
@@ -67,14 +67,14 @@ test("changes the date of ticked rows, leaving out a transfer", async ({ page })
   await tick(page, "To savings");
   await useTool(page, "Change date");
   const dialog = batchDialog(page);
-  await expect(dialog).toContainText("1 ticked row can’t be changed together");
+  await expect(dialog).toContainText("1 selected row can’t be changed together");
   await expect(dialog).toContainText(
     "Can’t include this transfer because it has a matching side in another account.",
   );
   const confirm = dialog.getByRole("button", { name: /^Change \d+ dates?$/ });
   await expect(confirm).toBeDisabled();
 
-  await dialog.getByRole("button", { name: "Untick this row" }).click();
+  await dialog.getByRole("button", { name: "Deselect this row" }).click();
   await expect(activityRow(page, "To savings").getByRole("checkbox")).not.toBeChecked();
   await dialog.getByLabel("New date").fill("2030-01-20");
   await expect(dialog).toContainText("Change date of 1 transaction, −$12.00");
@@ -115,8 +115,8 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
   const dialog = batchDialog(page);
   await expect(dialog).toContainText("Groceries would be $5.00 short in January 2030");
   await expect(dialog.getByRole("button", { name: "Delete 1 transaction" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Untick the 1 row causing this" }).click();
-  await expect(dialog).toContainText("No ticked rows left to change.");
+  await dialog.getByRole("button", { name: "Deselect the 1 row causing this" }).click();
+  await expect(dialog).toContainText("No selected rows left to change.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
 
@@ -149,7 +149,7 @@ test("puts ticked rows in one envelope, explaining the rows left out", async ({ 
   await useTool(page, "Put in an envelope");
   const dialog = batchDialog(page);
   await chooseEnvelope(dialog.getByLabel("Envelope"), "Groceries");
-  await expect(dialog).toContainText("2 ticked rows can’t be changed together");
+  await expect(dialog).toContainText("2 selected rows can’t be changed together");
   await expect(dialog).toContainText(
     "Can’t include this transfer because it moves money between your own accounts, so it never takes an envelope.",
   );
@@ -158,12 +158,12 @@ test("puts ticked rows in one envelope, explaining the rows left out", async ({ 
   );
   const confirm = dialog.getByRole("button", { name: "Put 1 transaction in envelope" });
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("button", { name: "Untick these 2 rows" }).click();
+  await dialog.getByRole("button", { name: "Deselect these 2 rows" }).click();
   // Groceries has nothing left: Lunch would leave it short.
   await expect(dialog).toContainText("Groceries would be $12.00 short in January 2030");
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("button", { name: "Untick the 1 row causing this" }).click();
-  await expect(dialog).toContainText("No ticked rows left to change.");
+  await dialog.getByRole("button", { name: "Deselect the 1 row causing this" }).click();
+  await expect(dialog).toContainText("No selected rows left to change.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
 

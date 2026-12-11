@@ -32,7 +32,7 @@ export const MAX_PAYEE_LENGTH = 200;
 /** The stores' refusals (the SQL functions raise the same words). */
 export const BATCH_MESSAGES = {
   tooMany: "Change at most 2000 transactions at once",
-  notFound: "A ticked transaction has changed or is gone. Tick them again.",
+  notFound: "A selected transaction has changed or is gone. Select them again.",
   notBasic: "Transfers and splits are changed one at a time",
   closed: "Transactions in a closed account cannot be changed",
   moveTarget: "Move to another open account of the same kind",

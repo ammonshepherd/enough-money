@@ -24,7 +24,8 @@ export const STATEMENT_MESSAGES = {
   beforeOpening: "The statement can't end before the account opened",
   notAfterLatest: "A statement must end after the account's latest statement",
   tooMany: "Reconcile at most 2000 transactions at once",
-  rowNotInStatement: "A ticked transaction is not in this account on or before the statement date",
+  rowNotInStatement:
+    "A selected transaction is not in this account on or before the statement date",
   notFound: "Statement not found",
   notLatest: "Only the account's latest statement can be undone",
   mismatch: "The reconciled balance doesn't match the statement yet",

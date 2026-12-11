@@ -258,7 +258,7 @@ non-card budget balances − all envelope money (P included)`.
   amount, within 10 days, `findImportMatches` in `transactionImport.ts`) is
   matched instead of added: the typed transaction takes the row's import key
   (cleared) and keeps everything entered. The preview lists matches with a
-  Match checkbox (unticked = import as new).
+  Match checkbox (deselected = import as new).
 - The Budget page is for envelopes (layout decided in v0.16.0, revised in
   v0.24.0, `docs/mockups/budget-screen.html`): no page title or summary
   totals; the month picker sits in a purple band that scrolls away;
@@ -460,7 +460,7 @@ non-card budget balances − all envelope money (P included)`.
   paging in Supabase). Day headings newest first, with the day's net; tapping
   one folds its day (v0.36.0; not remembered). Both lists (All accounts
   since v0.62.0) have a search field and sort menu under the info pane,
-  pinned under today's balances with the ticked-rows bar under it (decided
+  pinned under today's balances with the selected-rows bar under it (decided
   in v0.33.0, the rest of the pane no longer pinned since v0.62.1,
   `src/models/transactionSearch.ts`, display only): typing
   matches payee, memo or an amount; its drop-down offers envelopes (as
@@ -471,12 +471,12 @@ non-card budget balances − all envelope money (P included)`.
   Sorts (v0.36.0, in the page menu on a phone): Date (headings kept), Name,
   Amount, Envelope, Income/expense (one list, each row dated), each
   ascending or descending. Reset when another account (or All accounts)
-  opens, kept when the month changes (so are ticked rows). Ticked rows a
+  opens, kept when the month changes (so are selected rows). Selected rows a
   search hides are not counted or marked. Each row: a checkbox, a bank
   icon (grey = not reconciled,
   green = reconciled), payee (over the account on All accounts), envelope,
   signed amount (outflows red, inflows green, always bold; the payee is bold
-  only while to review). Ticked rows are highlighted; a bar under the pane
+  only while to review). Selected rows are highlighted; a bar under the pane
   shows their count and total with Mark reconciled / Mark unreconciled
   (two rows since v0.62.2: count, total and ×, then centred tools, a small
   icon over one word, on one line, those that don't fit under More)
@@ -485,7 +485,7 @@ non-card budget balances − all envelope money (P included)`.
   v0.66.0, `src/models/statements.ts`, display only, no budget math):
   an open account's Reconcile button opens one sheet with the
   statement's end date and ending balance (a card's as owed), its rows not
-  reconciled yet up to that date to tick, and the difference; Finish only
+  reconciled yet up to that date to select, and the difference; Finish only
   at exactly $0.00 (never an adjustment transaction) marks them and saves
   an `account_statements` row; each statement ends after the account's
   latest one, and only the latest can be undone (rows stay reconciled).
@@ -504,15 +504,15 @@ non-card budget balances − all envelope money (P included)`.
   each row's whole amount in one envelope, never for a transfer, split,
   card credit, Income or card debt row (giving one would change what it
   is), and not on a tracking account; Payee sets one name on any row (a
-  transfer's own side only, a split as a whole). Ticked rows an action
+  transfer's own side only, a split as a whole). Selected rows an action
   leaves out are listed, each with a sentence saying why ("Can’t include
-  this transfer because …", `batchExclusion`), and "Untick these N
+  this transfer because …", `batchExclusion`), and "Deselect these N
   rows", never skipped quietly; a batch never prompts to cover, and is refused while it would
   leave an envelope or Available to Assign further short in any month
-  (`batchShortfalls` in `budgetMath.ts`), offering to untick the rows
+  (`batchShortfalls` in `budgetMath.ts`), offering to deselect the rows
   causing it. Delete takes imported rows, warning they come back on the
   next import. Merge (decided in v0.63.0, `src/models/transactionMerge.ts`,
-  from two ticked rows) makes duplicates one: same account, exactly the
+  from two selected rows) makes duplicates one: same account, exactly the
   same amount, at most one transfer, and rows given an envelope, Income or
   card debt must agree. A transfer, else an imported row, else a typed one
   is kept (latest date, then smallest id) and takes what the others were
@@ -584,7 +584,7 @@ non-card budget balances − all envelope money (P included)`.
   recolour, delete; deleting takes it off its transactions) or by typing in
   the transaction form (`TagPicker`, "Add tag “…”"); shown as pills on
   Accounts rows and in the envelope sheet; searched as chips (any number,
-  all must match) and by typed words; added to or taken off ticked rows
+  all must match) and by typed words; added to or taken off selected rows
   with the bar's Tags (`tag_transactions`). Saving with tags left out
   keeps them (`TransactionInput.tagIds`, `TransferSide.tagIds`).
 - Envelope goals (decided in v0.44.0, `src/models/goals.ts`, math in
@@ -632,7 +632,7 @@ non-card budget balances − all envelope money (P included)`.
   payee fills only Payee (no envelope, direction or amount). Manage →
   Payees renames (tap the name; every transaction with the name too; a
   name in use merges the two, `rename_payee`), merges (v0.58.0,
-  `merge_payees`; since v0.60.2 only by ticking two or more, then Merge…
+  `merge_payees`; since v0.60.2 only by selecting two or more, then Merge…
   opens a sheet: one of their names or a new one, Merge, Cancel or ×; a
   payee already named so joins in, and every transaction with one of
   their names takes it) and deletes (off the list only). No budget math.
@@ -667,7 +667,7 @@ Later: undoing budget and transaction actions (on hold,
 `docs/proposals/undo.md`),
 locking reconciled rows or closing a budget month (statement
 reconciliation shipped in v0.66.0),
-bulk actions on ticked rows beyond reconciling, tagging, Envelope,
+bulk actions on selected rows beyond reconciling, tagging, Envelope,
 Payee, Change date, Move and Delete
 (`docs/proposals/bulk-actions.md`), tithing/fast-offering rules. See
 `docs/SPEC.md` §9 for everything not built yet.

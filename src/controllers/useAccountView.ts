@@ -308,7 +308,7 @@ export function useAccountView(
           run: async (action: BatchAction) => {
             const plan = planBatch(action);
             if (plan.excluded.length > 0 || plan.shortfalls.length > 0 || plan.ready.length === 0) {
-              throw new Error("Untick the rows listed first");
+              throw new Error("Deselect the rows listed first");
             }
             const ids = plan.ready.map((tx) => tx.id);
             const changed = new Map(

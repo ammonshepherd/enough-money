@@ -301,7 +301,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     // Transfers and splits are refused, and the whole batch with them.
     await rejects(store.deleteTransactions([plain!, split!]), /one at a time/);
     await rejects(store.redateTransactions([plain!, transfer!], "2026-10-20"), /one at a time/);
-    await rejects(store.deleteTransactions([plain!, crypto.randomUUID()]), /Tick them again/);
+    await rejects(store.deleteTransactions([plain!, crypto.randomUUID()]), /Select them again/);
     expect(await by(-1_000)).toBe(plain);
 
     // New date: never before the account opened.
@@ -367,7 +367,10 @@ export function storeRuleTests(makeStore: StoreFactory) {
 
     // Payee: any row, a transfer's side alone; trimmed and saved as a payee.
     await rejects(store.setTransactionsPayee([inA!], "   "), /1 to 200/);
-    await rejects(store.setTransactionsPayee([inA!, crypto.randomUUID()], "x"), /Tick them again/);
+    await rejects(
+      store.setTransactionsPayee([inA!, crypto.randomUUID()], "x"),
+      /Select them again/,
+    );
     const name = `${prefix} Shop`;
     expect(await store.setTransactionsPayee([inA!, split!, transfer!], `  ${name}  `)).toBe(3);
     const renamed = (await store.load())!;
@@ -449,7 +452,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     const gone = after.find((t) => t.id === typed)!;
     expect(gone).toMatchObject({ voided: true, allocations: [], tagIds: [] });
     // A voided row cannot be merged again.
-    await rejects(store.mergeTransactions([typed, imported]), /Tick them again/);
+    await rejects(store.mergeTransactions([typed, imported]), /Select them again/);
 
     // A transfer is kept over a bank row, which then keeps its key, voided.
     const transfer = await find(-8_000, false);

@@ -234,7 +234,7 @@ export function SelectionBar({ view }: { view: View }) {
       {batch && (
         <Sheet
           open={batchKind !== null}
-          label="Change ticked transactions"
+          label="Change selected transactions"
           onClose={() => setBatchKind(null)}
         >
           {() => (

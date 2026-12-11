@@ -378,7 +378,7 @@ These are implemented in `budgetMath.ts` and the controllers:
   Rewards Visa from Checking" (`transferNotice`); an edit starts
   "Updated: "; a delete says "Deleted −$45.20, Corner shop". Shown for
   saving, deleting and merging transactions and transfers, Mark as
-  Income, the ticked-rows bar, assigning (the Available to Assign dialog,
+  Income, the selected-rows bar, assigning (the Available to Assign dialog,
   the phone's number pad, a card's Assign form), Move money, Release from
   Saved, copying or importing a plan, goals, adding, renaming, moving and
   deleting envelopes and groups, accounts (add, save, close), CSV import,
@@ -829,7 +829,7 @@ $0.00 balance.
   the info pane, which scrolls away with the page except today's balances
   (since v0.62.1: Current Balance and Available Balance, or the pane's
   other today figures, stay pinned to the top while the list scrolls, with
-  the search and sort row and the bar of ticked rows right under them;
+  the search and sort row and the bar of selected rows right under them;
   Opening Balance and the month scroll away; collapsed, the one balance
   stays): an
   edge-to-edge `#F3EEF8` band, no frame around it.
@@ -883,10 +883,10 @@ $0.00 balance.
     Statement, Reconciled and Difference (statement − reconciled, green at
     $0.00); then "Not reconciled yet (N)", the account's rows not
     reconciled and not voided dated on or before the end date, newest
-    first, each a checkbox with date, payee and amount, and Tick all /
-    Untick all. Ticking updates Reconciled and Difference at once (nothing
+    first, each a checkbox with date, payee and amount, and Select all /
+    Deselect all. Selecting updates Reconciled and Difference at once (nothing
     is saved yet). Finish is enabled only at a $0.00 difference and saves
-    the ticks and the statement together (`finish_statement`); Cancel
+    the selection and the statement together (`finish_statement`); Cancel
     saves nothing. No adjustment transaction is ever offered. A date before
     the account opened, or not after its latest statement, shows why
     under the fields and offers no rows. Rows already reconciled count by
@@ -905,7 +905,7 @@ $0.00 balance.
     unreadable means open), for every account.
 - Search and sort (since v0.33.0, `TransactionSearch.tsx`,
   `transactionSearch.ts`, display only), pinned under today's balances
-  with the ticked-rows bar under it (the rest of the pane scrolls away,
+  with the selected-rows bar under it (the rest of the pane scrolls away,
   v0.62.1), on the pane's tint: one
   field ("Search transactions", a magnifying glass); on a desktop also a
   "Sort by" and an "Order" menu beside it (on a phone the sort is in the
@@ -995,7 +995,7 @@ picker it shows is gone).
   have a tinted heading ("THU OCT 15", an `<h3>`) with the day's net on the
   right (signed; transfers left out, so $0.00 for a day of only
   transfers). Within a day, newest first. Changing the month does not
-  change or reload the list (nor its ticks, folds or open splits).
+  change or reload the list (nor its selection, folds or open splits).
 - Empty: "No transactions in any account yet."
 
 **Both lists:**
@@ -1020,8 +1020,8 @@ picker it shows is gone).
   ("−$X" red, "+$X" green, a transfer the same by its side in the open
   account, or on All accounts by the side it is shown from, usually "−$X"; a
   split's parts the same). Closed accounts keep their name.
-- Ticking rows (reconciling): a ticked row is highlighted. While any is
-  ticked, a purple toolbar ("Selected transactions") sits under the info
+- Selecting rows (reconciling): a selected row is highlighted. While any is
+  selected, a purple toolbar ("Selected transactions") sits under the info
   pane, in two rows (v0.62.2): first "N selected", their total (signed) and
   × to clear; then its tools, centred, each a small icon over one word, on
   the purple with nothing behind them (the word underlines on hover and
@@ -1029,7 +1029,7 @@ picker it shows is gone).
   one is not), Unreconcile ("Mark unreconciled", when one is), Tags, and in
   an open account Envelope ("Put in an envelope", not on a tracking
   account) and Payee ("Change payee", both v0.67.0), Date ("Change date"),
-  Move, Merge (from two ticked rows, v0.63.0) and Delete. As many as fit stay
+  Move, Merge (from two selected rows, v0.63.0) and Delete. As many as fit stay
   on that one line in that order; the rest go under a More button after
   them, whose list shows their full names and
   drops down under it (closed by choosing, Escape or a tap outside; arrow
@@ -1037,16 +1037,16 @@ picker it shows is gone).
   `src/models/toolbarFit.ts`, measured again when the width changes. The
   count is announced (`aria-live`). Tags (v0.39.0, `tagSelected` in
   `useAccountView`) opens a row of every tag under the bar, each marked ✓
-  (every ticked row has it), – (some do) or + (none do); tapping one adds it
-  to every ticked row, or takes it off them all when every row has it
-  (`tag_transactions`), and the rows stay ticked. "New tag" + Add creates a
+  (every selected row has it), – (some do) or + (none do); tapping one adds it
+  to every selected row, or takes it off them all when every row has it
+  (`tag_transactions`), and the rows stay selected. "New tag" + Add creates a
   tag and puts it on them. Marking saves in one step (`setReconciled`) and
-  clears the ticks. A split is ticked as a whole. A transfer stands for its
+  clears the selection. A split is selected as a whole. A transfer stands for its
   side in the open account, or both sides (adding $0.00) on All accounts; it
   shows reconciled when every side it stands for is. Opening something else
-  clears the ticks; changing the month does not (v0.62.0). Reconciled is only a
+  clears the selection; changing the month does not (v0.62.0). Reconciled is only a
   mark: it changes no budget math and does not stop editing. Mark
-  unreconciled asks first when a finished statement covers a ticked row
+  unreconciled asks first when a finished statement covers a selected row
   (v0.66.0, below).
 - Changes to a reconciled statement's rows (v0.66.0, warn, never lock): a
   transaction is covered by a statement when it is reconciled, not voided
@@ -1059,13 +1059,13 @@ picker it shows is gone).
   Move, Delete and Merge show the same in their dialog as a note
   (`statementNote`). Payee, memo, envelope and tags never ask. To review rows
   have no checkboxes. While a search or chip hides some rows, the count,
-  total and Mark reconciled cover only the ticked rows shown, and ticking
-  then drops hidden ticks, so nothing out of sight is ever marked.
+  total and Mark reconciled cover only the selected rows shown, and selecting
+  then drops hidden selections, so nothing out of sight is ever marked.
 - Batch actions (v0.54.0, `src/models/batchEdits.ts`, an open account
   only, not a closed one): the bar also offers Change date, Move (when
   another open account of the same kind exists: checking, card or
   tracking) and Delete; since v0.67.0 also Envelope (not on a tracking
-  account) and Payee. Each opens a dialog ("Change ticked transactions",
+  account) and Payee. Each opens a dialog ("Change selected transactions",
   `BatchDialog`) with the new date, the account to move to, an envelope
   (`EnvelopePicker`, "has $X" this month, never a card's payment
   envelope) or a payee (`PayeePicker`, saved payees suggested). Change
@@ -1076,28 +1076,28 @@ picker it shows is gone).
   replacing any envelope it had (outflows, and inflows as refunds); it
   leaves out transfers, splits, card credits, Income and purchases on
   card debt. Payee sets one name (trimmed, 1 to 200 characters) on every
-  ticked row, a transfer's side in this account (never the other side)
-  and a split as a whole too; the name joins the saved payees. Ticked
+  selected row, a transfer's side in this account (never the other side)
+  and a split as a whole too; the name joins the saved payees. Selected
   rows an action leaves out are listed, each with a sentence saying why
   (v0.67.0, `batchExclusion`: "Can’t include this transfer because it
   moves money between your own accounts, so it never takes an
-  envelope."), and "Untick these N rows"; nothing is skipped quietly. The batch never prompts to cover: when it would leave an
+  envelope."), and "Deselect these N rows"; nothing is skipped quietly. The batch never prompts to cover: when it would leave an
   envelope further below $0.00 (Remaining, or a later month's Saved after
   its release) or the budget further Over Assigned, in any month
   (`batchShortfalls` in `budgetMath.ts`), the dialog says so ("Groceries
-  would be $12.40 short in October 2026") with "Untick the N rows causing
+  would be $12.40 short in October 2026") with "Deselect the N rows causing
   this" (the rows taking money from it in that month or earlier).
   Confirming is possible only once nothing is listed. Delete takes imported
   rows and warns that the next import covering their dates adds them
   again. Each saves in one all-or-nothing step (`delete_transactions`,
   `move_transactions`, `redate_transactions`, `set_transactions_envelope`,
-  `set_transactions_payee`), clears the ticks and shows a notice ("3 rows
+  `set_transactions_payee`), clears the selection and shows a notice ("3 rows
   put in Groceries", "Payee set to Corner Market on 3 rows").
 - Merge duplicates (v0.63.0, `src/models/transactionMerge.ts`,
-  `docs/proposals/merge-transactions.md`, an open account only): ticked
+  `docs/proposals/merge-transactions.md`, an open account only): selected
   rows that are one transaction recorded more than once (typed in and
   imported, or imported twice) become one. Merge on the bar shows once two
-  or more are ticked and opens "Merge duplicates" (`MergeDialog`): "Kept"
+  or more are selected and opens "Merge duplicates" (`MergeDialog`): "Kept"
   (payee, signed amount, date, what it will be given and where it came
   from: From the bank, Typed in or Transfer, plus its memo) and "Merged
   into it" (the others). Rows merge only in one account, with exactly the
@@ -1115,7 +1115,7 @@ picker it shows is gone).
   import keys, so the next import never adds them again. Like the batch
   actions it never prompts to cover: a merge that would leave something
   short (`batchShortfalls`) is refused until more is assigned. Saved with
-  `merge_transactions`, all or nothing; the ticks clear. A merge cannot be
+  `merge_transactions`, all or nothing; the selection clear. A merge cannot be
   undone in the app.
 - A transfer is one row: its money-out side's date and payee, "From → To".
 - A split shows a "Split (N)" pill (`aria-expanded`, "Close/Open split for
@@ -1132,9 +1132,9 @@ picker it shows is gone).
   - Add account button.
 - The list: the info box sits at the top of the card, above All accounts.
 - Something open: the info pane (scrolling away except today's balances,
-  which pin to the top with the search and sort row and the ticked-rows
+  which pin to the top with the search and sort row and the selected-rows
   bar under them, v0.62.1; the right panel stays pinned beside them, short
-  enough to stay so at the end of the page), the search and sort row, the ticked-rows bar and the rows sit in a
+  enough to stay so at the end of the page), the search and sort row, the selected-rows bar and the rows sit in a
   card: checkbox | bank icon | payee over account
   | envelope | memo (muted, cut short with …) | amount; a split's parts line
   up below.
@@ -1379,7 +1379,7 @@ none chosen, Envelopes is open.
 - **Payees** (v0.45.0, `usePayees`, `PayeeSettings`): a short
   explanation; "Find a payee" (filters by part of the name, ignoring
   case); the saved payees alphabetically, 50 at a time ("Show N more (M
-  left)"), each a tick box, its name and "N transactions" (or "No
+  left)"), each a checkbox, its name and "N transactions" (or "No
   transactions"), and Delete (no Rename or Merge links since v0.60.2).
   Tapping the name renames it in place (Name, "Also renames it on its N
   transactions.", Save, Cancel; Escape cancels) and renames the payee on
@@ -1388,14 +1388,14 @@ none chosen, Envelopes is open.
   it? N transactions will be named “X”.") and merges the two. Delete asks
   ("Stop suggesting “X”? Its N transactions keep the name.") and only
   takes it off the list; typing the name again lists it again.
-  Merging (v0.58.0, `merge_payees`; a sheet since v0.60.2): ticked payees
-  (kept through a search) show a bar, "N ticked", with Merge… from two on
-  and × to untick. Merge… opens the "Merge payees" sheet over the list
+  Merging (v0.58.0, `merge_payees`; a sheet since v0.60.2): selected payees
+  (kept through a search) show a bar, "N selected", with Merge… from two on
+  and × to deselect. Merge… opens the "Merge payees" sheet over the list
   ("Merge N payees", × in the corner): "Name they will all take", each
-  ticked name with its count (the most used chosen first) or Another name
+  selected name with its count (the most used chosen first) or Another name
   (typed), what will happen ("N payees become one. “Z” is already a payee
   and joins in. N transactions will be named “X”."), Merge and Cancel.
-  ×, Cancel and Escape close it and keep the ticks; a merge unticks them.
+  ×, Cancel and Escape close it and keep the selection; a merge deselects them.
   A merge keeps the payee that has the name (else the first) and renames
   every transaction with one of their names, imported ones too.
 - **Backup** (`src/models/backup.ts`, `useBackup`, `BackupExport` in
@@ -1493,10 +1493,10 @@ fitid, transactionnumber, id`
    `IMPORT_MATCH_DAYS` (10). Each side matches once; the closest dates pair
    first, then file order. Matches are listed in the preview ("Matched to
    transactions you entered": your payee and amount, "You entered DATE · bank:
-   DATE, DESCRIPTION", a Match checkbox, ticked). A matched row adds nothing:
+   DATE, DESCRIPTION", a Match checkbox, selected). A matched row adds nothing:
    the typed transaction takes its import key (so the
    row is a duplicate next time) and keeps everything entered (date, payee,
-   memo, envelopes, Income, transfer). Unticked, the row is imported as new.
+   memo, envelopes, Income, transfer). Deselected, the row is imported as new.
    If a typed transaction changed before saving, the import fails with "A
    transaction to match has changed since the preview. Choose the file again."
 7. Import adds everything else as Uncategorized (to review) except card
@@ -1594,13 +1594,13 @@ Decided or wanted, but not in the app:
 - Tags: tags per split line (a split shares the transaction's), totals or
   reports by tag, tags set by import or income-style rules, tags in the CSV
   import preview, merging two tags.
-- Bulk actions on ticked rows on Accounts beyond Mark reconciled, Tags,
+- Bulk actions on selected rows on Accounts beyond Mark reconciled, Tags,
   Envelope, Payee (v0.67.0), Change date, Move, Merge and Delete: Mark as
   Income, a cover prompt for a batch (a batch is refused instead),
   batch actions on All accounts (it stays as it is, decided in v0.67.0),
   envelopes for transfers, splits, Income and card debt rows, changing
   the date of or moving transfers and splits, moving imported rows, and
-  ticking rows in To review. Open decisions are in
+  selecting rows in To review. Open decisions are in
   `docs/proposals/bulk-actions.md`.
 - Reconciliation beyond statements (statement reconciliation shipped in
   v0.66.0, `docs/proposals/statement-reconciliation.md`): locking
