@@ -133,7 +133,8 @@
   margin-block-start: 0.25rem;
 }
 
-/* A sheet that rises from the bottom of the screen (the envelope sheet). */
+/* A sheet that rises from the bottom of the screen (the envelope sheet);
+   on a phone it hangs from the top instead (below). */
 
 .sheet.bottom {
   inline-size: min(100%, 30rem);
@@ -152,7 +153,42 @@
   }
 }
 
+/* On a phone (below 1000px) every sheet hangs from the top of the screen,
+   so the on-screen keyboard covers its bottom and not the field being
+   typed in. Sheet sets --sheet-room (the height the keyboard leaves) and
+   --sheet-top (how far the browser has scrolled the screen to show the
+   field), so the sheet fits what is visible and scrolls inside. */
+
+@media (max-width: 62.49rem) {
+  .sheet {
+    margin: calc(var(--sheet-top, 0px) + max(0.5rem, env(safe-area-inset-top))) auto auto;
+    max-block-size: calc(var(--sheet-room, 100dvh) - 1rem - env(safe-area-inset-top));
+    animation: sheet-drop 0.2s ease-out;
+  }
+
+  .sheet.bottom {
+    margin: var(--sheet-top, 0px) auto auto;
+    max-block-size: calc(var(--sheet-room, 100dvh) - 2rem);
+    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1.5rem;
+    border-radius: 0 0 1.5rem 1.5rem;
+    animation-name: sheet-drop;
+  }
+
+  /* The grab bar belongs to a sheet rising from the bottom. */
+  .sheet .sheet-handle {
+    display: none;
+  }
+}
+
+@keyframes sheet-drop {
+  from {
+    transform: translateY(-2rem);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sheet,
   .sheet.bottom {
     animation: none;
   }

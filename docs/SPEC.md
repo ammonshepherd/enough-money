@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.67.0.
+Version described: 0.67.1.
 
 ## 1. Purpose
 
@@ -571,8 +571,9 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   Available to Assign banner, under it in the same sticky area, in the
   Planned cells' colours (purple tint, purple text; orange when over). Left
   "PLANNED $X of $Y" (no "of" without an Expected income), right "$Z left to
-  plan", "Over planned $Z" or "Set Expected income". On a desktop it sits at
-  the right of the purple band. Tapping it opens "Expected income for
+  plan", "Over planned $Z" or "Set Expected income". On a desktop it heads
+  the right panel's column, as wide as the panel (v0.67.1; beside the
+  collapsed panel it takes its own width and stacks its two figures). Tapping it opens "Expected income for
   ⟨month⟩" (a dialog): "Income so far: $A of $E expected", the suggested
   amounts as one-tap buttons ("⟨last month⟩’s Expected income $X",
   "⟨last month⟩’s income $X", "3-month average income $X"), the amount field
@@ -747,8 +748,12 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   $0.00, the amount is not a button.
 - "Show N envelopes not used this month" toggle when some are hidden.
 - **Desktop** (see Desktop layout):
-  - One purple band, pinned to the top, holds the month picker (left) and
-    the Available to Assign banner centred across the band (same rules).
+  - One purple band, pinned to the top, holds the month picker (left).
+    Since v0.67.1 the Available to Assign banner (same rules) heads the
+    envelopes' column under the Credit card debt strip, as wide as the
+    tables, and stays pinned under the band while they scroll (the column
+    heads pin under it); the notes (to review, the plan card) follow it.
+    The plan strip and the panel share the right column, pinned together.
   - Envelopes are a table with a sticky column head (Envelope, Saved,
     Planned, Assigned, Spent, Remaining; Saved since v0.64.1): one line per
     envelope (name, then the cells without their labels, Saved in purple
@@ -1573,6 +1578,12 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
 - Saved above $0.00: larger, purple, shimmering gradient text with a twinkling
   ✨; no animation with "reduce motion".
 - Modal dialogs: centred sheet up to 28rem wide with a dimmed backdrop.
+  On a phone (below 1000px, v0.67.1) every sheet, the bottom sheets too,
+  hangs from the top of the screen instead, so the on-screen keyboard covers
+  its bottom and not the field being typed in. `Sheet` in
+  `src/views/components.tsx` sizes it to the part of the screen the
+  keyboard leaves (the visual viewport), and anything below scrolls inside
+  it. The Assigned number pad stays along the bottom (it is the keyboard).
 
 ## 9. Not built yet
 
