@@ -266,7 +266,7 @@
 
 .batch-warning ul {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -281,9 +281,9 @@
 .batch-warning li em {
   grid-column: 1 / -1;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-style: normal;
-  font-weight: 700;
+  line-height: 1.35;
 }
 
 .batch-summary {

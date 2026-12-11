@@ -4,7 +4,7 @@ Status: **decided 2026-12-05, shipped in v0.63.0.**
 
 ## The request
 
-Tick two or more transactions that are really one (the same purchase typed
+Select two or more transactions that are really one (the same purchase typed
 in and then imported, or imported twice because the bank renamed a pending
 charge) and merge them into one. This also covers "matching a transaction
 typed after its bank row was imported" (SPEC §9), by hand.
@@ -13,7 +13,7 @@ typed after its bank row was imported" (SPEC §9), by hand.
 
 - **Meaning:** combining duplicates only. Combining different transactions
   into one total or one split is not part of it.
-- **Where:** Merge on the ticked-rows bar in an open account only (not All
+- **Where:** Merge on the selected-rows bar in an open account only (not All
   accounts, not To review). No automatic duplicate suggestions (dropped for
   good on 2026-12-10).
 - **Which rows:** two or more, in the one open account, with exactly the

@@ -301,7 +301,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     // Transfers and splits are refused, and the whole batch with them.
     await rejects(store.deleteTransactions([plain!, split!]), /one at a time/);
     await rejects(store.redateTransactions([plain!, transfer!], "2026-10-20"), /one at a time/);
-    await rejects(store.deleteTransactions([plain!, crypto.randomUUID()]), /Tick them again/);
+    await rejects(store.deleteTransactions([plain!, crypto.randomUUID()]), /Select them again/);
     expect(await by(-1_000)).toBe(plain);
 
     // New date: never before the account opened.
@@ -321,6 +321,67 @@ export function storeRuleTests(makeStore: StoreFactory) {
     // Delete: imported rows too.
     expect(await store.deleteTransactions([plain!, imported!])).toBe(2);
     expect((await mine()).map((t) => t.id)).not.toContain(imported);
+  });
+
+  it("gives ticked transactions one envelope or one payee, all or nothing", async () => {
+    const { store, ids, save, side, prefix } = await setUp(makeStore);
+    await save(ids.checking, -1_000, [[ids.a, -1_000]]);
+    await save(ids.checking, -2_000, []);
+    await save(ids.checking, 3_000, []);
+    await save(ids.checking, 4_000, [], true);
+    await save(ids.visa, 5_000, []);
+    await save(ids.tracking, -6_000, []);
+    await save(ids.checking, -7_000, [
+      [ids.a, -3_000],
+      [ids.b, -4_000],
+    ]);
+    await store.saveTransfer({
+      transferId: null,
+      sides: [side(ids.checking, -8_000), side(ids.savings, 8_000)],
+    });
+    const mine = async () =>
+      (await store.load())!.transactions.filter((t) => t.payee.startsWith(prefix));
+    const by = async (amount: number) => (await mine()).find((t) => t.amount === amount)!.id;
+    const [inA, uncategorized, refund, income, cardCredit, tracked, split, transfer] =
+      await Promise.all([-1_000, -2_000, 3_000, 4_000, 5_000, -6_000, -7_000, -8_000].map(by));
+
+    // Envelope: refused for Income, card credits, splits, transfers, P and tracking.
+    await rejects(store.setTransactionsEnvelope([uncategorized!, income!], ids.b), /one at a time/);
+    await rejects(store.setTransactionsEnvelope([cardCredit!], ids.b), /one at a time/);
+    await rejects(store.setTransactionsEnvelope([split!], ids.b), /one at a time/);
+    await rejects(store.setTransactionsEnvelope([transfer!], ids.b), /one at a time/);
+    await rejects(store.setTransactionsEnvelope([uncategorized!], ids.visaPayment), /fills itself/);
+    await rejects(store.setTransactionsEnvelope([tracked!], ids.b), /stands alone/);
+    expect((await mine()).find((t) => t.id === uncategorized)!.allocations).toEqual([]);
+
+    // Outflows and refunds alike, replacing an envelope they had.
+    expect(await store.setTransactionsEnvelope([inA!, uncategorized!, refund!], ids.b)).toBe(3);
+    const after = await mine();
+    expect(after.find((t) => t.id === inA)!.allocations).toEqual([
+      { envelopeId: ids.b, amount: -1_000 },
+    ]);
+    expect(after.find((t) => t.id === refund)!.allocations).toEqual([
+      { envelopeId: ids.b, amount: 3_000 },
+    ]);
+    expect(await store.setTransactionsEnvelope([inA!], ids.b)).toBe(0);
+
+    // Payee: any row, a transfer's side alone; trimmed and saved as a payee.
+    await rejects(store.setTransactionsPayee([inA!], "   "), /1 to 200/);
+    await rejects(
+      store.setTransactionsPayee([inA!, crypto.randomUUID()], "x"),
+      /Select them again/,
+    );
+    const name = `${prefix} Shop`;
+    expect(await store.setTransactionsPayee([inA!, split!, transfer!], `  ${name}  `)).toBe(3);
+    const renamed = (await store.load())!;
+    const transferRow = renamed.transactions.find((t) => t.id === transfer)!;
+    expect(transferRow.payee).toBe(name);
+    const otherSide = renamed.transactions.find(
+      (t) => t.transferId === transferRow.transferId && t.id !== transfer,
+    )!;
+    expect(otherSide.payee).toBe(prefix);
+    expect(renamed.transactions.find((t) => t.id === split)!.payee).toBe(name);
+    expect(renamed.payees.map((p) => p.name)).toContain(name);
   });
 
   it("merges duplicates: keeps the bank row with the typed details, voids the rest", async () => {
@@ -391,7 +452,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     const gone = after.find((t) => t.id === typed)!;
     expect(gone).toMatchObject({ voided: true, allocations: [], tagIds: [] });
     // A voided row cannot be merged again.
-    await rejects(store.mergeTransactions([typed, imported]), /Tick them again/);
+    await rejects(store.mergeTransactions([typed, imported]), /Select them again/);
 
     // A transfer is kept over a bank row, which then keeps its key, voided.
     const transfer = await find(-8_000, false);

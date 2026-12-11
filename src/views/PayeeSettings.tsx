@@ -60,7 +60,7 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
       </div>
       <p className="empty-state">
         Payees typed in a transaction are saved here and suggested the next time you type one. Tap a
-        name to rename it (on its transactions too). Tick two or more to merge them into one name.
+        name to rename it (on its transactions too). Select two or more to merge them into one name.
         Deleting one only stops suggesting it.
       </p>
 
@@ -80,13 +80,13 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
       )}
 
       <p className="visually-hidden" aria-live="polite">
-        {ticked.length > 0 ? `${ticked.length} ticked` : ""}
+        {ticked.length > 0 ? `${ticked.length} selected` : ""}
       </p>
       {ticked.length > 0 && (
-        <div className="selection-bar payee-bar" role="toolbar" aria-label="Ticked payees">
+        <div className="selection-bar payee-bar" role="toolbar" aria-label="Selected payees">
           <p className="selection-summary">
-            <strong>{ticked.length} ticked</strong>
-            {ticked.length < 2 && <span>Tick another to merge</span>}
+            <strong>{ticked.length} selected</strong>
+            {ticked.length < 2 && <span>Select another to merge</span>}
           </p>
           {ticked.length >= 2 && (
             <button
@@ -101,7 +101,7 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
           <button
             className="selection-clear"
             type="button"
-            aria-label="Untick all payees"
+            aria-label="Deselect all payees"
             onClick={clearTicks}
           >
             ×
@@ -146,7 +146,7 @@ export function PayeeSettings({ budget, data }: { budget: Budget; data: BudgetDa
                   <input
                     type="checkbox"
                     checked={tickedIds.has(payee.id)}
-                    aria-label={`Tick payee ${payee.name}`}
+                    aria-label={`Select payee ${payee.name}`}
                     onChange={(e) => tick(payee.id, e.target.checked)}
                   />
                   <button
@@ -298,7 +298,7 @@ function MergeTicked({
   };
 
   return (
-    <form className="form payee-merge" onSubmit={submit} aria-label="Merge ticked payees">
+    <form className="form payee-merge" onSubmit={submit} aria-label="Merge selected payees">
       <header className="sheet-header">
         <div>
           <span className="sheet-eyebrow">Payees</span>

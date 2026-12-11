@@ -13,20 +13,24 @@ import {
 import {
   batchChange,
   batchExclusion,
+  cleanPayee,
   importedCount,
   moveTargets,
   type BatchAction,
 } from "../models/batchEdits";
 import {
   batchShortfalls,
+  buildBudgetMonth,
   isToReview,
   transactionsToReview,
   type BatchShortfall,
 } from "../models/budgetMath";
 import { inflowsMatchingRules } from "../models/incomeRules";
-import { addMonths, formatMonth, todayIso, type Month } from "../models/month";
-import type { Cents } from "../models/money";
+import type { PickerOption } from "../models/envelopeSearch";
+import { addMonths, formatMonth, monthOf, todayIso, type Month } from "../models/month";
+import { formatCents, type Cents } from "../models/money";
 import { countOf, deletedNotice } from "../models/notices";
+import { payeeUseCounts, suggestPayees } from "../models/payees";
 import { accountsHref } from "../models/routes";
 import { changesStatement, statementNote, statementWarning } from "../models/statements";
 import { sortTags } from "../models/tags";
@@ -206,10 +210,17 @@ export function useAccountView(
     short: s.short,
     transactionIds: s.transactionIds,
   });
+  const byId = useMemo(() => new Map(data.transactions.map((t) => [t.id, t])), [data]);
+  const payeeUses = useMemo(() => payeeUseCounts(data.transactions), [data]);
   const planBatch = (action: BatchAction): BatchPlan => {
     const excluded: BatchPlan["excluded"] = [];
     const ready: Transaction[] = [];
-    for (const { tx } of selectedRows) {
+    // A payee goes on this account's own side of a transfer, never the other.
+    const ticked =
+      action.kind === "payee"
+        ? selectedRows.flatMap((r) => r.sideIds.flatMap((id) => byId.get(id) ?? []))
+        : selectedRows.map((r) => r.tx);
+    for (const tx of ticked) {
       const reason = batchExclusion(data, tx, action);
       if (reason) excluded.push({ tx, reason });
       else ready.push(tx);
@@ -253,6 +264,36 @@ export function useAccountView(
       ? {
           /** Accounts the ticked rows can move to: open, of the same kind. */
           moveTargets: moveTargets(data, account),
+          /** Envelope is offered (never on a tracking account). */
+          canEnvelope: account.onBudget,
+          /**
+           * Envelope choices by group, each with what it has this month (as
+           * every EnvelopePicker); never a card's payment envelope.
+           */
+          envelopeOptions: (): PickerOption[] => {
+            const view = buildBudgetMonth(data, monthOf(todayIso()));
+            const has = new Map(
+              view.groups.flatMap((g) => g.envelopes).map((e) => [e.id, e.remaining]),
+            );
+            return data.groups
+              .toSorted((a, b) => a.position - b.position)
+              .flatMap((g) =>
+                data.envelopes
+                  .filter((e) => e.groupId === g.id && !e.cardAccountId)
+                  .sort((a, b) => a.position - b.position)
+                  .map((e) => {
+                    const left = has.get(e.id);
+                    return {
+                      value: e.id,
+                      label: e.name,
+                      group: g.name,
+                      detail: left === undefined ? undefined : `has ${formatCents(left)}`,
+                    };
+                  }),
+              );
+          },
+          /** Saved payees matching what is typed (as the transaction form's). */
+          suggestPayees: (typed: string) => suggestPayees(data.payees, payeeUses, typed),
           plan: planBatch,
           /** Unticks these rows (those a batch cannot change). */
           untick: (ids: readonly string[]) => {
@@ -267,7 +308,7 @@ export function useAccountView(
           run: async (action: BatchAction) => {
             const plan = planBatch(action);
             if (plan.excluded.length > 0 || plan.shortfalls.length > 0 || plan.ready.length === 0) {
-              throw new Error("Untick the rows listed first");
+              throw new Error("Deselect the rows listed first");
             }
             const ids = plan.ready.map((tx) => tx.id);
             const changed = new Map(
@@ -278,6 +319,10 @@ export function useAccountView(
                 if (action.kind === "delete") await store.deleteTransactions(ids);
                 else if (action.kind === "move")
                   await store.moveTransactions(ids, action.accountId);
+                else if (action.kind === "envelope")
+                  await store.setTransactionsEnvelope(ids, action.envelopeId);
+                else if (action.kind === "payee")
+                  await store.setTransactionsPayee(ids, action.payee);
                 else await store.redateTransactions(ids, action.date);
               },
               (d) => ({
@@ -289,12 +334,18 @@ export function useAccountView(
             );
             clearSelection();
             const rowsText = countOf(ids.length, "row");
+            const envelopeName =
+              action.kind === "envelope" ? (envelopeNames.get(action.envelopeId) ?? "") : "";
             budget.notify(
               action.kind === "delete"
                 ? `${rowsText} deleted`
                 : action.kind === "move"
                   ? `${rowsText} moved`
-                  : `Date changed on ${rowsText}`,
+                  : action.kind === "envelope"
+                    ? `${rowsText} put in ${envelopeName}`
+                    : action.kind === "payee"
+                      ? `Payee set to ${cleanPayee(action.payee)} on ${rowsText}`
+                      : `Date changed on ${rowsText}`,
             );
           },
           /** What merging the ticked rows would do, or why they cannot merge. */

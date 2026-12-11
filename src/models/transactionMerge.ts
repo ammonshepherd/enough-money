@@ -34,8 +34,8 @@ const MAX_TAGS = 20;
 
 /** The stores' refusals (the SQL function raises the same words). */
 export const MERGE_MESSAGES = {
-  tooFew: "Tick two or more transactions to merge",
-  notFound: "A ticked transaction has changed or is gone. Tick them again.",
+  tooFew: "Select two or more transactions to merge",
+  notFound: "A selected transaction has changed or is gone. Select them again.",
   oneAccount: "Only transactions in one account can merge",
   closed: "Transactions in a closed account cannot be changed",
   sameAmount: "Only transactions with the same amount can merge",

@@ -80,6 +80,8 @@ export const EnvelopeIcon = () => (
     <path d="M1.8 2.2 L11 9 L20.2 2.2" />
   </svg>
 );
+/** An envelope outline: put ticked transactions in an envelope. */
+export const EnvelopeLineIcon = () => <Icon path="M3 6h18v12H3zM3 6l9 7 9-7" />;
 /** A payment card: the Credit card payments group bar on Budget. */
 export const CardIcon = () => <Icon path="M3 6h18v12H3zM3 10h18M6.5 14.5h4" />;
 

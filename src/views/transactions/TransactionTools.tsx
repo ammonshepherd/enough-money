@@ -19,9 +19,11 @@ import {
   BankIcon,
   BankOffIcon,
   CalendarIcon,
+  EnvelopeLineIcon,
   MergeIcon,
   MoreIcon,
   MoveIcon,
+  PersonIcon,
   TagIcon,
   TrashIcon,
 } from "../icons";
@@ -50,7 +52,8 @@ type Tool = {
  * then what to do with them, each a small icon over one word, as many as fit on
  * one line, the rest under More. Mark reconciled / unreconciled, Tags
  * (adds a tag to every ticked row or takes it off them), and in an open
- * account Change date, Move, Merge (two or more, as duplicates) and Delete,
+ * account Envelope (not on a tracking account), Payee (v0.67.0), Change
+ * date, Move, Merge (two or more, as duplicates) and Delete,
  * each confirmed in a dialog (BatchDialog, MergeDialog). The count is always in the page (visually hidden), so
  * screen readers hear it change.
  */
@@ -102,6 +105,21 @@ export function SelectionBar({ view }: { view: View }) {
     run: () => setTagsOpen(!tagsOpen),
   });
   if (batch) {
+    if (batch.canEnvelope)
+      tools.push({
+        key: "envelope",
+        label: "Put in an envelope",
+        short: "Envelope",
+        icon: <EnvelopeLineIcon />,
+        run: () => openBatch("envelope"),
+      });
+    tools.push({
+      key: "payee",
+      label: "Change payee",
+      short: "Payee",
+      icon: <PersonIcon />,
+      run: () => openBatch("payee"),
+    });
     tools.push({
       key: "redate",
       label: "Change date",
@@ -216,7 +234,7 @@ export function SelectionBar({ view }: { view: View }) {
       {batch && (
         <Sheet
           open={batchKind !== null}
-          label="Change ticked transactions"
+          label="Change selected transactions"
           onClose={() => setBatchKind(null)}
         >
           {() => (

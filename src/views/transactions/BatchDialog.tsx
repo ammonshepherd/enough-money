@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { useAccountView } from "../../controllers/useAccountView";
-import type { BatchAction } from "../../models/batchEdits";
+import { cleanPayee, MAX_PAYEE_LENGTH, type BatchAction } from "../../models/batchEdits";
 import { formatCents, formatSignedCents } from "../../models/money";
 import { formatMonth, formatShortDay } from "../../models/month";
 import { ErrorMessage } from "../components";
+import { EnvelopePicker } from "../EnvelopePicker";
+import { PayeePicker } from "../PayeePicker";
 
 type Batch = NonNullable<ReturnType<typeof useAccountView>["batch"]>;
 export type BatchKind = BatchAction["kind"];
@@ -12,10 +14,11 @@ export type BatchKind = BatchAction["kind"];
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Confirms Delete, Move or Change date for the ticked rows (batchEdits.ts).
- * Rows the action cannot take (transfers, splits, and so on) are listed with
- * the reason, and so is anything it would leave short; each list offers to
- * untick the rows behind it. Confirming is possible once nothing is listed.
+ * Confirms Delete, Move, Change date, Envelope or Payee for the ticked rows
+ * (batchEdits.ts). Rows the action cannot take (transfers, splits, and so
+ * on) are listed, each with a sentence saying why, and so is anything it
+ * would leave short; each list offers to untick the rows behind it.
+ * Confirming is possible once nothing is listed.
  */
 export function BatchDialog({
   batch,
@@ -31,6 +34,10 @@ export function BatchDialog({
 }) {
   const [date, setDate] = useState(firstDate);
   const [accountId, setAccountId] = useState(batch.moveTargets[0]?.id ?? "");
+  const [envelopeId, setEnvelopeId] = useState("");
+  const [payee, setPayee] = useState("");
+  const [envelopeOptions] = useState(() => (kind === "envelope" ? batch.envelopeOptions() : []));
+  const envelopeName = envelopeOptions.find((o) => o.value === envelopeId)?.label ?? "";
   const action: BatchAction | null =
     kind === "delete"
       ? { kind }
@@ -38,9 +45,17 @@ export function BatchDialog({
         ? accountId
           ? { kind, accountId }
           : null
-        : date
-          ? { kind, date }
-          : null;
+        : kind === "envelope"
+          ? envelopeId
+            ? { kind, envelopeId }
+            : null
+          : kind === "payee"
+            ? cleanPayee(payee)
+              ? { kind, payee }
+              : null
+            : date
+              ? { kind, date }
+              : null;
   const plan = action ? batch.plan(action) : null;
   const save = useAsyncAction(async () => {
     if (action) await batch.run(action);
@@ -48,13 +63,20 @@ export function BatchDialog({
   const blocked = !plan || plan.excluded.length > 0 || plan.shortfalls.length > 0;
   const count = plan?.ready.length ?? 0;
 
-  const heading =
-    kind === "delete"
-      ? "Delete transactions"
-      : kind === "move"
-        ? "Move to another account"
-        : "Change the date";
-  const verb = kind === "delete" ? "Delete" : kind === "move" ? "Move" : "Change date of";
+  const heading = {
+    delete: "Delete transactions",
+    move: "Move to another account",
+    redate: "Change the date",
+    envelope: "Put in an envelope",
+    payee: "Change the payee",
+  }[kind];
+  const verb = {
+    delete: "Delete",
+    move: "Move",
+    redate: "Change date of",
+    envelope: "Put",
+    payee: "Set the payee of",
+  }[kind];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -77,6 +99,21 @@ export function BatchDialog({
           </select>
         </label>
       )}
+      {kind === "envelope" && (
+        <EnvelopePicker
+          label="Envelope"
+          value={envelopeId}
+          options={envelopeOptions}
+          onChange={setEnvelopeId}
+        />
+      )}
+      {kind === "payee" && (
+        <PayeePicker
+          value={payee}
+          onChange={(name) => setPayee(name.slice(0, MAX_PAYEE_LENGTH))}
+          suggest={batch.suggestPayees}
+        />
+      )}
       {kind === "redate" && (
         <label className="field field-date">
           New date
@@ -87,9 +124,8 @@ export function BatchDialog({
       {plan && plan.excluded.length > 0 && (
         <section className="batch-warning" aria-labelledby="batch-excluded">
           <h3 id="batch-excluded">
-            {plural(plan.excluded.length, "ticked row")} can’t be changed together
+            {plural(plan.excluded.length, "selected row")} can’t be changed together
           </h3>
-          <p>Change {plan.excluded.length === 1 ? "it" : "them"} one at a time instead.</p>
           <ul>
             {plan.excluded.map(({ tx, reason }) => (
               <li key={tx.id}>
@@ -106,7 +142,8 @@ export function BatchDialog({
             type="button"
             onClick={() => batch.untick(plan.excluded.map(({ tx }) => tx.id))}
           >
-            Untick {plan.excluded.length === 1 ? "this row" : `these ${plan.excluded.length} rows`}
+            Deselect{" "}
+            {plan.excluded.length === 1 ? "this row" : `these ${plan.excluded.length} rows`}
           </button>
         </section>
       )}
@@ -128,7 +165,7 @@ export function BatchDialog({
               type="button"
               onClick={() => batch.untick(s.transactionIds)}
             >
-              Untick the {plural(s.transactionIds.length, "row")} causing this
+              Deselect the {plural(s.transactionIds.length, "row")} causing this
             </button>
           ) : (
             <p>Assign more first, or change these rows one at a time.</p>
@@ -138,11 +175,15 @@ export function BatchDialog({
 
       {plan && !blocked && count > 0 && (
         <p className="batch-summary">
-          {verb} {plural(count, "transaction")}, {formatSignedCents(plan.total)}
+          {verb} {plural(count, "transaction")}
+          {/* A payee change moves no money, so no total. */}
+          {kind !== "payee" && `, ${formatSignedCents(plan.total)}`}
           {kind === "delete" && " for good."}
           {kind === "move" &&
             ` to ${batch.moveTargets.find((a) => a.id === accountId)?.name ?? "the account"}.`}
           {kind === "redate" && ` to ${formatShortDay(date)}.`}
+          {kind === "envelope" && ` in ${envelopeName}.`}
+          {kind === "payee" && ` to “${cleanPayee(payee)}”.`}
         </p>
       )}
       {plan && !blocked && plan.imported > 0 && (
@@ -161,7 +202,7 @@ export function BatchDialog({
         <p className="notice statement-note">{plan.statementNote}</p>
       )}
       {plan && count === 0 && plan.excluded.length === 0 && (
-        <p className="empty-state">No ticked rows left to change.</p>
+        <p className="empty-state">No selected rows left to change.</p>
       )}
 
       <ErrorMessage error={save.error} />
@@ -174,7 +215,11 @@ export function BatchDialog({
           ? `Delete ${plural(count, "transaction")}`
           : kind === "move"
             ? `Move ${plural(count, "transaction")}`
-            : `Change ${plural(count, "date")}`}
+            : kind === "envelope"
+              ? `Put ${plural(count, "transaction")} in envelope`
+              : kind === "payee"
+                ? `Change ${plural(count, "payee")}`
+                : `Change ${plural(count, "date")}`}
       </button>
       <button className="secondary-button" type="button" onClick={onClose}>
         Cancel

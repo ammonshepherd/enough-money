@@ -67,7 +67,7 @@ export function StatementReconcile({
       )}
       <p className="empty-state">
         Enter your statement&rsquo;s end date and {r.isCard ? "amount owed" : "ending balance"},
-        then tick each transaction on it until the difference is $0.00.
+        then select each transaction on it until the difference is $0.00.
       </p>
       <label className="field">
         Statement end date
@@ -128,7 +128,7 @@ export function StatementReconcile({
                 type="button"
                 onClick={allTicked ? r.untickAll : r.tickAll}
               >
-                {allTicked ? "Untick all" : "Tick all"}
+                {allTicked ? "Deselect all" : "Select all"}
               </button>
             )}
           </div>
