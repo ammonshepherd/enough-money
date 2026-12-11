@@ -8,10 +8,12 @@ import {
   latestStatement,
   reconciledBalanceOn,
   rowsToReconcile,
+  statementHints,
   statementName,
   statementStartProblem,
   statementStatus,
 } from "../models/statements";
+import { countOf } from "../models/notices";
 import type { BudgetData } from "../models/types";
 import type { Budget } from "./useBudget";
 
@@ -37,8 +39,10 @@ export function useStatementReconcile(budget: Budget, data: BudgetData, accountI
     [data, accountId, endDate, startProblem],
   );
   // Ticks on rows the date no longer shows don't count (they come back with it).
-  const shownIds = new Set(rows.map((r) => r.id));
-  const tickedShown = new Set([...ticked].filter((id) => shownIds.has(id)));
+  const tickedShown = useMemo(() => {
+    const shownIds = new Set(rows.map((r) => r.id));
+    return new Set([...ticked].filter((id) => shownIds.has(id)));
+  }, [ticked, rows]);
 
   const entered = balanceText.trim() === "" ? null : parseCents(balanceText);
   /** The statement's balance, signed like the account's (null until typed). */
@@ -57,6 +61,19 @@ export function useStatementReconcile(budget: Budget, data: BudgetData, accountI
         : balance - reconciled;
 
   const latest = latestStatement(data, accountId);
+  const hints = useMemo(
+    () =>
+      startProblem
+        ? null
+        : statementHints(
+            data,
+            accountId,
+            endDate,
+            balance === null || reconciled === null ? null : balance - reconciled,
+            tickedShown,
+          ),
+    [data, accountId, endDate, startProblem, balance, reconciled, tickedShown],
+  );
 
   return {
     account,
@@ -85,6 +102,26 @@ export function useStatementReconcile(budget: Budget, data: BudgetData, accountI
     reconciled: reconciled === null ? null : isCard ? -reconciled : reconciled,
     difference,
     canFinish: difference === 0 && startProblem === null,
+    /** Why the numbers may not match, and rows that would make them (v0.67.0); null while the date can't start a statement. */
+    hints,
+    /** Ticks the rows a suggestion names. */
+    tickRows: (ids: readonly string[]) => setTicked((current) => new Set([...current, ...ids])),
+    /** Takes the reconciled mark off rows a suggestion names (ones no finished statement matched). */
+    unreconcile: async (ids: readonly string[]) => {
+      const marked = new Set(ids);
+      await budget.change(
+        async (store) => {
+          await store.setReconciled([...ids], false);
+        },
+        (d) => ({
+          ...d,
+          transactions: d.transactions.map((t) =>
+            marked.has(t.id) ? { ...t, reconciled: false } : t,
+          ),
+        }),
+      );
+      budget.notify(`${countOf(ids.length, "row")} marked unreconciled`);
+    },
     /** Marks the ticked rows reconciled and saves the statement, all or nothing. */
     finish: async () => {
       if (balance === null) throw new UserFacingError("Enter the statement's ending balance");

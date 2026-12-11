@@ -49,14 +49,20 @@ export function reconciledBalanceOn(
 }
 
 /** The account's statements, oldest first. */
-export function statementsOf(data: BudgetData, accountId: string): AccountStatement[] {
+export function statementsOf(
+  data: Pick<BudgetData, "statements">,
+  accountId: string,
+): AccountStatement[] {
   return data.statements
     .filter((s) => s.accountId === accountId)
     .sort((a, b) => a.endDate.localeCompare(b.endDate));
 }
 
 /** The account's latest statement, or null. */
-export function latestStatement(data: BudgetData, accountId: string): AccountStatement | null {
+export function latestStatement(
+  data: Pick<BudgetData, "statements">,
+  accountId: string,
+): AccountStatement | null {
   return statementsOf(data, accountId).at(-1) ?? null;
 }
 
@@ -235,4 +241,133 @@ export function statementLine(status: StatementStatus, isCard: boolean): string 
   return matches
     ? `Matched the bank at ${amount} on ${formatLongDay(statement.endDate)}`
     : `No longer matches ${statementName(statement)} (${amount}): off by ${formatCents(Math.abs(difference))}`;
+}
+
+/**
+ * A way the Reconcile sheet thinks the difference could close (v0.67.0):
+ * tick rows not reconciled yet, or take the reconciled mark off rows that
+ * may have been marked by mistake. Each closes the difference exactly.
+ */
+export interface StatementSuggestion {
+  kind: "tick" | "unreconcile";
+  /** One to three rows, newest first. */
+  rows: Transaction[];
+}
+
+/** What the Reconcile sheet suggests while the numbers don't match (v0.67.0). Display only. */
+export interface StatementHints {
+  /** Reconciled rows dated after the end date: the sheet leaves them out, so it says so. */
+  later: { rows: Transaction[]; total: Cents } | null;
+  /** At most 3, fewest rows first, ticking before unreconciling. */
+  suggestions: StatementSuggestion[];
+  /** Counted rows whose sign, if backwards, would explain the difference (at most 3). */
+  signFlips: Transaction[];
+  /** Only when nothing else explains it: the difference divides by 9, as a swap of two digits does. */
+  swappedDigits: boolean;
+}
+
+/** Suggestions never search more rows than this (newest first), so a big account stays quick. */
+const SEARCH_ROWS = 400;
+const MAX_SUGGESTIONS = 3;
+
+/**
+ * Explains a difference that isn't $0.00 (v0.67.0). `need` is what the
+ * reconciled balance still lacks, signed like the account (statement −
+ * reconciled with the ticked rows). Looks, in order, for one, two or three
+ * unticked rows that add up to `need`, and for one, two or three reconciled
+ * rows after the latest statement whose reconciled mark may be a mistake
+ * (they add up to −`need`); then for a counted row with its sign backwards
+ * (−2 × its amount = `need`), and last for swapped digits. Reconciled rows
+ * dated after the end date are always reported, since the sheet leaves them
+ * out. Nothing here changes data.
+ */
+export function statementHints(
+  data: Pick<BudgetData, "statements" | "transactions">,
+  accountId: string,
+  endDate: IsoDate,
+  need: Cents | null,
+  ticked: ReadonlySet<string>,
+): StatementHints {
+  const mine = data.transactions
+    .filter((t) => t.accountId === accountId && !t.voided)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const laterRows = mine.filter((t) => t.reconciled && t.date > endDate);
+  const later =
+    laterRows.length === 0
+      ? null
+      : { rows: laterRows, total: laterRows.reduce((sum, t) => sum + t.amount, 0) };
+  if (need === null || need === 0) {
+    return { later, suggestions: [], signFlips: [], swappedDigits: false };
+  }
+
+  // Rows a finished statement already matched are left alone: changing
+  // them would break it.
+  const after = latestStatement(data, accountId)?.endDate ?? "";
+  const open = mine.filter((t) => t.date <= endDate && t.date > after);
+  const unticked = open.filter((t) => !t.reconciled && !ticked.has(t.id)).slice(0, SEARCH_ROWS);
+  const marked = open.filter((t) => t.reconciled).slice(0, SEARCH_ROWS);
+
+  const suggestions: StatementSuggestion[] = [];
+  for (let size = 1; size <= 3 && suggestions.length < MAX_SUGGESTIONS; size++) {
+    for (const [kind, rows, target] of [
+      ["tick", unticked, need],
+      ["unreconcile", marked, -need],
+    ] as const) {
+      const left = MAX_SUGGESTIONS - suggestions.length;
+      for (const found of rowsAddingTo(rows, target, size, left)) {
+        suggestions.push({ kind, rows: found });
+      }
+    }
+  }
+
+  const counted = open.filter((t) => t.reconciled || ticked.has(t.id));
+  const signFlips = counted.filter((t) => -2 * t.amount === need).slice(0, MAX_SUGGESTIONS);
+  return {
+    later,
+    suggestions,
+    signFlips,
+    swappedDigits: suggestions.length === 0 && signFlips.length === 0 && need % 9 === 0,
+  };
+}
+
+/** Up to `limit` sets of exactly `size` rows (1–3) whose amounts add up to `target`, each newest first. */
+function rowsAddingTo(
+  rows: readonly Transaction[],
+  target: Cents,
+  size: number,
+  limit: number,
+): Transaction[][] {
+  const found: Transaction[][] = [];
+  if (limit <= 0) return found;
+  if (size === 1) {
+    for (const t of rows) {
+      if (t.amount === target) found.push([t]);
+      if (found.length >= limit) break;
+    }
+    return found;
+  }
+  // Where each amount sits, so the last row of a set is looked up, not searched.
+  const at = new Map<Cents, number[]>();
+  rows.forEach((t, i) => {
+    const list = at.get(t.amount);
+    if (list) list.push(i);
+    else at.set(t.amount, [i]);
+  });
+  const after = (amount: Cents, index: number) => (at.get(amount) ?? []).filter((k) => k > index);
+  for (let i = 0; i < rows.length; i++) {
+    if (size === 2) {
+      for (const k of after(target - rows[i]!.amount, i)) {
+        found.push([rows[i]!, rows[k]!]);
+        if (found.length >= limit) return found;
+      }
+      continue;
+    }
+    for (let j = i + 1; j < rows.length; j++) {
+      for (const k of after(target - rows[i]!.amount - rows[j]!.amount, j)) {
+        found.push([rows[i]!, rows[j]!, rows[k]!]);
+        if (found.length >= limit) return found;
+      }
+    }
+  }
+  return found;
 }

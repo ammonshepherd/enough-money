@@ -1,4 +1,5 @@
 {
+  "0.67.0": "When a statement doesn’t match, Reconcile now suggests which transactions to select or unmark to bring the difference to $0.00.",
   "0.66.1": "The month picker in each account’s info box now sits in its own rounded box. A collapsed card shows just its name and what it owes.",
   "0.66.0": "Tap Reconcile in an account to match it to your bank statement: tick transactions until the difference is $0.00, then Finish.",
   "0.65.1": "Renaming an envelope or group works with Japanese, Chinese and Korean keyboards: Enter picks your word instead of saving early.",

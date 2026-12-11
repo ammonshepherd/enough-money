@@ -489,6 +489,8 @@ non-card budget balances − all envelope money (P included)`.
   at exactly $0.00 (never an adjustment transaction) marks them and saves
   an `account_statements` row; each statement ends after the account's
   latest one, and only the latest can be undone (rows stay reconciled).
+  While it doesn't match, the sheet suggests rows to select or unreconcile
+  that close the difference exactly (v0.67.0, `statementHints`).
   The info pane shows the latest: matched, or no longer matching once an
   edit broke it (kept, never dropped). Nothing is locked: changing the
   date, amount, account or mark of a row a statement covers, deleting it,
