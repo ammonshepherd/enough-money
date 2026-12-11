@@ -76,13 +76,11 @@ test("a sidebar takes the place of the header and the bottom bar", async ({ page
   await expect(sidebar).not.toHaveClass(/collapsed/);
 });
 
-test("envelopes are one-line rows under a band with the month and Available to Assign", async ({
-  page,
-}) => {
+test("envelopes are one-line rows under a band with the month", async ({ page }) => {
   await setUp(page);
   const band = page.locator(".budget-band");
   await expect(band.getByRole("link", { name: "Next month" })).toBeVisible();
-  await expect(band.getByRole("region", { name: "Available to Assign" })).toContainText("$700.00");
+  await expect(available(page)).toContainText("$700.00");
 
   // Saved, Planned, Assigned, Spent and Remaining sit on the name's line,
   // Saved first.
@@ -101,17 +99,29 @@ test("envelopes are one-line rows under a band with the month and Available to A
   );
   await expect(row.locator(".envelope-left")).toContainText("$300.00");
 
-  // The band stays at the top while the page scrolls.
+  // The band stays at the top while the page scrolls, Available to Assign
+  // pinned under it.
   await page.mouse.wheel(0, 400);
-  expect((await available(page).boundingBox())!.y).toBeLessThan(40);
+  const bandBottom = (await band.boundingBox())!;
+  expect(bandBottom.y).toBeLessThan(1);
+  const card = (await available(page).boundingBox())!;
+  expect(card.y).toBeGreaterThanOrEqual(bandBottom.y + bandBottom.height);
+  expect(card.y).toBeLessThan(bandBottom.y + bandBottom.height + 30);
 });
 
-test("Available to Assign is centred in the band and assigns from a dialog", async ({ page }) => {
+test("Available to Assign is as wide as the envelopes and assigns from a dialog", async ({
+  page,
+}) => {
   await setUp(page);
-  const band = (await page.locator(".budget-band").boundingBox())!;
+  // Under the Credit card debt strip (none here), over the envelope table,
+  // and exactly as wide (v0.67.1); the panel sits beside it.
+  const table = (await page.locator(".envelope-table").last().boundingBox())!;
   const card = (await available(page).boundingBox())!;
-  const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
-  expect(Math.abs(middle(card) - middle(band))).toBeLessThan(4);
+  expect(Math.abs(card.x - table.x)).toBeLessThan(1);
+  expect(Math.abs(card.width - table.width)).toBeLessThan(1);
+  expect(card.y + card.height).toBeLessThan(table.y);
+  const side = (await panel(page).boundingBox())!;
+  expect(side.x).toBeGreaterThan(card.x + card.width);
 
   await available(page).getByRole("button").click();
   const dialog = page.getByRole("dialog", { name: "Assign money" });
@@ -275,4 +285,30 @@ test("Pay card fills in a card payment in the panel", async ({ page }) => {
   await expect(form).toBeHidden();
   await expect(page.locator(".card-debt")).toContainText("-$60.00");
   await expect(available(page)).toContainText("$960.00");
+});
+
+test("the plan strip heads the panel's column, as wide as the panel", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "3000", date: "2030-01-01" });
+  await page.goto("./#budget/2030-01");
+  await page
+    .getByRole("region", { name: /^No plan for/ })
+    .getByRole("button", { name: "Upload a plan CSV" })
+    .click();
+  const upload = page.getByRole("dialog", { name: "Upload a plan for January 2030" });
+  await upload.getByLabel("CSV file").setInputFiles({
+    name: "plan.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Income,,2000\nRent,Bills,1200"),
+  });
+  await upload.getByRole("button", { name: "Import 2 rows" }).click();
+  await expect(upload).toBeHidden();
+
+  const strip = page.getByRole("region", { name: "Plan", exact: true });
+  await expect(strip).toContainText("$800.00 left to plan");
+  const box = (await strip.boundingBox())!;
+  const side = (await panel(page).boundingBox())!;
+  expect(Math.abs(box.x - side.x)).toBeLessThan(1);
+  expect(Math.abs(box.width - side.width)).toBeLessThan(1);
+  expect(box.y + box.height).toBeLessThan(side.y);
 });

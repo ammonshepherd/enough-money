@@ -149,6 +149,35 @@ export function BudgetPage({
   /** Desktop: back from editing a transaction to its envelope. */
   const stopEditing = () => setEditingId(null);
 
+  // Notes above the envelopes: to review, no accounts or envelopes, starting the plan.
+  const notices = (
+    <>
+      {view.toReview.count > 0 && (
+        <p className="notice compact">
+          {view.toReview.count} {view.toReview.count === 1 ? "transaction" : "transactions"} to
+          review (<Money cents={view.toReview.inflow} /> in, <Money cents={view.toReview.outflow} />{" "}
+          out) {view.toReview.count === 1 ? "is" : "are"} not in Available to Assign yet.{" "}
+          <a href={accountsHref("all", month)}>Review them in All accounts</a>.
+        </p>
+      )}
+
+      {data.accounts.length === 0 && (
+        <p className="notice compact">
+          Start by <a href="#accounts">adding an account</a>; its balance becomes money to assign.
+        </p>
+      )}
+
+      {view.groups.length === 0 && (
+        <p className="notice compact">
+          No envelopes yet. <a href="#manage/groups">Add an envelope group in Manage</a>, then add
+          envelopes to it here with its + button.
+        </p>
+      )}
+
+      {page.planStart && <PlanStart page={page} onUpload={() => setUploading(true)} />}
+    </>
+  );
+
   return (
     <section
       className={compact ? "page-view budget-page compact-rows" : "page-view budget-page"}
@@ -160,12 +189,8 @@ export function BudgetPage({
       </h1>
 
       {desktop ? (
-        // One band for both, pinned to the top while the envelopes scroll.
-        <div className="budget-band">
-          {monthNav}
-          {assignCard}
-          {planStrip}
-        </div>
+        // The month, pinned to the top while the envelopes scroll.
+        <div className="budget-band">{monthNav}</div>
       ) : (
         <>
           {monthNav}
@@ -199,130 +224,118 @@ export function BudgetPage({
       )}
       {desktop && <CardDebt data={data} />}
 
-      {view.toReview.count > 0 && (
-        <p className="notice compact">
-          {view.toReview.count} {view.toReview.count === 1 ? "transaction" : "transactions"} to
-          review (<Money cents={view.toReview.inflow} /> in, <Money cents={view.toReview.outflow} />{" "}
-          out) {view.toReview.count === 1 ? "is" : "are"} not in Available to Assign yet.{" "}
-          <a href={accountsHref("all", month)}>Review them in All accounts</a>.
-        </p>
-      )}
-
-      {data.accounts.length === 0 && (
-        <p className="notice compact">
-          Start by <a href="#accounts">adding an account</a>; its balance becomes money to assign.
-        </p>
-      )}
-
-      {view.groups.length === 0 && (
-        <p className="notice compact">
-          No envelopes yet. <a href="#manage/groups">Add an envelope group in Manage</a>, then add
-          envelopes to it here with its + button.
-        </p>
-      )}
-
-      {page.planStart && <PlanStart page={page} onUpload={() => setUploading(true)} />}
+      {!desktop && notices}
 
       {desktop ? (
         <div className="budget-work">
-          <div className="budget-tables">
-            {cardGroup && (
-              <div className="envelope-table card-table">
-                <div className="envelope-colhead" aria-hidden="true">
-                  <span>Card</span>
-                  <span>Available to pay</span>
-                  <span>Remaining debt</span>
-                  <span />
-                </div>
-                {groupSection(cardGroup)}
-              </div>
-            )}
-            {(tableGroups.length > 0 || unusedToggle) && (
-              <div className="envelope-table">
-                {tableGroups.length > 0 && (
+          {/* The envelopes' column: Available to Assign (pinned under the
+              band while the envelopes scroll), the notes, then the tables. */}
+          <div className="budget-main">
+            {assignCard && <div className="assign-wrap">{assignCard}</div>}
+            {notices}
+            <div className="budget-tables">
+              {cardGroup && (
+                <div className="envelope-table card-table">
                   <div className="envelope-colhead" aria-hidden="true">
-                    <span>Envelope</span>
-                    <span>Saved</span>
-                    <span>Planned</span>
-                    <span>Assigned</span>
-                    <span>Spent</span>
-                    <span>Remaining</span>
+                    <span>Card</span>
+                    <span>Available to pay</span>
+                    <span>Remaining debt</span>
+                    <span />
                   </div>
-                )}
-                {tableGroups.map(groupSection)}
-                {unusedToggle}
-              </div>
-            )}
+                  {groupSection(cardGroup)}
+                </div>
+              )}
+              {(tableGroups.length > 0 || unusedToggle) && (
+                <div className="envelope-table">
+                  {tableGroups.length > 0 && (
+                    <div className="envelope-colhead" aria-hidden="true">
+                      <span>Envelope</span>
+                      <span>Saved</span>
+                      <span>Planned</span>
+                      <span>Assigned</span>
+                      <span>Spent</span>
+                      <span>Remaining</span>
+                    </div>
+                  )}
+                  {tableGroups.map(groupSection)}
+                  {unusedToggle}
+                </div>
+              )}
+            </div>
           </div>
-          <SidePanel
-            label={
-              paying
-                ? "Pay card"
-                : adding
-                  ? "Add a transaction"
-                  : detail
-                    ? `${detail.row.name} envelope`
-                    : `${page.monthLabel} summary`
-            }
-            collapsed={panel.collapsed}
-            onToggle={panel.toggle}
-            adding={adding}
-            onAdd={() => {
-              setPaying(null);
-              setAdding(true);
-              panel.expand();
-            }}
-          >
-            {paying ? (
-              <PanelAddTransaction
-                key={paying.key}
-                budget={budget}
-                data={data}
-                accountId={null}
-                initial={paying.form}
-                heading="Pay card"
-                onClose={() => setPaying(null)}
-              />
-            ) : adding ? (
-              <PanelAddTransaction
-                budget={budget}
-                data={data}
-                accountId={null}
-                onClose={() => setAdding(false)}
-              />
-            ) : editing ? (
-              <div className="panel-edit">
-                <button className="text-button panel-back" type="button" onClick={stopEditing}>
-                  ‹ Back to {detail ? detail.row.name : "the summary"}
-                </button>
-                <TransactionEntry
-                  key={editing.id}
+          {/* The plan strip heads the panel's column. */}
+          <div className="budget-side">
+            {planStrip}
+            <SidePanel
+              label={
+                paying
+                  ? "Pay card"
+                  : adding
+                    ? "Add a transaction"
+                    : detail
+                      ? `${detail.row.name} envelope`
+                      : `${page.monthLabel} summary`
+              }
+              collapsed={panel.collapsed}
+              onToggle={panel.toggle}
+              adding={adding}
+              onAdd={() => {
+                setPaying(null);
+                setAdding(true);
+                panel.expand();
+              }}
+            >
+              {paying ? (
+                <PanelAddTransaction
+                  key={paying.key}
                   budget={budget}
                   data={data}
-                  initial={formFromTransaction(editing, data)}
-                  heading="Edit transaction"
-                  onDone={stopEditing}
-                  onCancel={stopEditing}
-                  onDelete={async () => {
-                    await page.deleteTransaction(editing.id);
-                    stopEditing();
-                  }}
+                  accountId={null}
+                  initial={paying.form}
+                  heading="Pay card"
+                  onClose={() => setPaying(null)}
                 />
-              </div>
-            ) : detail ? (
-              <EnvelopeSheet
-                key={detail.row.id}
-                detail={detail}
-                page={page}
-                docked
-                onClose={closeEnvelope}
-                onEditTransaction={setEditingId}
-                onPay={() => payCard(detail.row.id)}
-              />
-            ) : (
-              <MonthSummary page={page} onOpen={openEnvelope} />
-            )}
-          </SidePanel>
+              ) : adding ? (
+                <PanelAddTransaction
+                  budget={budget}
+                  data={data}
+                  accountId={null}
+                  onClose={() => setAdding(false)}
+                />
+              ) : editing ? (
+                <div className="panel-edit">
+                  <button className="text-button panel-back" type="button" onClick={stopEditing}>
+                    ‹ Back to {detail ? detail.row.name : "the summary"}
+                  </button>
+                  <TransactionEntry
+                    key={editing.id}
+                    budget={budget}
+                    data={data}
+                    initial={formFromTransaction(editing, data)}
+                    heading="Edit transaction"
+                    onDone={stopEditing}
+                    onCancel={stopEditing}
+                    onDelete={async () => {
+                      await page.deleteTransaction(editing.id);
+                      stopEditing();
+                    }}
+                  />
+                </div>
+              ) : detail ? (
+                <EnvelopeSheet
+                  key={detail.row.id}
+                  detail={detail}
+                  page={page}
+                  docked
+                  onClose={closeEnvelope}
+                  onEditTransaction={setEditingId}
+                  onPay={() => payCard(detail.row.id)}
+                />
+              ) : (
+                <MonthSummary page={page} onOpen={openEnvelope} />
+              )}
+            </SidePanel>
+          </div>
         </div>
       ) : (
         <>

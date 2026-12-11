@@ -322,7 +322,8 @@ non-card budget balances − all envelope money (P included)`.
   can be passed on even below $0.00 Assigned), only in
   this month and later (`canMoveIn`), never from a card's payment envelope
   (`MoveFromEnvelope`). Tapping line 1 opens the envelope sheet (`EnvelopeSheet`, a bottom
-  sheet): group (a picker that moves the envelope to another group) and
+  sheet; on a phone every sheet hangs from the top, sized to what the
+  on-screen keyboard leaves, v0.67.1): group (a picker that moves the envelope to another group) and
   name (renamed with its pencil button), Remaining this month with "Money flow this month" (v0.40.0: Assigned &
   moved, Released from Saved, Refunded when above $0.00, Spent, then
   Remaining, each signed; "Assigned & moved" because moves are stored in
@@ -353,7 +354,10 @@ non-card budget balances − all envelope money (P included)`.
   v0.35.1), content is capped at 1600px, and lists get a collapsible
   right panel instead of sheets (sidebars remembered per device and user in
   localStorage, `src/models/layoutPrefs.ts`). Budget: one-line envelope rows
-  under a band with the month (left) and Available to Assign (centred); the panel shows the
+  under a band with the month; Available to Assign heads the envelopes'
+  column under the Credit card debt strip, as wide as the tables and
+  pinned under the band, and the plan strip heads the panel's column
+  (v0.67.1); the panel shows the
   month summary, the chosen envelope, or a transaction being edited.
   Accounts with an account (or All accounts) open edits transactions, the
   account and its CSV import in the panel (the info pane stays above the
