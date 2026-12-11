@@ -485,7 +485,11 @@ non-card budget balances − all envelope money (P included)`.
   (two rows since v0.62.2: count, total and ×, then centred tools, a small
   icon over one word, on one line, those that don't fit under More)
   (decided in v0.27.0: `transactions.reconciled` is only a mark: no
-  lock on edits, no budget math). Statement reconciliation (decided in
+  lock on edits, no budget math). It has two states on purpose (decided
+  2026-12-10): reconciled, meaning on a bank statement, or not, meaning
+  not on one yet or still pending. There is no separate "cleared" state
+  as other budgeting apps have; Finish in the Reconcile sheet sets the
+  mark. Statement reconciliation (decided in
   v0.66.0, `src/models/statements.ts`, display only, no budget math):
   an open account's Reconcile button opens one sheet with the
   statement's end date and ending balance (a card's as owed), its rows not
