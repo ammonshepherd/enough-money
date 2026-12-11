@@ -483,7 +483,8 @@ non-card budget balances − all envelope money (P included)`.
   signed amount (outflows red, inflows green, always bold; the payee is bold
   only while to review). Selected rows are highlighted; a bar under the pane
   shows their count and total with Mark reconciled / Mark unreconciled
-  (two rows since v0.62.2: count, total and ×, then centred tools, a small
+  (two rows since v0.62.2: count, total and ×, a faint line and space
+  apart from Delete since v0.68.2, then centred tools, a small
   icon over one word, on one line, those that don't fit under More)
   (decided in v0.27.0: `transactions.reconciled` is only a mark: no
   lock on edits, no budget math). It has two states on purpose (decided
