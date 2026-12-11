@@ -1028,7 +1028,8 @@ picker it shows is gone).
 - Row (grid 22px | 16px | payee | envelope | 84px): a checkbox ("Select
   ⟨payee⟩, ⟨amount⟩"); a bank icon (`role="img"`): grey outline "Not
   reconciled", green and filled "Reconciled" (imported or typed makes no
-  difference); payee over account and the row's tags (small coloured pills, alphabetical;
+  difference; there is no third, "cleared" state, decided 2026-12-10);
+  payee over account and the row's tags (small coloured pills, alphabetical;
   a transfer shows its side's tags, both sides' on All accounts; v0.39.0)
   (a button, "Edit ⟨payee⟩, ⟨amount⟩, ⟨account⟩, tagged ⟨tags⟩", that
   opens the edit dialog; the payee is regular weight, bold
@@ -1631,10 +1632,11 @@ Decided or wanted, but not in the app:
   selecting rows in To review. Open decisions are in
   `docs/proposals/bulk-actions.md`.
 - Reconciliation beyond statements (statement reconciliation shipped in
-  v0.66.0, `docs/proposals/statement-reconciliation.md`): locking
-  reconciled rows, a separate cleared status, unmarking a reconciled row
-  from inside the reconcile sheet, undoing an older statement, a list of
-  every past statement, and closing a budget month ("October is done").
+  v0.66.0, `docs/proposals/statement-reconciliation.md`; the sheet
+  unmarks rows it suggests since v0.68.0): locking reconciled rows,
+  undoing an older statement, a list of every past statement, and closing
+  a budget month ("October is done"). A separate cleared status was
+  dropped (2026-12-10): one mark, reconciled or not, is enough.
 - Later months' Saved, beyond spending: only spending and card payments are
   checked against later months (`laterReserve`, v0.40.1; undoing later
   releases, v0.41.0). Deleting a refund, moving a refund to another envelope, or
