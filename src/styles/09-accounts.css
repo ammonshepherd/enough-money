@@ -1191,6 +1191,55 @@
   white-space: nowrap;
 }
 
+/* Why the numbers may not match (v0.68.0): rows after the end date, then
+   suggestions, each with its rows and one button. */
+
+.statement-hints {
+  display: grid;
+  gap: 8px;
+}
+
+.statement-hints h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.statement-hint {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-size: 0.88rem;
+}
+
+.statement-hint p {
+  margin: 0;
+}
+
+.statement-hint ul {
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statement-hint li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 2rem;
+}
+
+.statement-hint summary {
+  color: var(--brand-text);
+  font-weight: 750;
+  cursor: pointer;
+}
+
 /* Room between Finish and Cancel, so a tap on one never lands on the other. */
 .statement-form .form-actions .secondary-button {
   margin-block-start: 0.75rem;

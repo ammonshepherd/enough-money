@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.67.1.
+Version described: 0.68.0.
 
 ## 1. Purpose
 
@@ -896,7 +896,19 @@ $0.00 balance.
     saves nothing. No adjustment transaction is ever offered. A date before
     the account opened, or not after its latest statement, shows why
     under the fields and offers no rows. Rows already reconciled count by
-    themselves; a wrong one is unmarked in the list first. Import CSV opens
+    themselves. Under the figures (v0.68.0, `statementHints` in
+    `statements.ts`, display only until a button is tapped): reconciled
+    rows dated after the end date, which the statement leaves out ("N
+    reconciled transactions after ⟨day⟩ (±$X) aren't counted", Show them,
+    Mark them unreconciled); and, while the difference isn't $0.00, "Could
+    it be…": at most 3 sets of one, two or three rows that close it
+    exactly, fewest first, either unselected rows (Select it/them) or rows
+    reconciled since the latest statement that may be marked by mistake
+    (Mark it/them unreconciled; rows a finished statement matched are never
+    offered), searching the newest 400 rows of each; a counted row whose
+    sign, if backwards, would explain it; and, only when nothing else does,
+    that the difference divides by 9, as two swapped digits do. With none,
+    "No row explains the difference". Import CSV opens
     the bank import already set to this account (no account picker) in a
     sheet with Close.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
