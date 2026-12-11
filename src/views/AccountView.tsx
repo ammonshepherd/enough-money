@@ -21,7 +21,10 @@ import { PanelAddTransaction, TransactionDialog, TransactionEntry } from "./Tran
 import { TransactionImport } from "./TransactionImport";
 import { TransactionList } from "./transactions/TransactionList";
 import { TransactionSearch } from "./transactions/TransactionSearch";
-import { ReviewCard, SelectionBar } from "./transactions/TransactionTools";
+import { batchHeading } from "../models/batchEdits";
+import { BatchDialog } from "./transactions/BatchDialog";
+import { MergeDialog } from "./transactions/MergeDialog";
+import { ReviewCard, SelectionBar, type BarJob } from "./transactions/TransactionTools";
 
 type Page = ReturnType<typeof useAccountsPage>;
 
@@ -85,19 +88,31 @@ export function AccountView({
   const [tool, setTool] = useState<Tool>("review");
   /** Desktop: the panel holds the new transaction form. */
   const [adding, setAdding] = useState(false);
+  /** Desktop (v0.68.1): the panel holds a dialog of the selection bar. */
+  const [job, setJob] = useState<BarJob | null>(null);
+  const openJob = (next: BarJob) => {
+    setEditing(null);
+    setAdding(false);
+    setTool("review");
+    setJob(next);
+    panel.expand();
+  };
   const edit = (tx: Transaction) => {
     setEditing(tx);
+    setJob(null);
     setAdding(false);
     if (desktop) panel.expand();
   };
   const openTool = (next: Tool) => {
     setEditing(null);
+    setJob(null);
     setAdding(false);
     setTool(next);
     if (desktop) panel.expand();
   };
   const startAdding = () => {
     setEditing(null);
+    setJob(null);
     setAdding(true);
     panel.expand();
   };
@@ -415,7 +430,25 @@ export function AccountView({
       <p className="panel-hint">Choose a transaction to edit it here.</p>
     </div>
   );
-  if (adding && view.hasOpenAccounts) {
+  const batch = view.batch;
+  if (job && batch) {
+    panelLabel = job.kind === "merge" ? "Merge duplicates" : batchHeading(job.kind);
+    panelBody = (
+      <PanelBack label={backLabel} onBack={() => setJob(null)}>
+        {job.kind === "merge" ? (
+          <MergeDialog batch={batch} onClose={() => setJob(null)} />
+        ) : (
+          <BatchDialog
+            key={job.kind}
+            batch={batch}
+            kind={job.kind}
+            firstDate={job.firstDate}
+            onClose={() => setJob(null)}
+          />
+        )}
+      </PanelBack>
+    );
+  } else if (adding && view.hasOpenAccounts) {
     panelLabel = "Add a transaction";
     panelBody = (
       <PanelAddTransaction
@@ -479,7 +512,7 @@ export function AccountView({
               {pane}
               <div className="account-sticky">
                 {search}
-                <SelectionBar view={view} />
+                <SelectionBar view={view} onOpen={openJob} />
               </div>
               {list}
             </div>

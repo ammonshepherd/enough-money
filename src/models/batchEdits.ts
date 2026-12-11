@@ -23,6 +23,19 @@ export type BatchAction =
   | { kind: "envelope"; envelopeId: string }
   | { kind: "payee"; payee: string };
 
+/**
+ * A batch dialog's heading, also its name in a sheet or the desktop panel
+ * (v0.68.1).
+ */
+export const batchHeading = (kind: BatchAction["kind"]): string =>
+  ({
+    delete: "Delete transactions",
+    move: "Move to another account",
+    redate: "Change the date",
+    envelope: "Put in an envelope",
+    payee: "Change the payee",
+  })[kind];
+
 /** At most this many transactions in one batch (as the SQL functions check). */
 export const MAX_BATCH = 2000;
 

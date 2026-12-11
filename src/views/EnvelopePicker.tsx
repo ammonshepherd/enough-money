@@ -127,7 +127,15 @@ export function EnvelopePicker({
         )}
       </div>
       {open && (
-        <ul className="picker-list" id={listId} role="listbox" aria-label="Matches">
+        <ul
+          className="picker-list"
+          id={listId}
+          role="listbox"
+          aria-label="Matches"
+          // Keeps focus in the field when the list's scrollbar, a group
+          // heading or its padding is pressed, so the list stays open to scroll.
+          onMouseDown={(event) => event.preventDefault()}
+        >
           {matches.length === 0 && <li className="picker-empty">No envelope matches “{typed}”</li>}
           {matches.flatMap((option, index) => {
             // A group's name heads its first match.

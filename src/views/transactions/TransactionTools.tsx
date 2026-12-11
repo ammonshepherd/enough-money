@@ -28,6 +28,7 @@ import {
   TrashIcon,
 } from "../icons";
 import { TagChip } from "../Tags";
+import { batchHeading } from "../../models/batchEdits";
 import { BatchDialog, type BatchKind } from "./BatchDialog";
 import { MergeDialog } from "./MergeDialog";
 
@@ -57,7 +58,20 @@ type Tool = {
  * each confirmed in a dialog (BatchDialog, MergeDialog). The count is always in the page (visually hidden), so
  * screen readers hear it change.
  */
-export function SelectionBar({ view }: { view: View }) {
+/** A dialog the bar opens: a batch action (from the first selected row's date) or Merge. */
+export type BarJob = { kind: BatchKind; firstDate: string } | { kind: "merge" };
+
+export function SelectionBar({
+  view,
+  onOpen,
+}: {
+  view: View;
+  /**
+   * Desktop (v0.68.1): the page shows the dialog in its right-hand panel
+   * instead of over the page, so the list stays in view beside it.
+   */
+  onOpen?: (job: BarJob) => void;
+}) {
   const reconcile = useAsyncAction(view.setReconciled);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [batchKind, setBatchKind] = useState<BatchKind | null>(null);
@@ -70,9 +84,11 @@ export function SelectionBar({ view }: { view: View }) {
       .flatMap((d) => d.rows)
       .concat(view.flatRows?.map((f) => f.row) ?? [])
       .find((r) => view.selected.has(r.tx.id));
+    if (onOpen) return onOpen({ kind, firstDate: first?.tx.date ?? "" });
     setFirstDate(first?.tx.date ?? "");
     setBatchKind(kind);
   };
+  const openMerge = () => (onOpen ? onOpen({ kind: "merge" }) : setMergeOpen(true));
 
   const tools: Tool[] = [];
   if (view.canReconcile)
@@ -141,7 +157,7 @@ export function SelectionBar({ view }: { view: View }) {
         label: "Merge duplicates",
         short: "Merge",
         icon: <MergeIcon />,
-        run: () => setMergeOpen(true),
+        run: openMerge,
       });
     tools.push({
       key: "delete",
@@ -234,7 +250,7 @@ export function SelectionBar({ view }: { view: View }) {
       {batch && (
         <Sheet
           open={batchKind !== null}
-          label="Change selected transactions"
+          label={batchKind ? batchHeading(batchKind) : "Change selected transactions"}
           onClose={() => setBatchKind(null)}
         >
           {() => (
