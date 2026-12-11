@@ -245,6 +245,14 @@
   font-size: 1.15rem;
 }
 
+/* The envelope list pushes the rest of the dialog down instead of hanging
+   over it (v0.67.2): the desktop panel and the phone sheet scroll on their
+   own and would clip a list that hangs out past their end. */
+.batch-dialog .picker-list {
+  position: static;
+  margin-block-start: 4px;
+}
+
 .batch-warning {
   display: grid;
   gap: 0.5rem;

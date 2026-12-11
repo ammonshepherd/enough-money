@@ -360,8 +360,9 @@ non-card budget balances − all envelope money (P included)`.
   (v0.67.1); the panel shows the
   month summary, the chosen envelope, or a transaction being edited.
   Accounts with an account (or All accounts) open edits transactions, the
-  account and its CSV import in the panel (the info pane stays above the
-  list), and the list adds accounts in the panel. Transactions are added
+  account, its CSV import and, in an open account, the selected-rows bar's
+  dialogs (Envelope, Payee, Change date, Move, Merge and Delete, v0.67.2)
+  in the panel (the info pane stays above the list), and the list adds accounts in the panel. Transactions are added
   from the panel too (v0.38.1): "Add transaction" heads it on Budget and
   Accounts (a round + on the collapsed rail) and opens the form in the
   panel, starting in the open account; never in the list or the left

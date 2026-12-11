@@ -28,8 +28,11 @@ async function add(
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected transactions" });
 const tick = (page: Page, payee: string) =>
   activityRow(page, payee).getByRole("checkbox").first().check();
+// Named by its heading ("Change the date", "Put in an envelope", …).
 const batchDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Change selected transactions" });
+  page.getByRole("dialog", {
+    name: /^(Change the date|Move to another account|Delete transactions|Put in an envelope|Change the payee)$/,
+  });
 /** Uses a tool of the bar: its button, or under More when it doesn't fit. */
 async function useTool(page: Page, name: string) {
   const button = bar(page).getByRole("button", { name, exact: true });
@@ -186,7 +189,7 @@ test("gives ticked rows one payee, a transfer's side and all", async ({ page }) 
   await tick(page, "To savings");
   await useTool(page, "Change payee");
   const dialog = batchDialog(page);
-  await expect(dialog.getByRole("button", { name: /Change \d+ payees?/ })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Change payee", exact: true })).toBeDisabled();
   await dialog.getByLabel("Payee").fill("  Corner Market ");
   await expect(dialog).not.toContainText("can’t be changed together");
   await expect(dialog).toContainText("Set the payee of 3 transactions to “Corner Market”.");

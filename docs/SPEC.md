@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.67.1.
+Version described: 0.67.2.
 
 ## 1. Purpose
 
@@ -1071,8 +1071,9 @@ picker it shows is gone).
   only, not a closed one): the bar also offers Change date, Move (when
   another open account of the same kind exists: checking, card or
   tracking) and Delete; since v0.67.0 also Envelope (not on a tracking
-  account) and Payee. Each opens a dialog ("Change selected transactions",
-  `BatchDialog`) with the new date, the account to move to, an envelope
+  account) and Payee. Each opens a dialog (`BatchDialog`, named by its
+  heading: "Put in an envelope", "Change the payee", …; a sheet on a phone,
+  the right-hand panel on a desktop since v0.67.2, as Merge does) with the new date, the account to move to, an envelope
   (`EnvelopePicker`, "has $X" this month, never a card's payment
   envelope) or a payee (`PayeePicker`, saved payees suggested). Change
   date, Move and Delete change only basic transactions: never a transfer
@@ -1103,7 +1104,8 @@ picker it shows is gone).
   `docs/proposals/merge-transactions.md`, an open account only): selected
   rows that are one transaction recorded more than once (typed in and
   imported, or imported twice) become one. Merge on the bar shows once two
-  or more are selected and opens "Merge duplicates" (`MergeDialog`): "Kept"
+  or more are selected and opens "Merge duplicates" (`MergeDialog`; in the
+  right-hand panel on a desktop, v0.67.2): "Kept"
   (payee, signed amount, date, what it will be given and where it came
   from: From the bank, Typed in or Transfer, plus its memo) and "Merged
   into it" (the others). Rows merge only in one account, with exactly the
@@ -1191,7 +1193,9 @@ names, each with "has $X" on the right. Every typed word must start a word of
 the envelope's name or group, in any order ("car ins"; `matchOptions` in
 `src/models/envelopeSearch.ts`). Tap a match, use the arrows and Enter, or type
 the full name (Enter or leaving the field picks it); anything else puts the
-choice back. Escape closes the list only. The chosen envelope shows its "has
+choice back. Escape closes the list only. Pressing the list anywhere but a
+match (its scrollbar, a group name) keeps it open (v0.67.2), so it can be
+scrolled with the mouse. The chosen envelope shows its "has
 $X" in the field, which leaves room for it so a long name ends in "…"
 (v0.42.0); split lines are too narrow, so they show it only in the list.
 

@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { useAccountView } from "../../controllers/useAccountView";
-import { cleanPayee, MAX_PAYEE_LENGTH, type BatchAction } from "../../models/batchEdits";
+import {
+  batchHeading,
+  cleanPayee,
+  MAX_PAYEE_LENGTH,
+  type BatchAction,
+} from "../../models/batchEdits";
 import { formatCents, formatSignedCents } from "../../models/money";
 import { formatMonth, formatShortDay } from "../../models/month";
 import { ErrorMessage } from "../components";
@@ -63,13 +68,7 @@ export function BatchDialog({
   const blocked = !plan || plan.excluded.length > 0 || plan.shortfalls.length > 0;
   const count = plan?.ready.length ?? 0;
 
-  const heading = {
-    delete: "Delete transactions",
-    move: "Move to another account",
-    redate: "Change the date",
-    envelope: "Put in an envelope",
-    payee: "Change the payee",
-  }[kind];
+  const heading = batchHeading(kind);
   const verb = {
     delete: "Delete",
     move: "Move",
@@ -211,15 +210,20 @@ export function BatchDialog({
         type="submit"
         disabled={blocked || count === 0 || save.pending}
       >
-        {kind === "delete"
-          ? `Delete ${plural(count, "transaction")}`
-          : kind === "move"
-            ? `Move ${plural(count, "transaction")}`
-            : kind === "envelope"
-              ? `Put ${plural(count, "transaction")} in envelope`
-              : kind === "payee"
-                ? `Change ${plural(count, "payee")}`
-                : `Change ${plural(count, "date")}`}
+        {/* Nothing chosen yet: no count to give. */}
+        {!plan && kind === "envelope"
+          ? "Put in envelope"
+          : !plan && kind === "payee"
+            ? "Change payee"
+            : kind === "delete"
+              ? `Delete ${plural(count, "transaction")}`
+              : kind === "move"
+                ? `Move ${plural(count, "transaction")}`
+                : kind === "envelope"
+                  ? `Put ${plural(count, "transaction")} in envelope`
+                  : kind === "payee"
+                    ? `Change ${plural(count, "payee")}`
+                    : `Change ${plural(count, "date")}`}
       </button>
       <button className="secondary-button" type="button" onClick={onClose}>
         Cancel
