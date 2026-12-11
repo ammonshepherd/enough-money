@@ -676,7 +676,7 @@ button.cell::after {
   font-variant-numeric: tabular-nums;
 }
 
-.budget-page > .plan-start {
+.plan-start {
   display: grid;
   gap: 0.5rem;
   margin: 0.6rem 1rem 0;
@@ -716,22 +716,24 @@ button.cell::after {
   margin: 0 auto;
 }
 
-.desktop .budget-page > .notice,
-.desktop .budget-page > .plan-start {
-  margin: var(--desktop-gap) 0 0;
+/* The envelopes' column spaces its notes itself. */
+
+.budget-main > .notice,
+.budget-main > .plan-start {
+  margin: 0;
 }
 
-.desktop .budget-page > .plan-start .plan-start-actions,
-.desktop .budget-page > .plan-start .expected-income-options {
+.desktop .plan-start .plan-start-actions,
+.desktop .plan-start .expected-income-options {
   display: flex;
   flex-wrap: wrap;
 }
 
-.desktop .budget-page > .plan-start .expected-income {
+.desktop .plan-start .expected-income {
   max-inline-size: 40rem;
 }
 
-/* The month and Available to Assign share one purple band, pinned to the top. */
+/* The month: a purple band, pinned to the top. */
 
 .budget-band {
   position: sticky;
@@ -765,35 +767,85 @@ button.cell::after {
   justify-self: start;
 }
 
-.budget-band .assign-card {
-  grid-column: 2;
-  min-inline-size: 22rem;
-}
-
-.budget-band .assign-card button {
-  padding-block: 9px;
-}
-
-.budget-band .plan-strip {
-  grid-column: 3;
-  justify-self: end;
-  border-color: transparent;
-}
-
-.budget-band .plan-strip button {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0;
-  padding-block: 6px;
-  font-size: 13px;
-}
-
 .budget-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1.25rem;
   align-items: start;
   padding-block: var(--desktop-gap) 2.5rem;
+}
+
+/* The envelopes' column: Available to Assign, the notes, then the tables. */
+
+.budget-main {
+  display: grid;
+  gap: var(--desktop-gap);
+  min-inline-size: 0;
+}
+
+/* Available to Assign: as wide as the envelopes, pinned under the band.
+   Its wrap covers the rows scrolling under it (--desktop-assign tall); the
+   negative margins keep the column's own gaps at rest. */
+
+.budget-main > .assign-wrap {
+  inset-block-start: var(--desktop-band);
+  margin-block: calc(-1 * var(--desktop-gap)) calc(-1 * var(--desktop-gap));
+  padding: var(--desktop-gap) 0;
+}
+
+.budget-main .assign-card button {
+  block-size: var(--desktop-assign-card);
+  padding-block: 0;
+}
+
+/* The tables' column headings pin under Available to Assign. */
+
+.budget-main:has(> .assign-wrap) .envelope-colhead {
+  inset-block-start: calc(var(--desktop-band) + var(--desktop-assign));
+}
+
+/* The panel's column: the plan strip, then the panel, pinned together.
+   The panel takes what height is left and scrolls inside. */
+
+.budget-side {
+  position: sticky;
+  inset-block-start: calc(var(--desktop-band) + var(--desktop-gap));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--desktop-gap);
+  max-block-size: calc(100dvh - var(--desktop-band) - 2 * var(--desktop-gap));
+}
+
+.budget-side > .side-panel {
+  position: static;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: none;
+}
+
+/* As wide as the open panel: the strip adds nothing to the column's width
+   (zero), then stretches across it. */
+
+.budget-side > .plan-strip {
+  flex: none;
+  inline-size: 0;
+  min-inline-size: 100%;
+}
+
+/* Beside the collapsed panel the strip takes its own width and stacks its
+   two figures. */
+
+.budget-side:has(> .side-panel.collapsed) > .plan-strip {
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.budget-side:has(> .side-panel.collapsed) .plan-strip button {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  font-size: 13px;
 }
 
 .envelope-table {
@@ -1148,10 +1200,6 @@ button.cell::after {
 @media (max-width: 74.99rem) {
   .budget-work {
     gap: 1rem;
-  }
-
-  .budget-band .assign-card {
-    min-inline-size: 0;
   }
 }
 

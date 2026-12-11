@@ -42,7 +42,10 @@ export function Sheet({
 }: {
   open: boolean;
   label: string;
-  /** "sheet" (centred) by default; "sheet bottom" sits at the bottom of the screen. */
+  /**
+   * "sheet" (centred) by default; "sheet bottom" sits at the bottom of the
+   * screen. On a phone both hang from the top (05-sheets.css).
+   */
   className?: string;
   onClose: () => void;
   children: () => ReactNode;
@@ -58,6 +61,28 @@ export function Sheet({
       focusMarked(element);
     }
     if (!open && element?.open) element.close();
+  }, [open]);
+
+  // Phone: the sheet fits the part of the screen the on-screen keyboard
+  // leaves (the visual viewport), so what is under the field being typed in
+  // can be scrolled to. Only the phone styles read these (05-sheets.css).
+  useEffect(() => {
+    const element = dialog.current;
+    const viewport = window.visualViewport;
+    if (!open || !element || !viewport) return;
+    const fit = () => {
+      element.style.setProperty("--sheet-room", `${viewport.height}px`);
+      element.style.setProperty("--sheet-top", `${viewport.offsetTop}px`);
+    };
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+      element.style.removeProperty("--sheet-room");
+      element.style.removeProperty("--sheet-top");
+    };
   }, [open]);
 
   return (
