@@ -88,7 +88,7 @@ export function AccountView({
   const [tool, setTool] = useState<Tool>("review");
   /** Desktop: the panel holds the new transaction form. */
   const [adding, setAdding] = useState(false);
-  /** Desktop (v0.67.2): the panel holds a dialog of the selection bar. */
+  /** Desktop (v0.68.1): the panel holds a dialog of the selection bar. */
   const [job, setJob] = useState<BarJob | null>(null);
   const openJob = (next: BarJob) => {
     setEditing(null);

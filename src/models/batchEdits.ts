@@ -25,7 +25,7 @@ export type BatchAction =
 
 /**
  * A batch dialog's heading, also its name in a sheet or the desktop panel
- * (v0.67.2).
+ * (v0.68.1).
  */
 export const batchHeading = (kind: BatchAction["kind"]): string =>
   ({

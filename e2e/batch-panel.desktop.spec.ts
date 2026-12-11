@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 // The selection bar's dialogs on a desktop (this project runs at 1280×800):
-// they open in the right-hand panel, beside the list (v0.67.2).
+// they open in the right-hand panel, beside the list (v0.68.1).
 
 const panel = (page: Page) => page.locator("aside.side-panel");
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected transactions" });

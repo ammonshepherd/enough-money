@@ -61,6 +61,18 @@ month):
 - Selections are saved only by Finish, together with the statement
   (`finish_statement`); Cancel leaves everything as it was.
 
+## Suggestions (v0.68.0)
+
+Asked for by the owner on 2026-12-10, after a statement didn't match
+because two transactions dated after the end date had been marked
+reconciled by mistake. While the difference isn't $0.00 the sheet suggests
+what could close it (`statementHints`): reconciled rows after the end date
+(always shown, since the statement leaves them out), one to three unticked
+rows that add up to it, one to three rows reconciled since the latest
+statement that may be marked by mistake, a row whose sign may be backwards,
+and swapped digits when the difference divides by 9. The start date stays
+today.
+
 ## What building it touched
 
 - A new table (say `account_statements`: account, end date, balance,

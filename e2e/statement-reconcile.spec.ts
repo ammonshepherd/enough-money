@@ -99,3 +99,30 @@ test("refuses a statement that ends before the account opened", async ({ page })
   await expect(form).toContainText("The statement can't end before the account opened.");
   await expect(form.getByRole("button", { name: "Finish" })).toBeDisabled();
 });
+
+test("suggests rows that explain the difference", async ({ page }) => {
+  // "Later" marked reconciled by mistake, after the statement's end date.
+  await editActivityRow(page, "Later");
+  const edit = page.getByRole("dialog", { name: "Edit transaction" });
+  await edit.getByRole("switch", { name: "Reconciled" }).check();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+
+  await page.getByRole("button", { name: "Reconcile", exact: true }).click();
+  const form = reconcileForm(page);
+  await form.getByLabel("Statement end date").fill("2030-01-31");
+  const hints = form.getByRole("region", { name: "Why it may not match" });
+  await expect(hints).toContainText(
+    "1 reconciled transaction after Jan 31 (−$5.00) isn’t counted in this statement.",
+  );
+  await hints.getByText("Show it").click();
+  await hints.getByRole("button", { name: "Mark it unreconciled" }).click();
+  await expect(hints).toBeHidden();
+
+  await form.getByLabel("Ending balance on the statement").fill("488.00");
+  await expect(hints).toContainText("This row isn’t selected:");
+  await expect(hints).toContainText("Lunch");
+  await hints.getByRole("button", { name: "Select it" }).click();
+  await expect(figures(page)).toContainText("Difference$0.00");
+  await expect(hints).toBeHidden();
+});

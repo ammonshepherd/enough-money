@@ -67,7 +67,7 @@ export function SelectionBar({
 }: {
   view: View;
   /**
-   * Desktop (v0.67.2): the page shows the dialog in its right-hand panel
+   * Desktop (v0.68.1): the page shows the dialog in its right-hand panel
    * instead of over the page, so the list stays in view beside it.
    */
   onOpen?: (job: BarJob) => void;

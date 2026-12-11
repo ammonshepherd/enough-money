@@ -9,6 +9,7 @@ import {
   statementNote,
   statementStartProblem,
   statementStatus,
+  statementHints,
   statementWarning,
   STATEMENT_MESSAGES,
 } from "./statements";
@@ -188,5 +189,57 @@ describe("warnings before changing a covered transaction", () => {
     expect(statementNote(d, [rent])).toBe(
       "This was reconciled with the statement of Oct 31, 2026, which will no longer match.",
     );
+  });
+});
+
+describe("statementHints", () => {
+  const rows = [
+    tx("a", "2026-11-05", -1_200),
+    tx("b", "2026-11-04", -800),
+    tx("c", "2026-11-03", -400),
+    tx("d", "2026-11-02", 3_000),
+    tx("r1", "2026-11-01", -650, { reconciled: true }),
+    tx("r2", "2026-10-20", -350, { reconciled: true }),
+  ];
+  const hints = (need: number | null, over: Partial<BudgetData> = {}, ticked = new Set<string>()) =>
+    statementHints(data({ transactions: rows, ...over }), "chk", "2026-11-30", need, ticked);
+  const ids = (h: ReturnType<typeof hints>) =>
+    h.suggestions.map((s) => `${s.kind}:${s.rows.map((t) => t.id).join("+")}`);
+
+  it("suggests one row first, then two or three that add up", () => {
+    expect(ids(hints(-1_200))).toEqual(["tick:a", "tick:b+c"]);
+    expect(ids(hints(-2_400))).toEqual(["tick:a+b+c"]);
+  });
+
+  it("never suggests a ticked row and gives at most three", () => {
+    expect(ids(hints(-1_200, {}, new Set(["a"])))).toEqual(["tick:b+c"]);
+    const many = Array.from({ length: 8 }, (_, i) => tx(`m${i}`, "2026-11-10", -100));
+    expect(hints(-100, { transactions: many }).suggestions).toHaveLength(3);
+  });
+
+  it("suggests unreconciling rows that may be marked by mistake, but not ones a statement matched", () => {
+    expect(ids(hints(650))).toEqual(["unreconcile:r1"]);
+    expect(ids(hints(1_000))).toEqual(["unreconcile:r1+r2", "tick:a+b+d"]);
+    expect(ids(hints(350, { statements: [statement("2026-10-31", 0)] }))).toEqual([]);
+  });
+
+  it("reports reconciled rows after the end date, even at $0.00", () => {
+    const later = [...rows, tx("x", "2026-12-12", -6_842, { reconciled: true })];
+    const h = hints(0, { transactions: later });
+    expect(h.later?.rows.map((t) => t.id)).toEqual(["x"]);
+    expect(h.later?.total).toBe(-6_842);
+    expect(h.suggestions).toEqual([]);
+    expect(hints(null).later).toBeNull();
+  });
+
+  it("points at a counted row whose sign may be backwards", () => {
+    expect(hints(1_300).signFlips.map((t) => t.id)).toEqual(["r1"]);
+    expect(hints(2_400, {}, new Set(["a"])).signFlips.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("mentions swapped digits only when nothing else explains the difference", () => {
+    expect(hints(-900 * 7).swappedDigits).toBe(true);
+    expect(hints(-901).swappedDigits).toBe(false);
+    expect(hints(1_800).swappedDigits).toBe(false); // b + c + d explains it
   });
 });

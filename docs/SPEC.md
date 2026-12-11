@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.67.2.
+Version described: 0.68.1.
 
 ## 1. Purpose
 
@@ -896,7 +896,19 @@ $0.00 balance.
     saves nothing. No adjustment transaction is ever offered. A date before
     the account opened, or not after its latest statement, shows why
     under the fields and offers no rows. Rows already reconciled count by
-    themselves; a wrong one is unmarked in the list first. Import CSV opens
+    themselves. Under the figures (v0.68.0, `statementHints` in
+    `statements.ts`, display only until a button is tapped): reconciled
+    rows dated after the end date, which the statement leaves out ("N
+    reconciled transactions after ⟨day⟩ (±$X) aren't counted", Show them,
+    Mark them unreconciled); and, while the difference isn't $0.00, "Could
+    it be…": at most 3 sets of one, two or three rows that close it
+    exactly, fewest first, either unselected rows (Select it/them) or rows
+    reconciled since the latest statement that may be marked by mistake
+    (Mark it/them unreconciled; rows a finished statement matched are never
+    offered), searching the newest 400 rows of each; a counted row whose
+    sign, if backwards, would explain it; and, only when nothing else does,
+    that the difference divides by 9, as two swapped digits do. With none,
+    "No row explains the difference". Import CSV opens
     the bank import already set to this account (no account picker) in a
     sheet with Close.
   - Collapsed (v0.36.0, phone, "Collapse info pane" in the page menu): line
@@ -1073,7 +1085,7 @@ picker it shows is gone).
   tracking) and Delete; since v0.67.0 also Envelope (not on a tracking
   account) and Payee. Each opens a dialog (`BatchDialog`, named by its
   heading: "Put in an envelope", "Change the payee", …; a sheet on a phone,
-  the right-hand panel on a desktop since v0.67.2, as Merge does) with the new date, the account to move to, an envelope
+  the right-hand panel on a desktop since v0.68.1, as Merge does) with the new date, the account to move to, an envelope
   (`EnvelopePicker`, "has $X" this month, never a card's payment
   envelope) or a payee (`PayeePicker`, saved payees suggested). Change
   date, Move and Delete change only basic transactions: never a transfer
@@ -1105,7 +1117,7 @@ picker it shows is gone).
   rows that are one transaction recorded more than once (typed in and
   imported, or imported twice) become one. Merge on the bar shows once two
   or more are selected and opens "Merge duplicates" (`MergeDialog`; in the
-  right-hand panel on a desktop, v0.67.2): "Kept"
+  right-hand panel on a desktop, v0.68.1): "Kept"
   (payee, signed amount, date, what it will be given and where it came
   from: From the bank, Typed in or Transfer, plus its memo) and "Merged
   into it" (the others). Rows merge only in one account, with exactly the
@@ -1194,7 +1206,7 @@ the envelope's name or group, in any order ("car ins"; `matchOptions` in
 `src/models/envelopeSearch.ts`). Tap a match, use the arrows and Enter, or type
 the full name (Enter or leaving the field picks it); anything else puts the
 choice back. Escape closes the list only. Pressing the list anywhere but a
-match (its scrollbar, a group name) keeps it open (v0.67.2), so it can be
+match (its scrollbar, a group name) keeps it open (v0.68.1), so it can be
 scrolled with the mouse. The chosen envelope shows its "has
 $X" in the field, which leaves room for it so a long name ends in "…"
 (v0.42.0); split lines are too narrow, so they show it only in the list.

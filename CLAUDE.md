@@ -361,7 +361,7 @@ non-card budget balances − all envelope money (P included)`.
   month summary, the chosen envelope, or a transaction being edited.
   Accounts with an account (or All accounts) open edits transactions, the
   account, its CSV import and, in an open account, the selected-rows bar's
-  dialogs (Envelope, Payee, Change date, Move, Merge and Delete, v0.67.2)
+  dialogs (Envelope, Payee, Change date, Move, Merge and Delete, v0.68.1)
   in the panel (the info pane stays above the list), and the list adds accounts in the panel. Transactions are added
   from the panel too (v0.38.1): "Add transaction" heads it on Budget and
   Accounts (a round + on the collapsed rail) and opens the form in the
@@ -494,6 +494,8 @@ non-card budget balances − all envelope money (P included)`.
   at exactly $0.00 (never an adjustment transaction) marks them and saves
   an `account_statements` row; each statement ends after the account's
   latest one, and only the latest can be undone (rows stay reconciled).
+  While it doesn't match, the sheet suggests rows to select or unreconcile
+  that close the difference exactly (v0.68.0, `statementHints`).
   The info pane shows the latest: matched, or no longer matching once an
   edit broke it (kept, never dropped). Nothing is locked: changing the
   date, amount, account or mark of a row a statement covers, deleting it,

@@ -4,8 +4,9 @@ import type { Budget } from "../controllers/useBudget";
 import { useStatementReconcile } from "../controllers/useStatementReconcile";
 import { formatCents, formatSignedCents } from "../models/money";
 import { formatShortDay } from "../models/month";
+import { countOf } from "../models/notices";
 import { statementLine, statementName } from "../models/statements";
-import type { BudgetData } from "../models/types";
+import type { BudgetData, Transaction } from "../models/types";
 import { AmountInput } from "./AmountInput";
 import { ErrorMessage, Money } from "./components";
 
@@ -13,7 +14,7 @@ import { ErrorMessage, Money } from "./components";
  * Reconcile an account to a bank statement, all in one sheet (the panel on
  * a desktop): the statement's end date and ending balance, then Statement,
  * Reconciled and Difference, then the rows not reconciled yet up to that
- * date to tick. Finish is offered only at a $0.00 difference and saves the
+ * date to select. Finish is offered only at a $0.00 difference and saves the
  * ticks with the statement; Cancel saves nothing. The latest statement
  * shows on top, with Undo.
  */
@@ -31,6 +32,7 @@ export function StatementReconcile({
   const r = useStatementReconcile(budget, data, accountId);
   const finish = useAsyncAction(r.finish);
   const undo = useAsyncAction(r.undoLatest);
+  const unreconcile = useAsyncAction(r.unreconcile);
   if (!r.account) return null;
   const name = r.account.name;
 
@@ -116,6 +118,21 @@ export function StatementReconcile({
         </div>
       </dl>
 
+      {r.hints && (
+        <StatementHintsBox
+          hints={r.hints}
+          endDate={r.endDate}
+          off={r.difference !== null && r.difference !== 0}
+          pending={unreconcile.pending}
+          onTick={(rows) => {
+            r.tickRows(rows.map((t) => t.id));
+            finish.clearError();
+          }}
+          onUnreconcile={(rows) => void unreconcile.run(rows.map((t) => t.id))}
+        />
+      )}
+      <ErrorMessage error={unreconcile.error} />
+
       {!r.startProblem && (
         <section className="statement-rows" aria-label="Transactions not reconciled yet">
           <div className="statement-rows-head">
@@ -159,7 +176,7 @@ export function StatementReconcile({
           )}
           <p className="field-hint">
             Rows already reconciled count by themselves. If one of them is wrong, mark it
-            unreconciled in the account&rsquo;s list first.
+            unreconciled (a suggestion above may offer it).
           </p>
         </section>
       )}
@@ -174,5 +191,131 @@ export function StatementReconcile({
       </div>
       <ErrorMessage error={finish.error} />
     </form>
+  );
+}
+
+/** One row in a suggestion: date, payee and amount. */
+function HintRow({ tx }: { tx: Transaction }) {
+  return (
+    <li>
+      <span className="statement-row-date">{formatShortDay(tx.date)}</span>
+      <span className="statement-row-payee">{tx.payee || "(no payee)"}</span>
+      <Money cents={tx.amount} />
+    </li>
+  );
+}
+
+/**
+ * Why the numbers may not match (v0.68.0, statementHints in
+ * statements.ts): reconciled rows after the end date, which the statement
+ * leaves out; then, while the difference isn't $0.00, rows to select or to
+ * unreconcile that would close it exactly, a row whose sign may be
+ * backwards, or swapped digits. Display only until a button is tapped.
+ */
+function StatementHintsBox({
+  hints,
+  endDate,
+  off,
+  pending,
+  onTick,
+  onUnreconcile,
+}: {
+  hints: NonNullable<ReturnType<typeof useStatementReconcile>["hints"]>;
+  endDate: string;
+  off: boolean;
+  pending: boolean;
+  onTick: (rows: Transaction[]) => void;
+  onUnreconcile: (rows: Transaction[]) => void;
+}) {
+  const { later, suggestions, signFlips, swappedDigits } = hints;
+  if (!later && !off) return null;
+  const explained = suggestions.length > 0 || signFlips.length > 0 || swappedDigits;
+  return (
+    <section className="statement-hints" aria-label="Why it may not match">
+      {later && (
+        <div className="statement-hint">
+          <p>
+            {countOf(later.rows.length, "reconciled transaction")} after {formatShortDay(endDate)} (
+            {formatSignedCents(later.total)}) {later.rows.length === 1 ? "isn’t" : "aren’t"} counted
+            in this statement.
+          </p>
+          <details>
+            <summary>Show {later.rows.length === 1 ? "it" : "them"}</summary>
+            <ul>
+              {later.rows.map((tx) => (
+                <HintRow key={tx.id} tx={tx} />
+              ))}
+            </ul>
+            <button
+              className="text-button"
+              type="button"
+              disabled={pending}
+              onClick={() => onUnreconcile(later.rows)}
+            >
+              Mark {later.rows.length === 1 ? "it" : "them"} unreconciled
+            </button>
+          </details>
+        </div>
+      )}
+      {off && (
+        <>
+          <h3>{explained ? "Could it be…" : "No row explains the difference"}</h3>
+          {!explained && (
+            <p className="field-hint">
+              No one, two or three rows add up to it. Check each amount against the statement.
+            </p>
+          )}
+          {suggestions.map((s) => (
+            <div className="statement-hint" key={`${s.kind}:${s.rows.map((t) => t.id).join("+")}`}>
+              <p>
+                {s.kind === "tick"
+                  ? s.rows.length === 1
+                    ? "This row isn’t selected:"
+                    : `These ${s.rows.length} rows aren’t selected:`
+                  : s.rows.length === 1
+                    ? "This row may be marked reconciled by mistake:"
+                    : `These ${s.rows.length} rows may be marked reconciled by mistake:`}
+              </p>
+              <ul>
+                {s.rows.map((tx) => (
+                  <HintRow key={tx.id} tx={tx} />
+                ))}
+              </ul>
+              <button
+                className="text-button"
+                type="button"
+                disabled={pending}
+                onClick={() => (s.kind === "tick" ? onTick(s.rows) : onUnreconcile(s.rows))}
+              >
+                {s.kind === "tick"
+                  ? s.rows.length === 1
+                    ? "Select it"
+                    : "Select them"
+                  : s.rows.length === 1
+                    ? "Mark it unreconciled"
+                    : "Mark them unreconciled"}
+              </button>
+            </div>
+          ))}
+          {signFlips.map((tx) => (
+            <div className="statement-hint" key={`sign:${tx.id}`}>
+              <p>
+                It would match if this row were money {tx.amount < 0 ? "in" : "out"}, not{" "}
+                {tx.amount < 0 ? "out" : "in"}. Check its sign on the statement:
+              </p>
+              <ul>
+                <HintRow tx={tx} />
+              </ul>
+            </div>
+          ))}
+          {swappedDigits && (
+            <p className="statement-hint">
+              The difference divides evenly by 9, which often means two digits were swapped in an
+              amount ($54.30 typed as $45.30).
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
