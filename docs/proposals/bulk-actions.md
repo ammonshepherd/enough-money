@@ -1,10 +1,10 @@
 # Proposal: selecting several transactions and acting on them at once
 
-Status: **partly built; the rest is not decided.** Written 2026-10-15
+Status: **partly built (through v0.67.0); the rest is not decided.** Written 2026-10-15
 against v0.25.0, brought up to date at v0.28.2 (2026-10-20).
 
 Built in v0.27.0: always-visible row checkboxes on Activity, a pinned bar
-("Selected transactions", `role="toolbar"`) with the ticked rows' count and
+("Selected transactions", `role="toolbar"`) with the selected rows' count and
 signed total (announced with `aria-live`), the selection clearing when the
 month or account changes, and Mark reconciled / Mark unreconciled. The owner
 decided then that reconciled is only a mark (`transactions.reconciled`): no
@@ -13,13 +13,20 @@ statement balance, no lock on edits, no budget math.
 Built in v0.54.0, in an open account: Delete, Move to account and Change
 date for basic transactions (not transfers or splits; Move only typed-in
 ones to an open account of the same kind). Rows that are not basic are
-listed in the confirmation with "Untick these N rows"; a batch that would
-leave an envelope or Available to Assign short is refused with "Untick the
+listed in the confirmation with "Deselect these N rows"; a batch that would
+leave an envelope or Available to Assign short is refused with "Deselect the
 N rows causing this" (no multi-month cover prompt). Delete takes imported
 rows and warns that they come back on the next import (problem 1 stays).
 
-Still to build: Mark as Income, Assign to an envelope, and selecting in the
-To review list. They should
+Built in v0.67.0, in an open account: Envelope (one envelope for every
+selected row) and Payee (one payee name for every selected row). Decided then:
+no cover prompt for a batch (it is refused while it would leave something
+short, as in v0.54.0); Envelope leaves out transfers, splits, card credits,
+Income and purchases on card debt; Payee takes every row (a transfer's own
+side, a split as a whole); every left-out row says why in a full sentence;
+All accounts gets neither and stays as it is.
+
+Still to build: Mark as Income, and selecting in the To review list. They should
 reuse that selection and bar instead of the separate select mode described
 below.
 
@@ -62,9 +69,9 @@ asks for confirmation first.
 | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Mark as Income          | Trivial                 | `store.markIncome(ids)` already takes a list; it only needs a button.                                                           |
 | Delete                  | Easy                    | Problems 1–3 below.                                                                                                             |
-| Assign to one envelope  | Hard                    | The cover prompt (problem 4) and mixed selections (problem 5).                                                                  |
+| Assign to one envelope  | **Built (v0.67.0)**     | No cover prompt: refused while short (problem 4); mixed selections are listed with a reason (problem 5).                        |
 | Clear                   | Needs a database change | There's no stored cleared status, only the reconciled mark. A separate cleared status needs a column and a migration (SPEC §9). |
-| Reconcile               | **Built (v0.27.0)**     | Mark reconciled / unreconciled on the ticked rows. A statement-balance check and locking are not built (SPEC §9).               |
+| Reconcile               | **Built (v0.27.0)**     | Mark reconciled / unreconciled on the selected rows. A statement-balance check and locking are not built (SPEC §9).             |
 | Move to another account | Hard and risky          | Problem 6 below.                                                                                                                |
 
 ## Problems to expect
@@ -144,7 +151,7 @@ asks for confirmation first.
    changes, so nothing selected is ever hidden at the moment you confirm.
    (Since v0.33.0 an open account can also be searched and filtered by
    envelope, kind or Not reconciled; the bar then counts and acts on only
-   the ticked rows shown. Bulk actions should do the same.)
+   the selected rows shown. Bulk actions should do the same.)
    Selection should also work in the "To review" list, because categorizing a
    batch of imported rows is probably the most useful case. A transaction can
    show in both lists, so the two lists should share one selection (by
@@ -158,9 +165,9 @@ asks for confirmation first.
 
 - ~~Clear and Reconcile~~: decided in v0.27.0. Reconciled is a stored mark
   only. Still open: whether a separate cleared status is wanted at all.
-- **Bulk assign:** approve a multi-month cover prompt, or block bulk assign
-  whenever it would overdraw an envelope (simpler: you'd fix the shortfall
-  first)?
+- ~~**Bulk assign:**~~ decided in v0.67.0: blocked whenever it would
+  overdraw an envelope, with "Deselect the N rows causing this" (no
+  multi-month cover prompt).
 - **Move to account:** limit it to typed-in transactions that aren't
   transfers, or drop it?
 - **Deleting imported rows:** delete them for real, or void them so they
@@ -169,9 +176,9 @@ asks for confirmation first.
 ## Suggested order
 
 1. ~~Select mode and the action bar~~ (built in v0.27.0 as checkboxes and
-   the selection bar). Next: Delete and Mark as Income on ticked rows (no
+   the selection bar). Next: Delete and Mark as Income on selected rows (no
    change to the budget math), and selecting in To review.
-2. Assign to an envelope, with the bulk shortfall function and cover prompt.
+2. ~~Assign to an envelope~~ (built in v0.67.0, refused while short, no cover prompt).
 3. A stored cleared status and Clear.
 4. ~~Reconciliation~~ (the mark is built; statement balances are in SPEC §9).
 5. Move to account, if still wanted.

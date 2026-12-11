@@ -40,7 +40,7 @@ section wins (no email-provider choice, no "app details").
    `src/models/routes.ts`). Optionally also in the phone page menu on every
    page, so a bug can be reported from where it happened.
 2. **A form**: kind (Problem / Idea / Question), message (required), a
-   ticked-by-default "Include app details" box, and Send. After sending:
+   selected-by-default "Include app details" box, and Send. After sending:
    "Thanks — sent", and the field clears. On failure: the error, and the
    text stays.
 3. **Something that sends the email.** A browser page cannot send email by

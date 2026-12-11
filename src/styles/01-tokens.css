@@ -79,9 +79,8 @@
   --sparkle-gold: #f3d36b;
   --sparkle-lilac: #b48be0;
 
-  /* The envelope icon: a purple envelope with a lilac flap. */
-  --envelope-body: #4b2a68;
-  --envelope-flap: #b48be0;
+  /* The envelope icon: a purple outline. */
+  --envelope-line: #4b2a68;
 
   /* Meaning: these stay the same whatever the theme colour. */
   --focus: #d29a3b;
@@ -221,7 +220,7 @@
   --shadow-deep: rgba(0, 0, 0, 0.5);
 
   --saved-quiet: #b9a6d0;
-  --envelope-body: #6a4592;
+  --envelope-line: #b48be0;
 
   --focus: #e0ad55;
   --income: #6fd39a;

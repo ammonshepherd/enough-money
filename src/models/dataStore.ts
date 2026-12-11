@@ -297,6 +297,18 @@ export interface DataStore {
   /** Gives transactions a new date, never before their account opened. */
   redateTransactions(transactionIds: string[], date: IsoDate): Promise<number>;
   /**
+   * Puts basic transactions wholly in one envelope (v0.67.0), replacing any
+   * they had. Income, card credits and purchases on card debt are refused,
+   * and so are a card's payment envelope and tracking accounts.
+   */
+  setTransactionsEnvelope(transactionIds: string[], envelopeId: string): Promise<number>;
+  /**
+   * Gives transactions one payee name (v0.67.0), trimmed, 1 to 200
+   * characters. Any row in an open account: a transfer's side alone, a split
+   * as a whole. The name is listed as a saved payee (not from a transfer).
+   */
+  setTransactionsPayee(transactionIds: string[], payee: string): Promise<number>;
+  /**
    * Merges duplicates (transactionMerge.ts), all or nothing: one is kept and
    * takes what the others were given, and the others are voided (they keep
    * their import keys). Resolves to the id of the one kept.

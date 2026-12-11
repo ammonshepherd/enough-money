@@ -760,6 +760,14 @@ export type Database = {
         Args: { p_ids: string[]; p_reconciled: boolean }
         Returns: number
       }
+      set_transactions_envelope: {
+        Args: { p_envelope_id: string; p_ids: string[] }
+        Returns: number
+      }
+      set_transactions_payee: {
+        Args: { p_ids: string[]; p_payee: string }
+        Returns: number
+      }
       tag_transactions: {
         Args: { p_ids: string[]; p_on: boolean; p_tag_id: string }
         Returns: number

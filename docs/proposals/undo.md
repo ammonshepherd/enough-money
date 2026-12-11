@@ -64,7 +64,7 @@ Each has a suggestion to start from.
    ("Undo: Assigned $50.00 to Groceries"), and whether it shows always or
    only for a while after an action; whether it is only for actions on
    that page (Budget actions on Budget, that account's on Accounts); where
-   it sits against the ticked-rows bar, which is also under the search
+   it sits against the selected-rows bar, which is also under the search
    bar; whether the action notice (`Notice.tsx`, v0.65.0) also gets Undo
    (it shows for only 2.5 seconds, too short to reach a button).
 9. **History list.** Each entry: a plain line ("Imported 34 rows into

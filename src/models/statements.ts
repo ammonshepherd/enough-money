@@ -24,7 +24,8 @@ export const STATEMENT_MESSAGES = {
   beforeOpening: "The statement can't end before the account opened",
   notAfterLatest: "A statement must end after the account's latest statement",
   tooMany: "Reconcile at most 2000 transactions at once",
-  rowNotInStatement: "A ticked transaction is not in this account on or before the statement date",
+  rowNotInStatement:
+    "A selected transaction is not in this account on or before the statement date",
   notFound: "Statement not found",
   notLatest: "Only the account's latest statement can be undone",
   mismatch: "The reconciled balance doesn't match the statement yet",
@@ -244,7 +245,7 @@ export function statementLine(status: StatementStatus, isCard: boolean): string 
 }
 
 /**
- * A way the Reconcile sheet thinks the difference could close (v0.67.0):
+ * A way the Reconcile sheet thinks the difference could close (v0.68.0):
  * tick rows not reconciled yet, or take the reconciled mark off rows that
  * may have been marked by mistake. Each closes the difference exactly.
  */
@@ -254,7 +255,7 @@ export interface StatementSuggestion {
   rows: Transaction[];
 }
 
-/** What the Reconcile sheet suggests while the numbers don't match (v0.67.0). Display only. */
+/** What the Reconcile sheet suggests while the numbers don't match (v0.68.0). Display only. */
 export interface StatementHints {
   /** Reconciled rows dated after the end date: the sheet leaves them out, so it says so. */
   later: { rows: Transaction[]; total: Cents } | null;
@@ -271,7 +272,7 @@ const SEARCH_ROWS = 400;
 const MAX_SUGGESTIONS = 3;
 
 /**
- * Explains a difference that isn't $0.00 (v0.67.0). `need` is what the
+ * Explains a difference that isn't $0.00 (v0.68.0). `need` is what the
  * reconciled balance still lacks, signed like the account (statement −
  * reconciled with the ticked rows). Looks, in order, for one, two or three
  * unticked rows that add up to `need`, and for one, two or three reconciled

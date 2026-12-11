@@ -4,7 +4,7 @@ Status: **decided 2026-11-01 and 2026-12-10, shipped in v0.66.0.** Written
 2026-11-01 against v0.39.0. The owner picked this option (and the choices
 below) when discussing how to mark "October is done and matches the bank".
 
-Today `transactions.reconciled` is only a mark (decided in v0.27.0): ticked
+Today `transactions.reconciled` is only a mark (decided in v0.27.0): selected
 rows on Accounts can be marked reconciled, and the info pane shows a
 "Reconciled $X" balance, but nothing checks it against the bank.
 
@@ -18,7 +18,7 @@ month):
    amount owed, as the account form takes it).
 3. The app shows the reconciled balance as of that date (opening balance
    plus reconciled transactions on or before it), the statement balance and
-   the difference. Ticking rows to mark them reconciled updates the
+   the difference. Selecting rows to mark them reconciled updates the
    difference as you go.
 4. **Finish** is offered only when the difference is exactly $0.00. It saves
    a statement record: account, end date, ending balance, when, and who.
@@ -48,7 +48,7 @@ month):
   date, Move, Delete and Merge say so in their dialog; Mark unreconciled
   and Import CSV matching a covered typed transaction ask first.
 - **All in one sheet** on a phone (the right panel on a desktop): the date,
-  the balance, the difference and the rows to tick together.
+  the balance, the difference and the rows to select together.
 
 ## As built (v0.66.0)
 
@@ -58,10 +58,10 @@ month):
   account's statements; the warning names the earliest such statement.
 - Each statement must end after the account's latest one. The sheet lists
   rows not reconciled yet; rows already reconciled count by themselves.
-- Ticks are saved only by Finish, together with the statement
+- Selections are saved only by Finish, together with the statement
   (`finish_statement`); Cancel leaves everything as it was.
 
-## Suggestions (v0.67.0)
+## Suggestions (v0.68.0)
 
 Asked for by the owner on 2026-12-10, after a statement didn't match
 because two transactions dated after the end date had been marked

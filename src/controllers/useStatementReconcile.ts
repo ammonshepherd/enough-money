@@ -102,7 +102,7 @@ export function useStatementReconcile(budget: Budget, data: BudgetData, accountI
     reconciled: reconciled === null ? null : isCard ? -reconciled : reconciled,
     difference,
     canFinish: difference === 0 && startProblem === null,
-    /** Why the numbers may not match, and rows that would make them (v0.67.0); null while the date can't start a statement. */
+    /** Why the numbers may not match, and rows that would make them (v0.68.0); null while the date can't start a statement. */
     hints,
     /** Ticks the rows a suggestion names. */
     tickRows: (ids: readonly string[]) => setTicked((current) => new Set([...current, ...ids])),

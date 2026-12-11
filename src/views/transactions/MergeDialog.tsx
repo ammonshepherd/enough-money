@@ -41,7 +41,7 @@ export function MergeDialog({ batch, onClose }: { batch: Batch; onClose: () => v
       ) : (
         <>
           <p>
-            The {count} ticked transactions are one and the same. One is kept; the others stop
+            The {count} selected transactions are one and the same. One is kept; the others stop
             counting and leave the list, and a bank row among them won’t come back on the next
             import.
           </p>

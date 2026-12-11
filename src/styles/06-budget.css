@@ -359,14 +359,11 @@
 
 .envelope-icon {
   flex: none;
-}
-
-.envelope-body {
-  fill: var(--envelope-body);
-}
-
-.envelope-flap {
-  fill: var(--envelope-flap);
+  fill: none;
+  stroke: var(--envelope-line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* The Saved panel's stars, coloured by tone. */

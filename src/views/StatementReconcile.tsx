@@ -145,7 +145,7 @@ export function StatementReconcile({
                 type="button"
                 onClick={allTicked ? r.untickAll : r.tickAll}
               >
-                {allTicked ? "Unselect all" : "Select all"}
+                {allTicked ? "Deselect all" : "Select all"}
               </button>
             )}
           </div>
@@ -206,7 +206,7 @@ function HintRow({ tx }: { tx: Transaction }) {
 }
 
 /**
- * Why the numbers may not match (v0.67.0, statementHints in
+ * Why the numbers may not match (v0.68.0, statementHints in
  * statements.ts): reconciled rows after the end date, which the statement
  * leaves out; then, while the difference isn't $0.00, rows to select or to
  * unreconcile that would close it exactly, a row whose sign may be
