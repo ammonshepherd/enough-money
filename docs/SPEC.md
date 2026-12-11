@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.66.1.
+Version described: 0.66.2.
 
 ## 1. Purpose
 
@@ -629,8 +629,9 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   pill by the name: `SavedCell` in `src/views/budget/SavedCell.tsx`, solid
   purple with a small gold star once above $0.00, outlined and quiet at
   $0.00; no Assigned since v0.40.0); a desktop row adds an Assigned column.
-  The envelope icon (v0.64.1) is a plain purple envelope with a lilac flap
-  (it held two green bills before).
+  The envelope icon (v0.66.2) is a purple outline of an envelope, its flap
+  a V from the top corners (solid with a lilac flap in v0.64.1, two green
+  bills before).
   Planned and Assigned cells are buttons ("Edit
   planned amount for Groceries, currently $300.00"). Planned turns into a text
   field in place. On a phone Assigned (in the envelope sheet) opens the number pad (`PadAmount`,

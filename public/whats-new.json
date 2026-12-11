@@ -1,4 +1,5 @@
 {
+  "0.66.2": "The envelope icon on each Budget row is now a simple outline, so it looks more like an envelope.",
   "0.66.1": "The month picker in each account’s info box now sits in its own rounded box. A collapsed card shows just its name and what it owes.",
   "0.66.0": "Tap Reconcile in an account to match it to your bank statement: tick transactions until the difference is $0.00, then Finish.",
   "0.65.1": "Renaming an envelope or group works with Japanese, Chinese and Korean keyboards: Enter picks your word instead of saving early.",
