@@ -87,13 +87,15 @@
 
 /* The transactions' bar (v0.62.2) in two rows: the count, total and × on a
    thin first row; then its tools, each an icon over its name, as many as
-   fit on one line, the rest under More (SelectionBar). */
+   fit on one line, the rest under More (SelectionBar). Since v0.68.2 a
+   faint line and some space part the rows, so × (top right) is never
+   mistaken for Delete (the last tool, under it). */
 
 .tx-selection {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 2px;
+  gap: 8px;
   padding-inline: 12px 8px;
 }
 
@@ -101,6 +103,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-block-end: 6px;
+  border-block-end: 1px solid rgb(var(--on-brand-rgb) / 0.25);
 }
 
 .tx-selection .selection-summary {

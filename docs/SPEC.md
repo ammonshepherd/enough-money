@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.1.
+Version described: 0.68.2.
 
 ## 1. Purpose
 
@@ -1042,7 +1042,8 @@ picker it shows is gone).
 - Selecting rows (reconciling): a selected row is highlighted. While any is
   selected, a purple toolbar ("Selected transactions") sits under the info
   pane, in two rows (v0.62.2): first "N selected", their total (signed) and
-  × to clear; then its tools, centred, each a small icon over one word, on
+  × to clear (top right); a faint line and some space (v0.68.2) part it from
+  the tools below, so × is not mistaken for Delete under it; then its tools, centred, each a small icon over one word, on
   the purple with nothing behind them (the word underlines on hover and
   while Tags is open): Reconcile ("Mark reconciled" to screen readers, when
   one is not), Unreconcile ("Mark unreconciled", when one is), Tags, and in

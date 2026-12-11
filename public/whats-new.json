@@ -1,4 +1,5 @@
 {
+  "0.68.2": "When you select transactions, a line now separates the × from the tools, so it’s harder to tap Delete by mistake.",
   "0.68.1": "On a computer, the selected-rows tools open in the side panel, and envelope lists scroll with the mouse.",
   "0.68.0": "When a statement doesn’t match, Reconcile now suggests which transactions to select or unmark to bring the difference to $0.00.",
   "0.67.1": "Sheets on a phone now open at the top, so the keyboard no longer hides them. On a computer, Available to Assign sits above the envelopes.",
