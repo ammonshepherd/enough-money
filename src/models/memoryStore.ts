@@ -13,7 +13,7 @@ import {
   validateBackup,
   withFreshIds,
 } from "./backup";
-import { BATCH_MESSAGES, MAX_BATCH } from "./batchEdits";
+import { BATCH_MESSAGES, MAX_BATCH, MAX_PAYEE_LENGTH, cleanPayee } from "./batchEdits";
 import { UserFacingError, type DataStore, type UserSession } from "./dataStore";
 import { EXPIRED_LINK, MIN_PASSWORD_LENGTH } from "./emailLink";
 import { checkExpectedIncome, nameKey } from "./envelopePlan";
@@ -919,6 +919,57 @@ export function createMemoryStore(): DataStore {
       const changing = txs.filter((t) => t.date !== date);
       changing.forEach((t) => (t.date = date));
       b.transactions.sort((x, y) => y.date.localeCompare(x.date));
+      return changing.length;
+    },
+    async setTransactionsEnvelope(transactionIds, envelopeId) {
+      const b = budget();
+      const txs = batchOf(transactionIds);
+      const envelope = b.envelopes.find((e) => e.id === envelopeId);
+      if (!envelope) throw new UserFacingError("Envelope not found");
+      if (
+        txs.some(
+          (t) =>
+            t.isIncome ||
+            t.onCardDebt ||
+            (t.amount > 0 && b.accounts.find((a) => a.id === t.accountId)?.type === "credit_card"),
+        )
+      ) {
+        throw new UserFacingError(BATCH_MESSAGES.envelopeOnly);
+      }
+      // As the allocation triggers: never a card's payment envelope or a tracking account.
+      if (envelope.cardAccountId) {
+        throw new UserFacingError(
+          "A card's payment envelope fills itself; choose another envelope",
+        );
+      }
+      if (txs.some((t) => !b.accounts.find((a) => a.id === t.accountId)?.onBudget)) {
+        throw new UserFacingError(TRACKING_ALONE);
+      }
+      const changing = txs.filter(
+        (t) => !(t.allocations.length === 1 && t.allocations[0]!.envelopeId === envelopeId),
+      );
+      changing.forEach((t) => (t.allocations = [{ envelopeId, amount: t.amount }]));
+      return changing.length;
+    },
+    async setTransactionsPayee(transactionIds, payee) {
+      const name = cleanPayee(payee);
+      if (name.length < 1 || name.length > MAX_PAYEE_LENGTH) {
+        throw new UserFacingError(BATCH_MESSAGES.payeeName);
+      }
+      if (transactionIds.length > MAX_BATCH) throw new UserFacingError(BATCH_MESSAGES.tooMany);
+      const b = budget();
+      const unique = new Set(transactionIds);
+      const txs = b.transactions.filter((t) => unique.has(t.id));
+      if (txs.length !== unique.size) throw new UserFacingError(BATCH_MESSAGES.notFound);
+      if (txs.some((t) => b.accounts.find((a) => a.id === t.accountId)?.closedAt)) {
+        throw new UserFacingError(BATCH_MESSAGES.closed);
+      }
+      const changing = txs.filter((t) => t.payee !== name);
+      for (const t of changing) {
+        const previous = { payee: t.payee };
+        t.payee = name;
+        if (remembersPayee(t, previous)) rememberPayee(name);
+      }
       return changing.length;
     },
     async mergeTransactions(transactionIds) {

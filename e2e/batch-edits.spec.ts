@@ -30,6 +30,13 @@ const tick = (page: Page, payee: string) =>
   activityRow(page, payee).getByRole("checkbox").first().check();
 const batchDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Change ticked transactions" });
+/** Uses a tool of the bar: its button, or under More when it doesn't fit. */
+async function useTool(page: Page, name: string) {
+  const button = bar(page).getByRole("button", { name, exact: true });
+  if (await button.isVisible()) return button.click();
+  await bar(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menu", { name: "More actions" }).getByRole("menuitem", { name }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await signInWithHousehold(page);
@@ -58,10 +65,12 @@ test.beforeEach(async ({ page }) => {
 test("changes the date of ticked rows, leaving out a transfer", async ({ page }) => {
   await tick(page, "Lunch");
   await tick(page, "To savings");
-  await bar(page).getByRole("button", { name: "Change date" }).click();
+  await useTool(page, "Change date");
   const dialog = batchDialog(page);
   await expect(dialog).toContainText("1 ticked row can’t be changed together");
-  await expect(dialog).toContainText("Transfer");
+  await expect(dialog).toContainText(
+    "Can’t include this transfer because it has a matching side in another account.",
+  );
   const confirm = dialog.getByRole("button", { name: /^Change \d+ dates?$/ });
   await expect(confirm).toBeDisabled();
 
@@ -82,7 +91,7 @@ test("changes the date of ticked rows, leaving out a transfer", async ({ page })
 test("moves ticked rows to another account of the same kind", async ({ page }) => {
   await tick(page, "Lunch");
   await tick(page, "Shop");
-  await bar(page).getByRole("button", { name: "Move" }).click();
+  await useTool(page, "Move");
   const dialog = batchDialog(page);
   await expect(dialog.getByLabel("To account")).toHaveValue(/.+/);
   await expect(dialog.getByLabel("To account").locator("option")).toHaveText(["Savings"]);
@@ -102,7 +111,7 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
 }) => {
   // Shop spent the refund: deleting the refund alone leaves Groceries short.
   await tick(page, "Refund");
-  await bar(page).getByRole("button", { name: "Delete" }).click();
+  await useTool(page, "Delete");
   const dialog = batchDialog(page);
   await expect(dialog).toContainText("Groceries would be $5.00 short in January 2030");
   await expect(dialog.getByRole("button", { name: "Delete 1 transaction" })).toBeDisabled();
@@ -114,7 +123,7 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
   // Deleting the spending with it is fine.
   await tick(page, "Refund");
   await tick(page, "Shop");
-  await bar(page).getByRole("button", { name: "Delete" }).click();
+  await useTool(page, "Delete");
   await expect(dialog).toContainText("Delete 2 transactions, $0.00 for good.");
   await dialog.getByRole("button", { name: "Delete 2 transactions" }).click();
   await expect(dialog).toBeHidden();
@@ -123,10 +132,80 @@ test("refuses a delete that would leave an envelope short, until it is unticked"
   await expect(activityRow(page, "Lunch")).toBeVisible();
 });
 
+test("puts ticked rows in one envelope, explaining the rows left out", async ({ page }) => {
+  await goTo(page, "Budget");
+  await addGroupWithEnvelopes(page, "Bills", ["Phone"]);
+  await openAccount(page, "Checking");
+  await add(page, {
+    payee: "Pay day",
+    amount: "100.00",
+    date: "2030-01-06",
+    envelope: "Income (to Available to Assign)",
+    inflow: true,
+  });
+  await tick(page, "Lunch");
+  await tick(page, "To savings");
+  await tick(page, "Pay day");
+  await useTool(page, "Put in an envelope");
+  const dialog = batchDialog(page);
+  await chooseEnvelope(dialog.getByLabel("Envelope"), "Groceries");
+  await expect(dialog).toContainText("2 ticked rows can’t be changed together");
+  await expect(dialog).toContainText(
+    "Can’t include this transfer because it moves money between your own accounts, so it never takes an envelope.",
+  );
+  await expect(dialog).toContainText(
+    "Can’t include this income because giving it an envelope would take it out of Available to Assign.",
+  );
+  const confirm = dialog.getByRole("button", { name: "Put 1 transaction in envelope" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("button", { name: "Untick these 2 rows" }).click();
+  // Groceries has nothing left: Lunch would leave it short.
+  await expect(dialog).toContainText("Groceries would be $12.00 short in January 2030");
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("button", { name: "Untick the 1 row causing this" }).click();
+  await expect(dialog).toContainText("No ticked rows left to change.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+
+  // The refund pays for the purchase in its new envelope too.
+  await tick(page, "Refund");
+  await tick(page, "Shop");
+  await useTool(page, "Put in an envelope");
+  await chooseEnvelope(dialog.getByLabel("Envelope"), "Phone");
+  await expect(dialog).toContainText("Put 2 transactions, $0.00 in Phone.");
+  await dialog.getByRole("button", { name: "Put 2 transactions in envelope" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("2 rows put in Phone");
+  await expect(activityRow(page, "Shop")).toContainText("Phone");
+  await expect(activityRow(page, "Refund")).toContainText("Phone");
+});
+
+test("gives ticked rows one payee, a transfer's side and all", async ({ page }) => {
+  await tick(page, "Lunch");
+  await tick(page, "Shop");
+  await tick(page, "To savings");
+  await useTool(page, "Change payee");
+  const dialog = batchDialog(page);
+  await expect(dialog.getByRole("button", { name: /Change \d+ payees?/ })).toBeDisabled();
+  await dialog.getByLabel("Payee").fill("  Corner Market ");
+  await expect(dialog).not.toContainText("can’t be changed together");
+  await expect(dialog).toContainText("Set the payee of 3 transactions to “Corner Market”.");
+  await dialog.getByRole("button", { name: "Change 3 payees" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Payee set to Corner Market on 3 rows");
+  await expect(activityRow(page, "Lunch")).toHaveCount(0);
+  await expect(activityRow(page, "Corner Market")).toHaveCount(3);
+
+  // The saved name is suggested next time.
+  const form = await openAddTransaction(page);
+  await form.getByLabel("Payee").fill("corner");
+  await expect(form.getByRole("option", { name: /Corner Market/ })).toBeVisible();
+});
+
 test("tools that don't fit on the bar's line wait under More", async ({ page }) => {
   // The narrowest phone the app lays out for, with every tool showing
   // (one row reconciled and one not, in an account that can Move): not
-  // all seven fit on one line.
+  // all nine fit on one line.
   await page.setViewportSize({ width: 320, height: 700 });
   await tick(page, "Lunch");
   await bar(page).getByRole("button", { name: "Mark reconciled" }).click();
@@ -155,8 +234,10 @@ test("tools that don't fit on the bar's line wait under More", async ({ page }) 
   await expect(list).toHaveCount(0);
   await expect(batchDialog(page)).toBeVisible();
 
-  // Wide enough again: every tool on the line, no More.
+  // Wide enough, with fewer tools (one row: no Merge or Mark unreconciled):
+  // every tool on the line, no More.
   await page.keyboard.press("Escape");
+  await activityRow(page, "Lunch").getByRole("checkbox").first().uncheck();
   await page.setViewportSize({ width: 600, height: 700 });
   await expect(bar(page).getByRole("button", { name: "Delete" })).toBeVisible();
   await expect(more).toHaveCount(0);

@@ -79,6 +79,8 @@ export const EnvelopeIcon = () => (
     <path className="envelope-flap" d="M2.4 1.6 H19.6 L11 8.2 Z" />
   </svg>
 );
+/** An envelope outline: put ticked transactions in an envelope. */
+export const EnvelopeLineIcon = () => <Icon path="M3 6h18v12H3zM3 6l9 7 9-7" />;
 /** A payment card: the Credit card payments group bar on Budget. */
 export const CardIcon = () => <Icon path="M3 6h18v12H3zM3 10h18M6.5 14.5h4" />;
 

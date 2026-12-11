@@ -886,6 +886,22 @@ export function createSupabaseStore(
       check(error);
       return data ?? 0;
     },
+    async setTransactionsEnvelope(transactionIds, envelopeId) {
+      const { data, error } = await db().rpc("set_transactions_envelope", {
+        p_ids: transactionIds,
+        p_envelope_id: envelopeId,
+      });
+      check(error);
+      return data ?? 0;
+    },
+    async setTransactionsPayee(transactionIds, payee) {
+      const { data, error } = await db().rpc("set_transactions_payee", {
+        p_ids: transactionIds,
+        p_payee: payee,
+      });
+      check(error);
+      return data ?? 0;
+    },
     async mergeTransactions(transactionIds) {
       const { data, error } = await db().rpc("merge_transactions", { p_ids: transactionIds });
       check(error);

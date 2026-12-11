@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.66.1.
+Version described: 0.67.0.
 
 ## 1. Purpose
 
@@ -1027,8 +1027,9 @@ picker it shows is gone).
   the purple with nothing behind them (the word underlines on hover and
   while Tags is open): Reconcile ("Mark reconciled" to screen readers, when
   one is not), Unreconcile ("Mark unreconciled", when one is), Tags, and in
-  an open account Date ("Change date"), Move, Merge (from two ticked rows,
-  v0.63.0) and Delete. As many as fit stay
+  an open account Envelope ("Put in an envelope", not on a tracking
+  account) and Payee ("Change payee", both v0.67.0), Date ("Change date"),
+  Move, Merge (from two ticked rows, v0.63.0) and Delete. As many as fit stay
   on that one line in that order; the rest go under a More button after
   them, whose list shows their full names and
   drops down under it (closed by choosing, Escape or a tap outside; arrow
@@ -1063,14 +1064,24 @@ picker it shows is gone).
 - Batch actions (v0.54.0, `src/models/batchEdits.ts`, an open account
   only, not a closed one): the bar also offers Change date, Move (when
   another open account of the same kind exists: checking, card or
-  tracking) and Delete. Each opens a dialog ("Change ticked transactions",
-  `BatchDialog`) with the new date or the account to move to, and changes
-  only basic transactions: never a transfer or a split; Move only typed-in
-  ones (no import key) dated on or after the target opened; Change date
-  never before the account opened. Ticked rows that are not basic are
-  listed with the reason ("Transfer", "Split", "Imported from the bank",
-  "Before ⟨account⟩ opened") and "Untick these N rows"; nothing is skipped
-  quietly. The batch never prompts to cover: when it would leave an
+  tracking) and Delete; since v0.67.0 also Envelope (not on a tracking
+  account) and Payee. Each opens a dialog ("Change ticked transactions",
+  `BatchDialog`) with the new date, the account to move to, an envelope
+  (`EnvelopePicker`, "has $X" this month, never a card's payment
+  envelope) or a payee (`PayeePicker`, saved payees suggested). Change
+  date, Move and Delete change only basic transactions: never a transfer
+  or a split; Move only typed-in ones (no import key) dated on or after
+  the target opened; Change date never before the account opened.
+  Envelope puts the whole amount of each row in the one envelope,
+  replacing any envelope it had (outflows, and inflows as refunds); it
+  leaves out transfers, splits, card credits, Income and purchases on
+  card debt. Payee sets one name (trimmed, 1 to 200 characters) on every
+  ticked row, a transfer's side in this account (never the other side)
+  and a split as a whole too; the name joins the saved payees. Ticked
+  rows an action leaves out are listed, each with a sentence saying why
+  (v0.67.0, `batchExclusion`: "Can’t include this transfer because it
+  moves money between your own accounts, so it never takes an
+  envelope."), and "Untick these N rows"; nothing is skipped quietly. The batch never prompts to cover: when it would leave an
   envelope further below $0.00 (Remaining, or a later month's Saved after
   its release) or the budget further Over Assigned, in any month
   (`batchShortfalls` in `budgetMath.ts`), the dialog says so ("Groceries
@@ -1078,7 +1089,10 @@ picker it shows is gone).
   this" (the rows taking money from it in that month or earlier).
   Confirming is possible only once nothing is listed. Delete takes imported
   rows and warns that the next import covering their dates adds them
-  again. Each saves in one all-or-nothing step and clears the ticks.
+  again. Each saves in one all-or-nothing step (`delete_transactions`,
+  `move_transactions`, `redate_transactions`, `set_transactions_envelope`,
+  `set_transactions_payee`), clears the ticks and shows a notice ("3 rows
+  put in Groceries", "Payee set to Corner Market on 3 rows").
 - Merge duplicates (v0.63.0, `src/models/transactionMerge.ts`,
   `docs/proposals/merge-transactions.md`, an open account only): ticked
   rows that are one transaction recorded more than once (typed in and
@@ -1581,9 +1595,12 @@ Decided or wanted, but not in the app:
   reports by tag, tags set by import or income-style rules, tags in the CSV
   import preview, merging two tags.
 - Bulk actions on ticked rows on Accounts beyond Mark reconciled, Tags,
-  Change date, Move, Merge and Delete: Mark as Income, Assign to an envelope,
-  batch actions on All accounts, on transfers and splits, moving imported
-  rows, and ticking rows in To review. Open decisions are in
+  Envelope, Payee (v0.67.0), Change date, Move, Merge and Delete: Mark as
+  Income, a cover prompt for a batch (a batch is refused instead),
+  batch actions on All accounts (it stays as it is, decided in v0.67.0),
+  envelopes for transfers, splits, Income and card debt rows, changing
+  the date of or moving transfers and splits, moving imported rows, and
+  ticking rows in To review. Open decisions are in
   `docs/proposals/bulk-actions.md`.
 - Reconciliation beyond statements (statement reconciliation shipped in
   v0.66.0, `docs/proposals/statement-reconciliation.md`): locking
