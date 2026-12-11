@@ -1,4 +1,5 @@
 {
+  "0.67.2": "On a computer, the selected-rows tools open in the side panel, and envelope lists scroll with the mouse.",
   "0.67.1": "Sheets on a phone now open at the top, so the keyboard no longer hides them. On a computer, Available to Assign sits above the envelopes.",
   "0.67.0": "Added Envelope and Payee to bulk editing: select transactions in an account to give them all the same envelope or payee.",
   "0.66.2": "The envelope icon on each Budget row is now a simple outline, so it looks more like an envelope.",
