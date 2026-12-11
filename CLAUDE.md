@@ -286,7 +286,7 @@ non-card budget balances − all envelope money (P included)`.
   envelopes are reordered, renamed and moved to another group with "Move
   to…"). Renaming and moving go through `src/controllers/envelopeEdits.ts`.
 - Envelope rows run edge to edge. Line 1: the envelope icon (`EnvelopeIcon`,
-  decorative; a plain purple envelope with a lilac flap since v0.64.1),
+  decorative; a purple outline of an envelope since v0.66.2),
   name, its due day ("Due 15th", v0.57.0) and what is left
   on the right (muted at $0.00; no visible caption, screen readers hear
   "remaining"). Line 2: Saved, Planned and Spent cells (Saved first,

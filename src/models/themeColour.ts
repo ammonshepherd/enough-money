@@ -201,8 +201,7 @@ export const PURPLE: Record<Theme, Record<string, Hex>> = {
     "--on-brand-muted": "#e3d6f2",
     "--saved-quiet": "#6e5a85",
     "--sparkle-lilac": "#b48be0",
-    "--envelope-body": "#4b2a68",
-    "--envelope-flap": "#b48be0",
+    "--envelope-line": "#4b2a68",
   },
   dark: {
     "--browser-bar": "#16121b",
@@ -239,7 +238,7 @@ export const PURPLE: Record<Theme, Record<string, Hex>> = {
     "--accent": "#8f62b3",
     "--accent-text": "#c9a4ea",
     "--saved-quiet": "#b9a6d0",
-    "--envelope-body": "#6a4592",
+    "--envelope-line": "#b48be0",
   },
 };
 
@@ -248,7 +247,7 @@ const FOLLOWS_BRAND = new Set([
   "--brand",
   "--brand-hover",
   "--brand-hover-strong",
-  "--envelope-body",
+  "--envelope-line",
   "--browser-bar",
 ]);
 
