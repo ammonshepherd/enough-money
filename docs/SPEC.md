@@ -1678,6 +1678,17 @@ Decided or wanted, but not in the app:
   desktop (Collapse all groups, Go to this month and Edit groups are phone
   only); more page menu options (show unused envelopes, start or upload a
   plan at any time).
+- Starting from scratch: adding the first envelopes from the Budget page
+  when none exist yet (today groups and envelopes are made in Manage →
+  Envelopes, then filled with each group's + button).
+- Installing on a phone: an install option shown until the app is
+  installed, or always available in Manage. Today the header shows Install
+  only when the browser offers it (`useInstallPrompt`, Chrome's
+  `beforeinstallprompt`); iOS Safari never does, so it would need written
+  steps (Share → Add to Home Screen).
+- Landing page: instructions for setting EnoughMoney up from scratch
+  (signing in, a household, accounts, envelopes, the first import and
+  plan).
 - Payees: rules that turn a bank description into a payee at import
   (e.g. "POS WALMART #1234" → "Walmart", like income rules); adding a
   payee in Manage without a transaction. Decided against for now
