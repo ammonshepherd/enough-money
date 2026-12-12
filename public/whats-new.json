@@ -1,4 +1,5 @@
 {
+  "0.68.3": "When an envelope runs short, money set aside to pay a credit card is no longer offered to cover it, so covering never adds card debt.",
   "0.68.2": "When you select transactions, a line now separates the × from the tools, so it’s harder to tap Delete by mistake.",
   "0.68.1": "On a computer, the selected-rows tools open in the side panel, and envelope lists scroll with the mouse.",
   "0.68.0": "When a statement doesn’t match, Reconcile now suggests which transactions to select or unmark to bring the difference to $0.00.",

@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.2.
+Version described: 0.68.3.
 
 ## 1. Purpose
 
@@ -320,7 +320,9 @@ These are implemented in `budgetMath.ts` and the controllers:
   another envelope is chosen) this
   envelope's Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"),
   and the picker ("Then cover $X from") covers the rest from other
-  envelopes with enough to give this month (moved) or Available to Assign
+  envelopes with enough to give this month (moved; never a card's payment
+  envelope, v0.68.3, `coverSources`: that money is set aside to pay the
+  card, so taking it would only add card debt) or Available to Assign
   (assigned), shown last and disabled when it cannot. If neither can cover it, saving is blocked with an explanation (card
   payments never suggest Uncategorized). Cover actions happen in the
   transaction's month.
