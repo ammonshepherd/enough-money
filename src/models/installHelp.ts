@@ -1,5 +1,5 @@
 /**
- * Manage → Install on Phone (v0.68.4): which help the page shows. Display
+ * Manage → Install on Phone (v0.68.5): which help the page shows. Display
  * only.
  *
  * - "installed": the app is running from the home screen already.

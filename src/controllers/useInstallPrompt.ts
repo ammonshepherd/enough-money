@@ -16,7 +16,7 @@ function runningStandalone(): boolean {
 /**
  * Captures the browser's "install this app" offer so the header can show
  * an Install button. `install` is null when installing is not available.
- * `help` says what Manage → Install on Phone shows (v0.68.4); it turns to
+ * `help` says what Manage → Install on Phone shows (v0.68.5); it turns to
  * "installed" once the browser reports the app installed.
  */
 export function useInstallPrompt(): {

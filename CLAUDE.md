@@ -386,7 +386,7 @@ non-card budget balances − all envelope money (P included)`.
   list of options, each opening its own page (`#manage/<option>`,
   `manageSection` in `src/models/routes.ts`; old `#settings…` links are
   rewritten, `#manage/password` and `#manage/email` open Account Info).
-  The list is in groups: Settings (Appearance; Install on Phone, v0.68.4,
+  The list is in groups: Settings (Appearance; Install on Phone, v0.68.5,
   the browser's Install offer or the phone's home screen steps,
   `installHelp` in `src/models/installHelp.ts`; Account Info, one page with
   Display name, Change email and Change password; Household, whose line is
@@ -607,9 +607,17 @@ non-card budget balances − all envelope money (P included)`.
   date, stored in `envelope_goals` (its own table, not per month). Display
   only, like Planned: a goal changes no other number. At most one active
   goal per envelope; never on a card's payment envelope (a trigger). The
-  envelope sheet shows a ring of the envelope's money (Saved + Remaining)
-  against the goal and what is left to assign a month, a week and a day
-  (rounded up to the cent; the current month counts as time left). Met: a
+  envelope sheet shows a ring of the envelope's money (Saved + Remaining,
+  in today's month) against the goal, what is to go and the time left
+  (said once: "15 days left", "3 months, 19 days left"), and a pace that
+  goes a month at a time (decided in v0.68.4): this month's share is
+  (goal − Saved carried in) ÷ months through the goal's month, this one
+  included, fixed for the month, so assigning it never shrinks it; a note
+  says what is still to assign this month ("Assign $X", "$X of $Y left to
+  assign") or "On track", what the envelope gained this month counting
+  (spending lowers it); "Then $X a month through ⟨month⟩" is what each
+  later month needs once this month's share is in (rounded up to the
+  cent). Only monthly amounts, never a pace a week or a day. Met: a
   full ring, "Goal reached" and Archive goal (kept with `archived_at`, no
   longer shown; a new goal can be set). Past its date unmet: "$X short,
   date passed", no per-period figures. Set with a date from today on.

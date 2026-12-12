@@ -39,7 +39,7 @@ function AndroidSteps() {
 }
 
 /**
- * Manage → Install on Phone (v0.68.4): puts EnoughMoney on the home
+ * Manage → Install on Phone (v0.68.5): puts EnoughMoney on the home
  * screen. The browser's own Install offer when it has one, else the steps
  * for this phone (or for both kinds), or a word that it is installed.
  */

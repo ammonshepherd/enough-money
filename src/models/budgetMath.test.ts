@@ -413,54 +413,100 @@ describe("laterReleaseCuts", () => {
 
 describe("goalProgress", () => {
   const goal = { amount: 120_000, date: "2027-03-31" };
+  /** The envelope this month: Saved carried in, and its money now. */
+  const at = (savedAtStart: number, envelopeMoney = savedAtStart) => ({
+    savedAtStart,
+    envelopeMoney,
+  });
+  const year = { amount: 120_000, date: "2027-11-30" }; // $1,200 over 12 months from December
 
-  it("spreads what is left over the months, weeks and days to the goal date", () => {
-    const p = goalProgress(goal, 20_000, "2026-11-19");
+  it("gives this month a share that stays put while it is assigned", () => {
+    const fresh = goalProgress(year, at(0), "2026-12-12");
+    expect(fresh.months).toBe(12);
+    expect(fresh.thisMonth).toEqual({ month: "2026-12", share: 10_000, done: 0, left: 10_000 });
+    expect(fresh.perMonth).toBe(10_000);
+
+    // Assigning the $100: the month is done and later months still need $100.
+    const done = goalProgress(year, at(0, 10_000), "2026-12-12");
+    expect(done).toMatchObject({ left: 110_000, perMonth: 10_000 });
+    expect(done.thisMonth).toMatchObject({ share: 10_000, done: 10_000, left: 0 });
+  });
+
+  it("lowers later months when this month gets more, and keeps them when it gets less", () => {
+    const more = goalProgress(year, at(0, 15_000), "2026-12-12");
+    expect(more.thisMonth.left).toBe(0);
+    expect(more.perMonth).toBe(9_546); // $1,050 ÷ 11, rounded up
+
+    const less = goalProgress(year, at(0, 6_000), "2026-12-12");
+    expect(less.thisMonth.left).toBe(4_000);
+    expect(less.perMonth).toBe(10_000);
+  });
+
+  it("starts each month from what was carried in", () => {
+    // Three months on track: $300 carried into March, 9 months left.
+    const p = goalProgress(year, at(30_000), "2027-03-02");
+    expect(p.thisMonth).toMatchObject({ share: 10_000, left: 10_000 });
+    expect(p.perMonth).toBe(10_000);
+  });
+
+  it("counts spending this month against the share", () => {
+    // $100 assigned, $30 spent: $70 gained, $30 still to assign.
+    const p = goalProgress(year, at(0, 7_000), "2026-12-12");
+    expect(p.thisMonth).toMatchObject({ done: 7_000, left: 3_000 });
+  });
+
+  it("asks for all of it in the goal's month", () => {
+    const geico = goalProgress({ amount: 35_560, date: "2026-12-27" }, at(0), "2026-12-12");
+    expect(geico).toMatchObject({ months: 1, days: 15, perMonth: 0 });
+    expect(geico.timeLeft).toEqual({ months: 0, days: 15 });
+    expect(geico.thisMonth.left).toBe(35_560);
+  });
+
+  it("gives the time left once, as calendar months and days", () => {
+    expect(goalProgress(goal, at(20_000), "2026-12-12").timeLeft).toEqual({ months: 3, days: 19 });
+    expect(goalProgress(goal, at(20_000), "2026-12-31").timeLeft).toEqual({ months: 3, days: 0 });
+    expect(goalProgress(goal, at(20_000), "2027-01-31").timeLeft).toEqual({ months: 2, days: 0 });
+    expect(goalProgress(goal, at(20_000), "2027-03-01").timeLeft).toEqual({ months: 0, days: 30 });
+  });
+
+  it("counts what is to go, the months and the days to the goal", () => {
+    const p = goalProgress(goal, at(20_000), "2026-11-19");
     expect(p).toMatchObject({ status: "open", goal: 120_000, have: 20_000, left: 100_000 });
     expect(p.fraction).toBeCloseTo(1 / 6);
-    // November (this month) through March; Nov 19 through Mar 31; 133 days in sevens.
-    expect([p.months, p.days, p.weeks]).toEqual([5, 133, 19]);
-    // Rounded up to the cent, so assigning them reaches the goal.
-    expect([p.perMonth, p.perWeek, p.perDay]).toEqual([20_000, 5_264, 752]);
+    // November (this month) through March; Nov 19 to Mar 31 is 132 days.
+    expect([p.months, p.days]).toEqual([5, 132]);
+    // $1,000 over 5 months, rounded up: $200 now and $200 each month after.
+    expect([p.thisMonth.left, p.perMonth]).toEqual([20_000, 20_000]);
   });
 
   it("is met once the envelope money reaches the goal, whatever the date", () => {
     for (const today of ["2026-11-19", "2027-05-01"]) {
-      expect(goalProgress(goal, 130_000, today)).toMatchObject({
-        status: "met",
-        left: 0,
-        fraction: 1,
-        perMonth: 0,
-        perWeek: 0,
-        perDay: 0,
-      });
+      const p = goalProgress(goal, at(130_000), today);
+      expect(p).toMatchObject({ status: "met", left: 0, fraction: 1, perMonth: 0 });
+      expect(p.thisMonth.left).toBe(0);
     }
   });
 
   it("is past once the date has gone by unmet, with nothing per period", () => {
-    expect(goalProgress(goal, 50_000, "2027-04-01")).toMatchObject({
+    expect(goalProgress(goal, at(50_000), "2027-04-01")).toMatchObject({
       status: "past",
       left: 70_000,
       days: 0,
       perMonth: 0,
-      perDay: 0,
     });
   });
 
   it("asks for all of it on the goal date itself", () => {
-    expect(goalProgress(goal, 100_000, "2027-03-31")).toMatchObject({
-      status: "open",
-      months: 1,
-      weeks: 1,
-      days: 1,
-      perMonth: 20_000,
-      perWeek: 20_000,
-      perDay: 20_000,
-    });
+    const p = goalProgress(goal, at(100_000), "2027-03-31");
+    expect(p).toMatchObject({ status: "open", months: 1, days: 0, perMonth: 0 });
+    expect(p.thisMonth.left).toBe(20_000);
   });
 
   it("counts a short envelope as holding nothing", () => {
-    expect(goalProgress(goal, -500, "2026-11-19")).toMatchObject({ have: 0, left: 120_000 });
+    expect(goalProgress(goal, at(0, -500), "2026-11-19")).toMatchObject({
+      have: 0,
+      left: 120_000,
+    });
   });
 });
 

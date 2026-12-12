@@ -395,7 +395,7 @@ button.manage-row:hover {
   font-weight: 700;
 }
 
-/* v0.68.4: Install on Phone. Numbered steps, and the Install button's
+/* v0.68.5: Install on Phone. Numbered steps, and the Install button's
    icon beside its words. */
 .install-page h3 {
   margin: 1rem 0 0;
