@@ -386,7 +386,9 @@ non-card budget balances − all envelope money (P included)`.
   list of options, each opening its own page (`#manage/<option>`,
   `manageSection` in `src/models/routes.ts`; old `#settings…` links are
   rewritten, `#manage/password` and `#manage/email` open Account Info).
-  The list is in groups: Settings (Appearance; Account Info, one page with
+  The list is in groups: Settings (Appearance; Install on Phone, v0.68.4,
+  the browser's Install offer or the phone's home screen steps,
+  `installHelp` in `src/models/installHelp.ts`; Account Info, one page with
   Display name, Change email and Change password; Household, whose line is
   its name; Sign Out), Budget (Envelopes, Import Envelope Plan, Backup,
   Restore from Backup in red), Transactions (Payees, Tags, Income Rules)

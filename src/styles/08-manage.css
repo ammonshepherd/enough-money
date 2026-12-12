@@ -395,6 +395,38 @@ button.manage-row:hover {
   font-weight: 700;
 }
 
+/* v0.68.4: Install on Phone. Numbered steps, and the Install button's
+   icon beside its words. */
+.install-page h3 {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+}
+
+.install-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.5rem;
+}
+
+.install-page .primary-button {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.install-page .primary-button svg {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 /* v0.47.0: the plain "Give Feedback" link that ends every page. */
 .page-footer {
   margin-block-start: 2.5rem;
