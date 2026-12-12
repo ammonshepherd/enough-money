@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.4.
+Version described: 0.68.5.
 
 ## 1. Purpose
 
@@ -1287,7 +1287,8 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
   a chevron:
   - **Settings:** Appearance ("Light, dark or match this device", v0.48.0:
     Match system, Light or Dark, and the theme colour since v0.49.0; see
-    §8), Account Info ("Your display name, email and password", below),
+    §8), Install on Phone ("Put EnoughMoney on your home screen",
+    v0.68.5, below), Account Info ("Your display name, email and password", below),
     Household (its line is the household's name; below), and Sign Out
     ("Leave EnoughMoney on this device", a button with no chevron; a
     phone also has it in the page menu).
@@ -1306,6 +1307,19 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
 
 Bank CSVs are imported from each account (Accounts → Import CSV, §6); Manage
 has no Import transactions since v0.46.0.
+
+**Install on Phone** (`#manage/install`, v0.68.5, `src/views/InstallApp.tsx`,
+display only; which case shows is `installHelp` in `src/models/installHelp.ts`):
+
+- Running from the home screen already (or just installed): "EnoughMoney is
+  installed on this device" and nothing else.
+- The browser offers installing (Chrome on Android or a computer, the same
+  offer as the header's Install button): an Install EnoughMoney button.
+- An iPhone or iPad (whose browsers never offer it; an iPad asking for the
+  desktop site is told apart from a Mac by touch): Safari's steps, Share,
+  Add to Home Screen, Add.
+- Anything else: the steps for iPhone or iPad and for Android (Chrome's
+  menu, Add to Home screen, Install).
 
 **Account Info** (`#manage/account`, v0.52.0, `src/views/SignInSettings.tsx`;
 the old `#manage/password` and `#manage/email` open it) shows three cards

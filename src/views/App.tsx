@@ -3,6 +3,7 @@ import { useAppUpdate } from "../controllers/useAppUpdate";
 import { useBudget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
 import { useInstallPrompt } from "../controllers/useInstallPrompt";
+import type { InstallHelp } from "../models/installHelp";
 import { useNotice } from "../controllers/useNotice";
 import { useEmailLink } from "../controllers/useEmailLink";
 import { useDesktop, useSidebar } from "../controllers/useLayout";
@@ -62,7 +63,7 @@ export function App() {
     store,
     session.status === "signedIn" ? session.session.userId : null,
   );
-  const { install } = useInstallPrompt();
+  const { install, help: installHelp } = useInstallPrompt();
   const update = useAppUpdate();
   // The budget itself shows only once the email link (if any) is dealt with.
   const linkOpen = emailLink.state.status === "waiting" || emailLink.state.status === "checking";
@@ -152,6 +153,7 @@ export function App() {
             session={session.session}
             desktop={desktop}
             install={install}
+            installHelp={installHelp}
           />
         )}
       </div>
@@ -172,10 +174,12 @@ function SignedInApp({
   session,
   desktop,
   install,
+  installHelp,
 }: {
   session: UserSession;
   desktop: boolean;
   install: Install;
+  installHelp: InstallHelp;
 }) {
   const notice = useNotice();
   const budget = useBudget(store, notice.show);
@@ -282,6 +286,8 @@ function SignedInApp({
         onSignOut={store.signOut}
         desktop={desktop}
         section={manageOpen}
+        install={install}
+        installHelp={installHelp}
       />
     ),
   };
