@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.3.
+Version described: 0.68.4.
 
 ## 1. Purpose
 
@@ -242,14 +242,22 @@ These are implemented in `budgetMath.ts` and the controllers:
 - **Envelope goals** (v0.44.0, `goalProgress` in `budgetMath.ts`, display
   only like Planned: a goal changes no other number). A goal is an amount
   to have in an envelope by a date (`envelope_goals`, `src/models/goals.ts`).
-  Progress counts the envelope's money (Saved + Remaining) in the month
-  shown, never below $0.00. Left = goal − that money (never below $0.00).
-  Met when left is $0.00 (whatever the date); past when the date is before
-  today and not met; otherwise per month = left ÷ months from today's month
-  through the goal's month (this month counts), per day = left ÷ days from
-  today through the goal date, per week = left ÷ those days in sevens
-  (rounded up); each rounded up to the cent, so assigning it reaches the
-  goal. A goal is set with a date from today on (the app's check; the
+  Progress counts the envelope's money (Saved + Remaining) in today's
+  month, whichever month the page shows, never below $0.00. Left = goal −
+  that money (never below $0.00). Met when left is $0.00 (whatever the
+  date); past when the date is before today and not met. Otherwise the
+  pace goes a month at a time (v0.68.4): this month's share = (goal −
+  Saved carried into this month) ÷ months from this month through the
+  goal's month, fixed while the month goes on, so assigning it never
+  shrinks it. What the envelope gained this month (assigned and moved in,
+  refunds, less spending; releasing Saved gains nothing) counts toward it; what is still to
+  assign this month = share − that (never below $0.00, at most left).
+  Each later month = (left − what is still to assign this month) ÷ the
+  months after this one, so assigning more than the share lowers later
+  months and less leaves them as they were. Both are rounded up to the
+  cent, so assigning them reaches the goal. Only monthly amounts: no pace
+  a week or a day (decided in v0.68.4). The time left counts days from
+  tomorrow through the goal date. A goal is set with a date from today on (the app's check; the
   database takes any date, since goal dates pass).
 
 - **Envelope due days** (v0.57.0, `src/models/dueDates.ts`, display only
@@ -714,9 +722,13 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
     goals): "Set a goal…" opens Goal amount and "Reach it by" (a date, today
     or later) with Save goal and Cancel. Once set: a ring filled to the
     envelope's money (Saved + Remaining, this month) against the goal, the
-    amount, "by ⟨Mar 31, 2027⟩", "$X saved · N%", then "$Y to go" with
-    what to assign a month, a week and a day and "N months · N weeks · N
-    days left", and Edit goal (the form, with Remove goal). Met: a full
+    amount, "by ⟨Mar 31, 2027⟩", "$X saved · N%", then "$Y to go · ⟨time
+    left⟩" (said once, as calendar months and days: "15 days left", "3
+    months, 19 days left", "due today"; v0.68.4), a note for this month
+    ("Assign $X in December", "$X of $Y left to assign in December", or
+    a green "✓ On track for December"), then "Then $Z a month through
+    ⟨November 2027⟩" (not in the goal's own month), and Edit goal (the
+    form, with Remove goal). Met: a full
     green ring with a tick, "Goal reached" and Archive goal (kept, no
     longer shown; "Set a goal…" again). Past its date unmet: "$Y short,
     date passed" (orange) with no per-period figures;

@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import {
   buildBudgetMonth,
   canMoveIn,
+  envelopeAsOf,
+  envelopeHistories,
   goalProgress,
   groupLeft,
   givable,
@@ -117,10 +119,16 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     budget.notify(assignedNotice(envelope(envelopeId).name, amount));
   };
 
-  /** The envelope's active goal and how it stands (never on a card's payment envelope). */
+  /**
+   * The envelope's active goal and how it stands today (never on a card's
+   * payment envelope): worked out from this month's envelope, whichever
+   * month the page shows.
+   */
   const goalOf = (row: EnvelopeRow) => {
     const goal = row.card ? null : activeGoal(data.goals, row.id);
-    return goal && { ...goal, progress: goalProgress(goal, row.envelopeMoney, todayIso()) };
+    if (!goal) return null;
+    const now = envelopeAsOf(envelopeHistories(data).get(row.id) ?? [], currentMonth());
+    return { ...goal, progress: goalProgress(goal, now, todayIso()) };
   };
 
   /** The envelope's due day (1–31), or null for none. */

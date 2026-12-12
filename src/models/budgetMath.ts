@@ -1169,16 +1169,21 @@ export function coverSources(
 
 /**
  * How an envelope stands against its goal (display only, like Planned: it
- * changes no other number). Progress counts the envelope's money
- * (Saved + Remaining).
+ * changes no other number), as of today. Progress counts the envelope's
+ * money this month (Saved + Remaining).
  *
  * - "met": the money reaches the goal amount (whatever the date).
  * - "past": the goal date is before today and the goal is not met.
- * - "open": still time; `perMonth`, `perWeek` and `perDay` are what is left
- *   to reach (`left`) spread over the time left, each rounded up to the cent
- *   so assigning them reaches the goal. The time left counts this month
- *   (months from today's month through the goal's month), and days from
- *   today through the goal date; weeks are those days in sevens, rounded up.
+ * - "open": still time. The pace is worked out a month at a time (v0.68.4):
+ *   this month's share is what was still to go when the month began
+ *   (goal − Saved carried in) spread over the months left, this month
+ *   included, rounded up to the cent. It stays put while the month goes on,
+ *   so assigning it does not shrink it. What the envelope has gained this
+ *   month (assigned and moved in, refunds, less spending) counts toward the
+ *   share; `thisMonth.left` is what is still to assign for it. `perMonth` is
+ *   what each later month needs once this month's share is in, so assigning
+ *   more than the share lowers it and less leaves it as it was. Only
+ *   monthly amounts: no pace a week or a day (decided in v0.68.4).
  */
 export interface GoalProgress {
   status: "open" | "met" | "past";
@@ -1189,12 +1194,24 @@ export interface GoalProgress {
   left: Cents;
   /** have ÷ goal, from 0 to 1. */
   fraction: number;
-  months: number;
-  weeks: number;
+  /** Days from today to the goal date, not counting today (0 on the date itself). */
   days: number;
+  /** The same time as whole calendar months and the days after them. */
+  timeLeft: { months: number; days: number };
+  /** Months to assign in: this month through the goal's month. */
+  months: number;
+  /** This month's part of the pace (all 0 unless "open"). */
+  thisMonth: {
+    month: Month;
+    /** This month's share, fixed when the month began. */
+    share: Cents;
+    /** What the envelope gained this month toward it (never below 0). */
+    done: Cents;
+    /** What is still to assign this month: share − done, never below 0. */
+    left: Cents;
+  };
+  /** What to assign each month after this one; 0 when this is the goal's month. */
   perMonth: Cents;
-  perWeek: Cents;
-  perDay: Cents;
 }
 
 const dayNumber = (date: IsoDate) => {
@@ -1207,32 +1224,65 @@ const monthNumber = (month: Month) => {
   return y * 12 + m;
 };
 
+/** Whole calendar months from `from` to `to` (a later date), then the days after them. */
+function monthsAndDays(from: IsoDate, to: IsoDate): { months: number; days: number } {
+  const [fy, fm, fd] = from.split("-").map(Number) as [number, number, number];
+  const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
+  let months = ty * 12 + tm - (fy * 12 + fm);
+  if (td < fd) months -= 1;
+  if (months <= 0) return { months: 0, days: Math.max(0, dayNumber(to) - dayNumber(from)) };
+  // The same day `months` months on, on the month's last day when it is shorter.
+  const index = fy * 12 + (fm - 1) + months;
+  const year = Math.floor(index / 12);
+  const mon = index % 12;
+  const lastDay = new Date(Date.UTC(year, mon + 1, 0)).getUTCDate();
+  const anchor = Date.UTC(year, mon, Math.min(fd, lastDay)) / 86_400_000;
+  return { months, days: dayNumber(to) - anchor };
+}
+
+/**
+ * `now` is the envelope this month (today's month, whatever month the page
+ * shows): Saved carried in, and its money now.
+ */
 export function goalProgress(
   goal: { amount: Cents; date: IsoDate },
-  envelopeMoney: Cents,
+  now: { savedAtStart: Cents; envelopeMoney: Cents },
   today: IsoDate,
 ): GoalProgress {
   assertCents(goal.amount, "goal");
-  assertCents(envelopeMoney, "envelope money");
-  const have = Math.max(0, envelopeMoney);
+  assertCents(now.envelopeMoney, "envelope money");
+  assertCents(now.savedAtStart, "saved at start");
+  const have = Math.max(0, now.envelopeMoney);
   const left = Math.max(0, goal.amount - have);
   const fraction = goal.amount > 0 ? Math.min(1, have / goal.amount) : 1;
-  const days = Math.max(0, dayNumber(goal.date) - dayNumber(today) + 1);
-  const months = Math.max(0, monthNumber(monthOf(goal.date)) - monthNumber(monthOf(today)) + 1);
-  const weeks = Math.ceil(days / 7);
-  const status = left === 0 ? "met" : days === 0 ? "past" : "open";
-  const per = (count: number) => (status === "open" && count > 0 ? Math.ceil(left / count) : 0);
-  return {
+  const status = left === 0 ? "met" : goal.date < today ? "past" : "open";
+  const month = monthOf(today);
+  const base = {
     status,
     goal: goal.amount,
     have,
     left,
     fraction,
-    months,
-    weeks,
+    days: 0,
+    timeLeft: { months: 0, days: 0 },
+    months: 0,
+    thisMonth: { month, share: 0, done: 0, left: 0 },
+    perMonth: 0,
+  } satisfies GoalProgress;
+  if (status !== "open") return base;
+
+  const days = dayNumber(goal.date) - dayNumber(today);
+  const months = monthNumber(monthOf(goal.date)) - monthNumber(month) + 1;
+  const atStart = Math.max(0, goal.amount - Math.max(0, now.savedAtStart));
+  const share = Math.ceil(atStart / months);
+  const done = Math.max(0, now.envelopeMoney - now.savedAtStart);
+  const thisLeft = Math.min(left, Math.max(0, share - done));
+  return {
+    ...base,
     days,
-    perMonth: per(months),
-    perWeek: per(weeks),
-    perDay: per(days),
+    timeLeft: monthsAndDays(today, goal.date),
+    months,
+    thisMonth: { month, share, done, left: thisLeft },
+    perMonth: months > 1 ? Math.ceil((left - thisLeft) / (months - 1)) : 0,
   };
 }
