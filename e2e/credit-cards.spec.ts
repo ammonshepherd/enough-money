@@ -170,6 +170,41 @@ test("pay a card from checking, covering what the payment envelope lacks", async
   await expect(sheet).toContainText("Extra paid $100.00 this month · $100.00 this year");
 });
 
+test("the cover prompt never takes money set aside for a card", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "1000" });
+  await addGroupWithEnvelopes(page, "Everyday", ["Groceries", "Fun"]);
+  await editCell(page, "Groceries", "assigned", "100");
+  await editCell(page, "Fun", "assigned", "100");
+  await goTo(page, "Accounts");
+  await addAccount(page, { name: "Visa", owed: "0" });
+
+  // A $50 card purchase from Fun moves $50 into Visa payment.
+  await goTo(page, "Budget");
+  let dialog = await openAddTransaction(page);
+  await dialog.getByLabel("Account").selectOption({ label: "Visa" });
+  await dialog.getByLabel("Amount").fill("50");
+  await dialog.getByLabel("Payee").fill("Cinema");
+  await chooseEnvelope(dialog.getByLabel("Envelope"), "Fun");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(envelope(page, "Visa payment").locator(".envelope-remaining")).toHaveText("$50.00");
+
+  // $150 of groceries leaves Groceries $50 short: Fun may cover it, Visa payment may not.
+  dialog = await openAddTransaction(page);
+  await dialog.getByLabel("Account").selectOption({ label: "Checking" });
+  await dialog.getByLabel("Amount").fill("150");
+  await dialog.getByLabel("Payee").fill("Market");
+  await chooseEnvelope(dialog.getByLabel("Envelope"), "Groceries");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  const cover = dialog.getByRole("alertdialog");
+  await expect(cover).toContainText("Groceries would be $50.00 short");
+  const choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  await expect(choices.filter({ hasText: "Fun" })).toHaveCount(1);
+  await expect(choices.filter({ hasText: "Available to Assign" })).toHaveCount(1);
+  await expect(choices.filter({ hasText: "Visa payment" })).toHaveCount(0);
+});
+
 test("a payment nothing can cover is not suggested as Uncategorized", async ({ page }) => {
   await signInWithHousehold(page);
   await addAccount(page, { name: "Checking" });

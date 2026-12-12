@@ -230,8 +230,9 @@ non-card budget balances − all envelope money (P included)`.
      cover (chosen by default; covering the whole shortfall leaves Saved
      alone),
   3. otherwise (always when editing), or when another choice is picked:
-     release from this envelope's Saved, then move from another envelope or
-     assign the rest from Available to Assign.
+     release from this envelope's Saved, then move from another envelope
+     (never a card's payment envelope, v0.68.3: that would only add card
+     debt) or assign the rest from Available to Assign.
      A card payment that its payment envelope's own Saved covers needs no
      prompt (decided in v0.64.0, `quietRelease` in `useTransactionEntry.ts`):
      that Saved is released by itself, since it was set aside to pay the

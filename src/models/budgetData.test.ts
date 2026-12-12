@@ -575,6 +575,39 @@ describe("coverSources", () => {
     expect(coverSources(view, "food", 1_000).map((e) => e.id)).toEqual(["fun"]);
     expect(coverSources(view, "food", 2_000)).toEqual([]);
   });
+
+  it("never offers a card's payment envelope", () => {
+    const data = household();
+    data.accounts.push({
+      id: "card",
+      name: "Card",
+      type: "credit_card",
+      openingBalance: 0,
+      openingDate: "2026-10-01",
+      onBudget: true,
+      closedAt: null,
+      importFormat: null,
+    });
+    data.envelopes.push({
+      id: "card-pay",
+      groupId: "g",
+      name: "Card",
+      position: 2,
+      cardAccountId: "card",
+      dueDay: null,
+    });
+    data.envelopeMonths.push({
+      envelopeId: "card-pay",
+      month: "2026-10",
+      assigned: 50_000,
+      released: 0,
+      planned: 0,
+    });
+    const view = buildBudgetMonth(data, "2026-10");
+    // The card's payment envelope holds $500, more than Fun, but only Fun is offered.
+    expect(view.groups[0]!.envelopes.find((e) => e.id === "card-pay")?.remaining).toBe(50_000);
+    expect(coverSources(view, "food", 2_000).map((e) => e.id)).toEqual(["fun"]);
+  });
 });
 
 describe("envelopes in use per month", () => {

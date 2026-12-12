@@ -1152,7 +1152,11 @@ export function batchShortfalls(
   return shortfalls;
 }
 
-/** Envelopes that could give `amount` in `month` without going negative (cover step 2). */
+/**
+ * Envelopes that could give `amount` in `month` without going negative
+ * (cover step 3). Never a card's payment envelope (v0.68.3): its money is
+ * set aside to pay the card, so taking it would only leave more card debt.
+ */
 export function coverSources(
   view: BudgetMonthView,
   excludeId: string,
@@ -1160,7 +1164,7 @@ export function coverSources(
 ): EnvelopeRow[] {
   return view.groups
     .flatMap((g) => g.envelopes)
-    .filter((e) => e.id !== excludeId && givable(e) >= amount);
+    .filter((e) => e.id !== excludeId && !e.card && givable(e) >= amount);
 }
 
 /**
