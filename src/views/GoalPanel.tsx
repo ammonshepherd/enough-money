@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { GoalProgress } from "../models/budgetMath";
 import { centsToInput } from "../models/money";
-import { formatLongDay, todayIso } from "../models/month";
+import { formatLongDay, formatMonth, monthOf, todayIso } from "../models/month";
 import type { EnvelopeGoal } from "../models/types";
 import { AmountInput } from "./AmountInput";
 import { ErrorMessage, Money } from "./components";
@@ -11,8 +11,11 @@ type Goal = EnvelopeGoal & { progress: GoalProgress };
 
 /**
  * The envelope sheet's goal: progress as a ring (the envelope's money,
- * Saved + Remaining, against the goal) and what is still to assign per month,
- * week and day to reach it by its date. Display only, like Planned.
+ * Saved + Remaining, against the goal), what is to go and the time left, a
+ * note for this month (what to assign, what is left to assign, or on track)
+ * and what each later month needs. Only monthly amounts, never a week or a
+ * day (decided in v0.68.4: too many paces confused). Display only, like
+ * Planned.
  * Met: a full ring, "Goal reached" and Archive goal. Past its date: how much
  * short. Without a goal: "Set a goal…".
  */
@@ -94,31 +97,14 @@ export function GoalPanel({
       {p.status === "open" && (
         <div className="goal-pace">
           <p className="goal-status">
-            <Money cents={p.left} /> to go
+            <Money cents={p.left} /> to go · {timeLeftText(p)}
           </p>
-          <dl>
-            <div>
-              <dt>a month</dt>
-              <dd>
-                <Money cents={p.perMonth} />
-              </dd>
-            </div>
-            <div>
-              <dt>a week</dt>
-              <dd>
-                <Money cents={p.perWeek} />
-              </dd>
-            </div>
-            <div>
-              <dt>a day</dt>
-              <dd>
-                <Money cents={p.perDay} />
-              </dd>
-            </div>
-          </dl>
-          <p className="goal-left">
-            {count(p.months, "month")} · {count(p.weeks, "week")} · {count(p.days, "day")} left
-          </p>
+          <MonthNote progress={p} />
+          {p.perMonth > 0 && (
+            <p className="goal-then">
+              Then <Money cents={p.perMonth} /> a month through {formatMonth(monthOf(goal.date))}
+            </p>
+          )}
         </div>
       )}
 
@@ -143,6 +129,46 @@ export function GoalPanel({
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** "15 days left", "3 months, 19 days left", "Due today": the time to the goal date, said once. */
+function timeLeftText({ days, timeLeft }: GoalProgress) {
+  if (days === 0) return "due today";
+  const parts = [
+    timeLeft.months > 0 ? count(timeLeft.months, "month") : "",
+    timeLeft.days > 0 ? count(timeLeft.days, "day") : "",
+  ].filter(Boolean);
+  return `${parts.join(", ")} left`;
+}
+
+/**
+ * This month's part of the goal: what to assign, what is still left to
+ * assign, or that the month is on track. The share is fixed when the month
+ * begins, so assigning it never moves it.
+ */
+function MonthNote({ progress: p }: { progress: GoalProgress }) {
+  const { share, left } = p.thisMonth;
+  const monthName = formatMonth(p.thisMonth.month).split(" ")[0];
+  if (left === 0) {
+    return (
+      <p className="goal-month on-track">
+        <span aria-hidden="true">✓</span> On track for {monthName}
+      </p>
+    );
+  }
+  return (
+    <p className="goal-month">
+      {left < share ? (
+        <>
+          <Money cents={left} /> of <Money cents={share} /> left to assign in {monthName}
+        </>
+      ) : (
+        <>
+          Assign <Money cents={left} /> in {monthName}
+        </>
+      )}
+    </p>
+  );
+}
 
 /** A ring filled to `fraction` (0 to 1); decorative, the numbers are in text beside it. */
 function GoalRing({ fraction, met }: { fraction: number; met: boolean }) {
