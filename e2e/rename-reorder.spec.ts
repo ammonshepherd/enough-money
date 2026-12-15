@@ -26,8 +26,14 @@ async function drag(handle: Locator, target: Locator) {
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  // A few steps, so the drag library sees the pointer travel.
-  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, { steps: 12 });
+  // A few steps, so the drag library sees the pointer travel. Aim past the
+  // target's middle in the direction of travel, never exactly on it: on a
+  // slow machine (WebKit in CI) the rows are still sliding when the pointer
+  // arrives, and a drop on the middle could go to the neighbour.
+  const towards = to.y < from.y ? 0.25 : 0.75;
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height * towards, { steps: 12 });
+  // Let the library measure the rows where they have settled before the drop.
+  await page.waitForTimeout(150);
   await page.mouse.up();
   // The drag library ignores clicks for 50 ms after a drop (so the drop is
   // not also a tap); a person never clicks that fast, but a test would.
