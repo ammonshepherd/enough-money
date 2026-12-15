@@ -3,17 +3,25 @@ import { openManage, signInWithHousehold } from "./helpers";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+/** A desktop browser: neither an iPhone nor an Android phone. */
+const OTHER =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
-test("Install on Phone: steps for both phones when the browser offers nothing", async ({
-  page,
-}) => {
-  await signInWithHousehold(page);
-  await openManage(page, "Install on Phone");
-  await expect(page).toHaveURL(/#manage\/install$/);
-  await expect(page.getByRole("heading", { name: "iPhone or iPad" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Android" })).toBeVisible();
-  await expect(page.getByText("Scroll down and tap Add to Home Screen.")).toBeVisible();
-  await expect(page.getByText("Tap Add to Home screen, then Install.")).toBeVisible();
+test.describe("on neither phone", () => {
+  // Set here because the WebKit project passes for an iPhone.
+  test.use({ userAgent: OTHER });
+
+  test("Install on Phone: steps for both phones when the browser offers nothing", async ({
+    page,
+  }) => {
+    await signInWithHousehold(page);
+    await openManage(page, "Install on Phone");
+    await expect(page).toHaveURL(/#manage\/install$/);
+    await expect(page.getByRole("heading", { name: "iPhone or iPad" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Android" })).toBeVisible();
+    await expect(page.getByText("Scroll down and tap Add to Home Screen.")).toBeVisible();
+    await expect(page.getByText("Tap Add to Home screen, then Install.")).toBeVisible();
+  });
 });
 
 test("Install on Phone: the browser's offer becomes an Install button", async ({ page }) => {

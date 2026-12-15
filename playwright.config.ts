@@ -15,6 +15,15 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
       testIgnore: /\.desktop\.spec\.ts$/,
     },
+    // The same phone specs in WebKit, Safari's engine, on the smallest
+    // iPhone the app supports. Closer to iOS Safari than Chromium, though
+    // still not iOS: it has no on-screen keyboard or touch scrolling, so
+    // those still need the iOS Simulator (docs/testing.md).
+    {
+      name: "mobile-webkit",
+      use: { ...devices["iPhone SE (3rd gen)"] },
+      testIgnore: /\.desktop\.spec\.ts$/,
+    },
     // The desktop layout (1000px and up): only *.desktop.spec.ts.
     {
       name: "desktop-chromium",

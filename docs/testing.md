@@ -83,6 +83,11 @@ npm run test:ui:db                      # UI test signed in as user A
   (`src/models/storeRules.shared.ts`) against the database as user A; the
   unit tests run the same ones against the in-memory store, so the two
   stay alike.
+- `npm run test:ui` runs every phone spec twice, in Chromium on a Pixel 7
+  (`mobile-chromium`) and in WebKit, Safari's engine, on an iPhone SE
+  (`mobile-webkit`), and the `*.desktop.spec.ts` specs in desktop Chromium.
+  Add `--project=mobile-webkit` to run only one. A spec that must not see
+  an iPhone sets its own `userAgent` (as `e2e/install.spec.ts` does).
 - `e2e-db/` holds UI tests against the test database
   (`playwright.db.config.ts`); the everyday UI tests in `e2e/` use the
   in-memory store.
@@ -107,6 +112,49 @@ to today. It is written through the memory store's own operations, so its
 rules hold. Every page load starts from the same sample again (the memory
 store forgets on reload). Without `?sample` the memory store starts empty,
 as the UI tests expect. A normal build leaves all of this out.
+
+## Testing on iPhones (iOS Simulator)
+
+Playwright's WebKit is Safari's engine but not iOS: it has no on-screen
+keyboard, no touch scrolling or momentum, no notch or home bar and no Home
+Screen app. Those need the iOS Simulator (Xcode, on the owner's Mac). Most
+changes don't: use it only when a change touches
+
+- the on-screen keyboard and what it leaves: sheets, dialogs, text fields,
+  the number pad, anything sized by `visualViewport`;
+- scrolling: lists that scroll inside sheets, sticky or fixed parts (the
+  Available to Assign banner, an account's pinned balances, the + button,
+  the bottom bar), the page behind a sheet;
+- the notch, Dynamic Island and home bar (`safe-area-inset`);
+- the installed app: manifest, service worker, the update banner, Install
+  on Phone;
+- Safari's own inputs: date pickers, zooming in on small text fields,
+  autofill.
+
+Everything else (layout, flows, wording, money) is checked by the unit and
+UI tests and a Playwright screenshot.
+
+How:
+
+1. Start `app-memory` (`.claude/launch.json`, port 5199) and leave it
+   running: Safari in the simulator picks up each edit, so nothing is
+   rebuilt between tries. Only the installed app and the service worker
+   need a build (`vite build` + `vite preview`).
+2. Open http://localhost:5199/app/?sample in the simulator's Safari
+   (`xcrun simctl openurl booted "http://localhost:5199/app/?sample"`): it
+   opens signed in with the sample household, so nothing is set up by hand.
+   The first load after starting the server is blank for a few seconds
+   while Vite prepares the app; wait before tapping.
+3. Check on two iPhones, which cover the range: **iPhone SE (3rd
+   generation)** (the smallest screen, a home button, the least room
+   beside the keyboard) and **iPhone 16 Pro Max** (the largest, with
+   Dynamic Island and the home bar). Others only for a bug reported on one.
+4. Repeat the exact steps the change is about (open the sheet, tap the
+   field, scroll, close) and take screenshots for the pull request. Take a
+   screenshot after a tap before typing: text typed right after a tap can
+   be lost.
+5. Before a release that changes the installed app, add it to the Home
+   Screen on one simulator and check it opens and offers the update.
 
 ## GitHub Actions
 

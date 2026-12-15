@@ -808,7 +808,10 @@ the version, changed files, tests run, remaining limitations, and the PR link.
   `newerNotes` in `src/models/whatsNew.ts`); the service worker never
   keeps it.
 - Check visible UI changes with a Playwright screenshot (a throwaway spec,
-  deleted afterwards) at phone width before opening the PR.
+  deleted afterwards) at phone width before opening the PR. A change to
+  the on-screen keyboard, scrolling, safe areas or the installed app is
+  also checked in the iOS Simulator, on the iPhone SE and 16 Pro Max only
+  (`docs/testing.md` → Testing on iPhones); nothing else needs it.
 - Merge only when asked: run `npm run backup` first (each production
   household as a Manage → Backup JSON file in `.backups/`, ignored by git;
   it keeps the 5 newest runs and deletes older ones; it prints only counts),

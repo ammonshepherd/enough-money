@@ -214,7 +214,10 @@ test("edit an account from its pencil: name, opening balance and opening date", 
   await addAccount(page, { name: "Checking", balance: "100", date: "2026-01-01" });
   await openAccount(page, "Checking");
   const pencil = page.getByRole("button", { name: "Edit Checking" });
-  await pencil.click();
+  // Opened from the keyboard: returning focus is for keyboard users, and
+  // Safari (WebKit) never focuses a button that is tapped.
+  await pencil.focus();
+  await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Edit Checking" });
   const form = sheet.getByRole("form", { name: "Edit Checking" });
   await expect(form.getByLabel("Opening balance")).toHaveValue("100.00");
