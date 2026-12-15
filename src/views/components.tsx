@@ -55,8 +55,11 @@ export function Sheet({
   // A <dialog> opens with showModal(), which React has no prop for.
   useEffect(() => {
     const element = dialog.current;
-    if (open && !element?.open) {
-      element?.showModal();
+    if (open && element && !element.open) {
+      // The same <dialog> is reused: start at its top, not where it was
+      // last scrolled to (v0.68.6).
+      element.scrollTop = 0;
+      element.showModal();
       // showModal focuses the first field; a field marked data-autofocus wins.
       focusMarked(element);
     }
@@ -66,6 +69,9 @@ export function Sheet({
   // Phone: the sheet fits the part of the screen the on-screen keyboard
   // leaves (the visual viewport), so what is under the field being typed in
   // can be scrolled to. Only the phone styles read these (05-sheets.css).
+  // When the keyboard opens the sheet gets shorter, which can leave the
+  // field just tapped below its new bottom, so the sheet then scrolls that
+  // field back into sight (v0.68.6; iOS scrolls only the page, not the sheet).
   useEffect(() => {
     const element = dialog.current;
     const viewport = window.visualViewport;
@@ -74,11 +80,25 @@ export function Sheet({
       element.style.setProperty("--sheet-room", `${viewport.height}px`);
       element.style.setProperty("--sheet-top", `${viewport.offsetTop}px`);
     };
+    const refit = () => {
+      fit();
+      requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (!(field instanceof HTMLElement) || field === element || !element.contains(field)) {
+          return;
+        }
+        // Scroll the sheet alone (scrollIntoView also moved it when the
+        // field already showed), leaving room for what follows the field.
+        const below = field.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom;
+        const room = 48;
+        if (below > -room) element.scrollTop += below + room;
+      });
+    };
     fit();
-    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("resize", refit);
     viewport.addEventListener("scroll", fit);
     return () => {
-      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("resize", refit);
       viewport.removeEventListener("scroll", fit);
       element.style.removeProperty("--sheet-room");
       element.style.removeProperty("--sheet-top");

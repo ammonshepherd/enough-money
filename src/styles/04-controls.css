@@ -82,6 +82,20 @@
   font-weight: 500;
 }
 
+/* iOS Safari draws a date or month field wider than its box and taller
+   than the others, so it stuck out of a sheet and let the whole form slide
+   sideways (v0.68.6). Without its native look it keeps the field's size;
+   the value then starts on the left, as in every other field. */
+.field input:is([type="date"], [type="month"]) {
+  display: block;
+  min-inline-size: 0;
+  appearance: none;
+}
+
+.field input:is([type="date"], [type="month"])::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 .field textarea {
   resize: vertical;
   line-height: 1.4;

@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.5.
+Version described: 0.68.6.
 
 ## 1. Purpose
 
@@ -1629,7 +1629,12 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
   its bottom and not the field being typed in. `Sheet` in
   `src/views/components.tsx` sizes it to the part of the screen the
   keyboard leaves (the visual viewport), and anything below scrolls inside
-  it. The Assigned number pad stays along the bottom (it is the keyboard).
+  it. When the keyboard opens it scrolls the field being typed in back into
+  sight (v0.68.6). A sheet opens at its top and scrolls only up and down:
+  date and month fields drop iOS's own look, which drew them wider than the
+  form; a swipe stops at the sheet's ends, and the page behind an open sheet
+  never scrolls (v0.68.6). The Assigned number pad stays along the bottom
+  (it is the keyboard).
 
 ## 9. Not built yet
 

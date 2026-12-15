@@ -116,7 +116,11 @@
   inline-size: min(calc(100% - 2rem), 28rem);
   max-block-size: calc(100dvh - 2rem);
   padding: 1.1rem;
-  overflow-y: auto;
+  overflow: hidden auto;
+
+  /* A swipe that reaches the sheet's top or bottom stops there instead of
+     scrolling the page behind it (v0.68.6). */
+  overscroll-behavior: contain;
   border: 0;
   border-radius: 1.25rem;
   color: var(--text);
@@ -124,10 +128,15 @@
   box-shadow: var(--shadow);
 }
 
+/* While a sheet is open the page behind it holds still: on an iPhone a
+   swipe on the dimmed backdrop scrolled the page (v0.68.6). */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 .sheet::backdrop {
   background: rgb(var(--ink-rgb) / 0.45);
 }
-
 .sheet-delete {
   justify-self: center;
   margin-block-start: 0.25rem;
