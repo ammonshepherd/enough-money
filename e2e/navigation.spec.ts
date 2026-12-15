@@ -106,6 +106,7 @@ test("Manage lists its options; each opens its own page, and Back returns to the
   ]);
   await expect(list.getByRole("listitem").locator("strong")).toHaveText([
     "Appearance",
+    "Install on Phone",
     "Account Info",
     "Household",
     "Sign Out",

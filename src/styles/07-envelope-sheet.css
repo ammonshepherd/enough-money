@@ -456,8 +456,7 @@ div.sheet-field .sheet-field-value {
 }
 
 .goal-date,
-.goal-have,
-.goal-left {
+.goal-have {
   color: var(--text-soft);
   font-size: 0.8125rem;
 }
@@ -482,36 +481,26 @@ div.sheet-field .sheet-field-value {
   gap: 0.375rem;
 }
 
-.goal-pace dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.375rem;
+/* This month's part of the goal (v0.68.4): what to assign, or on track. */
+.goal-month {
   margin: 0;
-}
-
-.goal-pace dl > div {
-  display: grid;
-  padding: 0.375rem 0.5rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 0.625rem;
+  color: var(--brand-text);
   background: var(--brand-tint);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
-.goal-pace dt {
-  order: 2;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.goal-pace dd {
-  order: 1;
+.goal-then {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  font-size: 0.875rem;
 }
 
-.goal-left {
-  margin: 0;
+.goal-month.on-track {
+  color: var(--inflow-tint-text);
+  background: var(--inflow-tint);
 }
 
 .goal-actions {

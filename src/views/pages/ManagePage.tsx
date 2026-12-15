@@ -3,6 +3,7 @@ import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { Budget } from "../../controllers/useBudget";
 import { useHousehold } from "../../controllers/useHousehold";
 import { APP_VERSION } from "../../models/appInfo";
+import type { InstallHelp } from "../../models/installHelp";
 import { manageHref, type ManageSection } from "../../models/routes";
 import { greeting } from "../../models/signInDetails";
 import type { BudgetData } from "../../models/types";
@@ -16,12 +17,14 @@ import { EnvelopePlanImport } from "../EnvelopePlanImport";
 import { Feedback } from "../Feedback";
 import { HouseholdPeople, IncomingInvites } from "../HouseholdPeople";
 import { IncomeRules } from "../IncomeRules";
+import { InstallApp } from "../InstallApp";
 import {
   ExportIcon,
   GroupsIcon,
   HomeIcon,
   IncomeIcon,
   InfoIcon,
+  InstallIcon,
   MessageIcon,
   MoonIcon,
   PersonIcon,
@@ -43,6 +46,9 @@ interface PageProps {
   userId: string;
   email: string;
   displayName: string;
+  /** The browser's install offer, when it has one (Install on Phone). */
+  install: (() => Promise<void>) | null;
+  installHelp: InstallHelp;
   /** On a phone, closes the option's sheet (pages that finish, like Household, call it). */
   closeSheet?: () => void;
 }
@@ -102,6 +108,13 @@ const GROUPS: { title: string; options: Option[] }[] = [
         description: "Light, dark or match this device",
         Icon: MoonIcon,
         Page: AppearanceSettings,
+      },
+      {
+        section: "install",
+        title: "Install on Phone",
+        description: "Put EnoughMoney on your home screen",
+        Icon: InstallIcon,
+        Page: ({ install, installHelp }) => <InstallApp install={install} help={installHelp} />,
       },
       ACCOUNT,
       {
@@ -212,6 +225,8 @@ export function ManagePage({
   onSignOut,
   desktop = false,
   section = null,
+  install,
+  installHelp,
 }: {
   budget: Budget;
   data: BudgetData;
@@ -222,11 +237,13 @@ export function ManagePage({
   desktop?: boolean;
   /** The open option, from the URL; null shows only the list. */
   section?: ManageSection | null;
+  install: (() => Promise<void>) | null;
+  installHelp: InstallHelp;
 }) {
   const signOut = useAsyncAction(onSignOut);
   const shown = section ?? (desktop ? "groups" : null);
   const option = OPTIONS.find((o) => o.section === shown) ?? null;
-  const pageProps = { budget, data, userId, email, displayName };
+  const pageProps = { budget, data, userId, email, displayName, install, installHelp };
 
   // Whether the open sheet was opened from the list here: closing it then
   // goes Back (so Back does not reopen it). Opened by a link from elsewhere

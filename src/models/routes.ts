@@ -80,6 +80,7 @@ export function routeHref(route: Route, month: Month): string {
  */
 export const MANAGE_SECTIONS = [
   "appearance",
+  "install",
   "account",
   "household",
   "groups",
