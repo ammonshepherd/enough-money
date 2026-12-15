@@ -75,9 +75,13 @@ npm run test:integration                # reseeds, then integration + RLS tests
 npm run test:ui:db                      # UI test signed in as user A
 ```
 
-- `integration/rls.test.ts` signs in as each user and checks they can read
-  their own accounts, transactions and envelopes, get no rows from the other
-  household, and cannot add, change or delete its rows.
+- `integration/rls.test.ts` signs in as each user and checks every household
+  table (`HOUSEHOLD_TABLES`): they read only their own rows, get none from
+  the other household, and cannot add, change or delete its rows, directly
+  or through any SQL function that writes. Each side first adds a tag,
+  goal, statement, invite, income rule and month plan (taken away after),
+  and its household must then read exactly as before. A new table or
+  write function is added to this file.
 - `integration/supabaseStore.test.ts` runs the app's real data store as user A.
 - `integration/storeRules.test.ts` runs the shared rule tests
   (`src/models/storeRules.shared.ts`) against the database as user A; the
@@ -90,7 +94,8 @@ npm run test:ui:db                      # UI test signed in as user A
   an iPhone sets its own `userAgent` (as `e2e/install.spec.ts` does).
 - `e2e-db/` holds UI tests against the test database
   (`playwright.db.config.ts`); the everyday UI tests in `e2e/` use the
-  in-memory store.
+  in-memory store. One of them saves a change (gives the seeded Mystery
+  Charge an envelope), reads it back after a reload, then puts it back.
 
 ## Previewing with sample data
 
