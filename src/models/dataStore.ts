@@ -4,6 +4,7 @@
  * by UI tests are interchangeable ("dependency injection").
  */
 import type { Backup } from "./backup";
+import type { DueRule } from "./dueDates";
 import type { EmailLink } from "./emailLink";
 import type { EnvelopePlanRow, PlannedAmount } from "./envelopePlan";
 import type { GoalDetails } from "./goals";
@@ -150,8 +151,8 @@ export interface DataStore {
   renameGroup(groupId: string, name: string): Promise<void>;
   /** A card's payment envelope cannot be renamed: it is named after its card. */
   renameEnvelope(envelopeId: string, name: string): Promise<void>;
-  /** Sets the day of the month (1–31) the envelope is due, or null for none. Card payment envelopes too. */
-  setDueDay(envelopeId: string, dueDay: number | null): Promise<void>;
+  /** Sets when the envelope is due and how that repeats, or null for none. Card payment envelopes too. */
+  setDue(envelopeId: string, due: DueRule | null): Promise<void>;
   /**
    * Moves an envelope to another group, at `position` there. A card's payment
    * envelope stays in its group.

@@ -57,7 +57,7 @@ export function Sheet({
     const element = dialog.current;
     if (open && element && !element.open) {
       // The same <dialog> is reused: start at its top, not where it was
-      // last scrolled to (v0.68.6).
+      // last scrolled to (v0.69.1).
       element.scrollTop = 0;
       element.showModal();
       // showModal focuses the first field; a field marked data-autofocus wins.
@@ -71,7 +71,7 @@ export function Sheet({
   // can be scrolled to. Only the phone styles read these (05-sheets.css).
   // When the keyboard opens the sheet gets shorter, which can leave the
   // field just tapped below its new bottom, so the sheet then scrolls that
-  // field back into sight (v0.68.6; iOS scrolls only the page, not the sheet).
+  // field back into sight (v0.69.1; iOS scrolls only the page, not the sheet).
   useEffect(() => {
     const element = dialog.current;
     const viewport = window.visualViewport;

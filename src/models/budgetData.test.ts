@@ -66,8 +66,8 @@ function household(): BudgetData {
     ],
     groups: [{ id: "g", name: "Everyday", position: 0 }],
     envelopes: [
-      { id: "food", groupId: "g", name: "Food", position: 0, cardAccountId: null, dueDay: null },
-      { id: "fun", groupId: "g", name: "Fun", position: 1, cardAccountId: null, dueDay: null },
+      { id: "food", groupId: "g", name: "Food", position: 0, cardAccountId: null, due: null },
+      { id: "fun", groupId: "g", name: "Fun", position: 1, cardAccountId: null, due: null },
     ],
     monthPlans: [],
     statements: [],
@@ -594,7 +594,7 @@ describe("coverSources", () => {
       name: "Card",
       position: 2,
       cardAccountId: "card",
-      dueDay: null,
+      due: null,
     });
     data.envelopeMonths.push({
       envelopeId: "card-pay",
@@ -625,7 +625,7 @@ describe("envelopes in use per month", () => {
         name: "Trip",
         position: 0,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       },
       {
         id: "gifts",
@@ -633,9 +633,9 @@ describe("envelopes in use per month", () => {
         name: "Gifts",
         position: 1,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       },
-      { id: "new", groupId: "extra", name: "New", position: 2, cardAccountId: null, dueDay: null },
+      { id: "new", groupId: "extra", name: "New", position: 2, cardAccountId: null, due: null },
     );
     data.envelopeMonths.push(
       // Planned in September only, never funded.
@@ -854,7 +854,7 @@ describe("Spent and Refunded as shown", () => {
       name: "Home",
       position: 2,
       cardAccountId: null,
-      dueDay: null,
+      due: null,
     });
     const spend = (id: string, amount: number) =>
       tx({ id, date: "2026-10-12", amount, allocations: [{ envelopeId: "home", amount }] });

@@ -325,7 +325,7 @@ non-card budget balances − all envelope money (P included)`.
   (`MoveFromEnvelope`). Tapping line 1 opens the envelope sheet (`EnvelopeSheet`, a bottom
   sheet; on a phone every sheet hangs from the top, sized to what the
   on-screen keyboard leaves, v0.67.1, scrolling the field typed in into
-  sight and never sideways or the page behind it, v0.68.6): group (a picker that moves the envelope to another group) and
+  sight and never sideways or the page behind it, v0.69.1): group (a picker that moves the envelope to another group) and
   name (renamed with its pencil button), Remaining this month with "Money flow this month" (v0.40.0: Assigned &
   moved, Released from Saved, Refunded when above $0.00, Spent, then
   Remaining, each signed; "Assigned & moved" because moves are stored in
@@ -622,16 +622,24 @@ non-card budget balances − all envelope money (P included)`.
   full ring, "Goal reached" and Archive goal (kept with `archived_at`, no
   longer shown; a new goal can be set). Past its date unmet: "$X short,
   date passed", no per-period figures. Set with a date from today on.
-- Envelope due days (decided in v0.57.0, `src/models/dueDates.ts`): a
-  day of the month (1–31) an envelope's bill is due, the same every month
-  (`categories.due_day`, null = none; card payment envelopes too). Display
-  only, like Planned: it changes no other number and nothing tracks
-  payment. Set in the envelope sheet (a picker under Planned, Assigned and
-  Spent: None, 1st–31st), shown as "Due 15th" on line 1 of the row after
-  the name (Compact rows and desktop too; never on a
-  collapsed group's bar). A day past a short month's end falls on its last
-  day. Amber ("soon") from 3 days before through the due day, only in the
-  current month.
+- Envelope due dates (decided in v0.57.0, repeats in v0.69.0,
+  `src/models/dueDates.ts`): when an envelope's bill is due (`DueRule`,
+  null = none; card payment envelopes too): Monthly on a day (1–31), Every
+  few months (2, 3, 4 or 6), Weekly (every week or every 2 weeks), Twice a
+  month, Yearly or Once. A date only, no amount: setting money aside for
+  a bill is a goal's job (decided 2026-12-12, `docs/proposals/due-dates.md`).
+  Display only, like Planned: it changes no other number and nothing
+  tracks payment. Stored in `categories` (a `due_day` alone is monthly,
+  as before v0.69.0; the other kinds add `due_repeat`, `due_every`,
+  `due_day2`, `due_on`, checked by `categories_due_rule`). Set in the
+  envelope sheet under Planned, Assigned and Spent (`DueDateField`: a chip
+  per kind, its fields, a summary line and a small calendar of the month
+  on screen), shown on line 1 of the row after the name (Compact rows and
+  desktop too; never on a collapsed group's bar): "Due 15th", "Due 14th,
+  28th", every week only the next ("Due Fri 18th"), and in a month it is
+  not due the next date, muted ("Next Jan 15"). A day past a short
+  month's end falls on its last day. Amber ("soon") from 3 days before
+  through a due day, only in the current month.
 - Light and dark (decided in v0.48.0, `src/models/theme.ts`, display
   only): Manage → Appearance offers Match system (default), Light and
   Dark, kept per device and user in localStorage (never in Supabase). Dark

@@ -300,10 +300,10 @@ export async function loadSampleData(store: DataStore, now = new Date()): Promis
   // Due days, Expected income, Planned and Assigned for both months.
   for (const group of GROUPS) {
     for (const [name, , dueDay] of group.envelopes) {
-      if (dueDay !== null) await store.setDueDay(envelopeId(name), dueDay);
+      if (dueDay !== null) await store.setDue(envelopeId(name), { repeat: "month", day: dueDay });
     }
   }
-  await store.setDueDay(cardEnvelope, 25);
+  await store.setDue(cardEnvelope, { repeat: "month", day: 25 });
   for (const [index, month] of [lastMonth, thisMonth].entries()) {
     await store.setExpectedIncome(householdId, month, dollars(PAYCHECK * 2));
     await store.setPlannedAmounts(
