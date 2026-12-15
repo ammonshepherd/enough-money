@@ -3,6 +3,7 @@
  * use camelCase and leave out columns the app does not need. The data stores
  * (supabaseStore.ts, memoryStore.ts) convert to and from these.
  */
+import type { DueRule } from "./dueDates";
 import type { Cents } from "./money";
 import type { IncomeRule } from "./incomeRules";
 import type { Payee } from "./payees";
@@ -51,10 +52,10 @@ export interface Envelope {
    */
   cardAccountId: string | null;
   /**
-   * The day of the month (1–31) its bill is due, every month; null for none.
-   * Display only, like Planned (see dueDates.ts).
+   * When its bill is due and how that repeats (a day every month, every few
+   * months, weekly…); null for none. Display only, like Planned (see dueDates.ts).
    */
-  dueDay: number | null;
+  due: DueRule | null;
 }
 
 /** What was stored for one envelope in one month. */

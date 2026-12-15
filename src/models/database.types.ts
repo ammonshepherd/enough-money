@@ -116,6 +116,10 @@ export type Database = {
           card_account_id: string | null
           created_at: string
           due_day: number | null
+          due_day2: number | null
+          due_every: number | null
+          due_on: string | null
+          due_repeat: string | null
           group_id: string
           household_id: string
           id: string
@@ -126,6 +130,10 @@ export type Database = {
           card_account_id?: string | null
           created_at?: string
           due_day?: number | null
+          due_day2?: number | null
+          due_every?: number | null
+          due_on?: string | null
+          due_repeat?: string | null
           group_id: string
           household_id: string
           id?: string
@@ -136,6 +144,10 @@ export type Database = {
           card_account_id?: string | null
           created_at?: string
           due_day?: number | null
+          due_day2?: number | null
+          due_every?: number | null
+          due_on?: string | null
+          due_repeat?: string | null
           group_id?: string
           household_id?: string
           id?: string

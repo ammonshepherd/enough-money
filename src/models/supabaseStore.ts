@@ -21,7 +21,7 @@ import {
   SAME_PASSWORD,
   WRONG_PASSWORD,
 } from "./signInDetails";
-import { checkDueDay } from "./dueDates";
+import { checkDueRule, dueColumns, dueRuleFrom } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { fetchAll } from "./fetchAll";
 import { cleanInviteEmail, sortMembers } from "./household";
@@ -342,7 +342,7 @@ export function createSupabaseStore(
           name: c.name,
           position: c.position,
           cardAccountId: c.card_account_id,
-          dueDay: c.due_day,
+          due: dueRuleFrom(c),
         })),
         envelopeMonths: months.map((m) => ({
           envelopeId: m.category_id,
@@ -553,10 +553,10 @@ export function createSupabaseStore(
       if (!data?.length) throw new UserFacingError("Envelope not found");
     },
 
-    async setDueDay(envelopeId, dueDay) {
+    async setDue(envelopeId, due) {
       const { data, error } = await db()
         .from("categories")
-        .update({ due_day: checkDueDay(dueDay) })
+        .update(dueColumns(checkDueRule(due)))
         .eq("id", envelopeId)
         .select("id");
       check(error);

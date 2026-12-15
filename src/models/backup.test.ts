@@ -394,6 +394,24 @@ describe("validateBackup with due days", () => {
       }),
     ).not.toThrow();
   });
+  it("takes due dates that repeat in other ways and refuses ones that don't fit", () => {
+    const repeating = sample();
+    Object.assign(repeating.categories[1]!, {
+      due_repeat: "week",
+      due_every: 2,
+      due_on: "2026-12-14",
+    });
+    Object.assign(repeating.categories[0]!, { due_repeat: "twice_month", due_day2: 30 });
+    expect(() => validateBackup(repeating)).not.toThrow();
+    refuses(
+      (b) => Object.assign(b.categories[1]!, { due_repeat: "week", due_every: 2 }),
+      "has a due date that doesn’t make sense",
+    );
+    refuses(
+      (b) => Object.assign(b.categories[0]!, { due_on: "2027-01-01" }),
+      "has a due date that doesn’t make sense",
+    );
+  });
 });
 
 describe("withFreshIds", () => {
