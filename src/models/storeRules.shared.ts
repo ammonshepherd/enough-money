@@ -9,6 +9,7 @@
  */
 import { expect, it } from "vitest";
 import { UserFacingError, type DataStore, type TransactionInput } from "./dataStore";
+import type { DueRule } from "./dueDates";
 import { STATEMENT_MESSAGES } from "./statements";
 import type { ImportFormat } from "./transactionImport";
 import type { TransferSide } from "./transfers";
@@ -538,27 +539,49 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect(await goalOf(ids.a)).toEqual([]);
   });
 
-  it("keeps an envelope's due day from 1 to 31, card payment envelopes too", async () => {
+  it("keeps an envelope's due date and how it repeats, card payment envelopes too", async () => {
     const { store, ids } = await setUp(makeStore);
-    const dueDayOf = async (envelopeId: string) =>
-      (await store.load())!.envelopes.find((e) => e.id === envelopeId)!.dueDay;
-    expect(await dueDayOf(ids.a)).toBeNull();
+    const dueOf = async (envelopeId: string) =>
+      (await store.load())!.envelopes.find((e) => e.id === envelopeId)!.due;
+    expect(await dueOf(ids.a)).toBeNull();
 
-    await store.setDueDay(ids.a, 15);
-    await store.setDueDay(ids.visaPayment, 31);
-    expect(await dueDayOf(ids.a)).toBe(15);
-    expect(await dueDayOf(ids.visaPayment)).toBe(31);
-    expect(await dueDayOf(ids.b)).toBeNull();
+    const rules: DueRule[] = [
+      { repeat: "month", day: 15 },
+      { repeat: "months", every: 2, day: 31, start: "2027-01" },
+      { repeat: "week", every: 2, on: "2026-12-14" },
+      { repeat: "twice_month", day: 1, day2: 15 },
+      { repeat: "year", on: "2000-02-29" },
+      { repeat: "once", on: "2027-03-03" },
+    ];
+    for (const rule of rules) {
+      await store.setDue(ids.a, rule);
+      expect(await dueOf(ids.a)).toEqual(rule);
+    }
+    await store.setDue(ids.visaPayment, { repeat: "month", day: 31 });
+    expect(await dueOf(ids.visaPayment)).toEqual({ repeat: "month", day: 31 });
+    expect(await dueOf(ids.b)).toBeNull();
 
-    await rejects(store.setDueDay(ids.a, 0), /from 1 to 31/);
-    await rejects(store.setDueDay(ids.a, 32), /from 1 to 31/);
-    await rejects(store.setDueDay(ids.a, 2.5), /from 1 to 31/);
-    expect(await dueDayOf(ids.a)).toBe(15);
+    await rejects(store.setDue(ids.a, { repeat: "month", day: 0 }), /from 1 to 31/);
+    await rejects(store.setDue(ids.a, { repeat: "month", day: 2.5 }), /from 1 to 31/);
+    await rejects(
+      store.setDue(ids.a, { repeat: "months", every: 5 as 2, day: 1, start: "2027-01" }),
+      /2, 3, 4 or 6/,
+    );
+    await rejects(
+      store.setDue(ids.a, { repeat: "week", every: 3 as 1, on: "2026-12-14" }),
+      /2 weeks/,
+    );
+    await rejects(
+      store.setDue(ids.a, { repeat: "twice_month", day: 15, day2: 15 }),
+      /after the first/,
+    );
+    await rejects(store.setDue(ids.a, { repeat: "once", on: "2027-02-30" }), /date it is due/);
+    expect(await dueOf(ids.a)).toEqual(rules.at(-1));
 
-    await store.setDueDay(ids.a, null);
-    await store.setDueDay(ids.visaPayment, null);
-    expect(await dueDayOf(ids.a)).toBeNull();
-    expect(await dueDayOf(ids.visaPayment)).toBeNull();
+    await store.setDue(ids.a, null);
+    await store.setDue(ids.visaPayment, null);
+    expect(await dueOf(ids.a)).toBeNull();
+    expect(await dueOf(ids.visaPayment)).toBeNull();
   });
 
   it("keeps one Expected income per month, $0.00 or more, cleared with null", async () => {

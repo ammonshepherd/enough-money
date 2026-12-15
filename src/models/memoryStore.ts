@@ -17,7 +17,7 @@ import { BATCH_MESSAGES, MAX_BATCH, MAX_PAYEE_LENGTH, cleanPayee } from "./batch
 import { UserFacingError, type DataStore, type UserSession } from "./dataStore";
 import { EXPIRED_LINK, MIN_PASSWORD_LENGTH } from "./emailLink";
 import { checkExpectedIncome, nameKey } from "./envelopePlan";
-import { checkDueDay } from "./dueDates";
+import { checkDueRule, dueColumns, dueRuleFrom } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { checkGoalDetails, checkGoalEnvelope } from "./goals";
 import {
@@ -400,7 +400,7 @@ export function createMemoryStore(): DataStore {
           name: paymentEnvelopeName(account.name),
           position: nextPosition(b.envelopes.filter((e) => e.groupId === groupId)),
           cardAccountId: accountId,
-          dueDay: null,
+          due: null,
         });
       }
     },
@@ -428,7 +428,7 @@ export function createMemoryStore(): DataStore {
         name,
         position,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       });
     },
     async deleteEnvelope(envelopeId) {
@@ -468,10 +468,10 @@ export function createMemoryStore(): DataStore {
       }
       envelope.name = name;
     },
-    async setDueDay(envelopeId, dueDay) {
+    async setDue(envelopeId, due) {
       const envelope = budget().envelopes.find((e) => e.id === envelopeId);
       if (!envelope) throw new UserFacingError("Envelope not found");
-      envelope.dueDay = checkDueDay(dueDay);
+      envelope.due = checkDueRule(due) && structuredClone(due);
     },
     async moveEnvelope(envelopeId, groupId, position) {
       const b = budget();
@@ -540,7 +540,7 @@ export function createMemoryStore(): DataStore {
             name: row.envelope.trim(),
             position: nextPosition(siblings),
             cardAccountId: null,
-            dueDay: null,
+            due: null,
           };
           b.envelopes.push(envelope);
         }
@@ -1022,7 +1022,7 @@ export function createMemoryStore(): DataStore {
           name: e.name,
           position: e.position,
           card_account_id: e.cardAccountId,
-          due_day: e.dueDay,
+          ...dueColumns(e.due),
           created_at: null,
         })),
         category_months: b.envelopeMonths.map((m) => ({
@@ -1116,7 +1116,7 @@ export function createMemoryStore(): DataStore {
           name: e.name,
           position: e.position,
           cardAccountId: e.card_account_id,
-          dueDay: e.due_day ?? null,
+          due: dueRuleFrom(e),
         })),
         envelopeMonths: file.category_months.map((m) => ({
           envelopeId: m.category_id,

@@ -32,14 +32,14 @@ describe("checkGoalDetails", () => {
 
 describe("checkGoalEnvelope", () => {
   const envelopes = [
-    { id: "e", groupId: "g", name: "Trip", position: 0, cardAccountId: null, dueDay: null },
+    { id: "e", groupId: "g", name: "Trip", position: 0, cardAccountId: null, due: null },
     {
       id: "p",
       groupId: "c",
       name: "Visa payment",
       position: 0,
       cardAccountId: "visa",
-      dueDay: null,
+      due: null,
     },
   ];
   it("refuses a card's payment envelope or a missing one", () => {

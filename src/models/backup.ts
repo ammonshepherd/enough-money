@@ -16,7 +16,7 @@
  * and the in-memory store (UI tests) behaves like the database.
  */
 import { UserFacingError } from "./dataStore";
-import { isDueDay } from "./dueDates";
+import { dueRuleFrom, isDueDay } from "./dueDates";
 import { isMonth, monthOf, type Month } from "./month";
 import { MAX_PAYEE_NAME, payeeKey } from "./payees";
 import { MAX_TAGS_PER_TRANSACTION, MAX_TAG_NAME, TAG_COLORS, tagKey, type TagColor } from "./tags";
@@ -54,8 +54,16 @@ export interface BackupEnvelope {
   position: number;
   /** Set on a credit card's payment envelope. */
   card_account_id: string | null;
-  /** The day of the month (1–31) it is due; missing in files made before v0.56.0. */
+  /**
+   * When it is due (`dueColumns` in dueDates.ts): a day of the month alone
+   * is monthly. `due_day` is missing in files made before v0.57.0, the
+   * others before v0.69.0.
+   */
   due_day?: number | null;
+  due_repeat?: string | null;
+  due_every?: number | null;
+  due_day2?: number | null;
+  due_on?: string | null;
   created_at: string | null;
 }
 
@@ -266,6 +274,10 @@ export function validateBackup(value: unknown): Backup {
     position: int,
     card_account_id: optionalId,
     due_day: (v) => v === null || v === undefined || isDueDay(v),
+    due_repeat: (v) => v === null || v === undefined || typeof v === "string",
+    due_every: (v) => v === null || v === undefined || Number.isInteger(v),
+    due_day2: (v) => v === null || v === undefined || isDueDay(v),
+    due_on: (v) => v === null || v === undefined || typeof v === "string",
     created_at: timestamp,
   });
   const months = rows<BackupEnvelopeMonth>(value, "category_months", {
@@ -376,6 +388,11 @@ export function validateBackup(value: unknown): Backup {
   const paymentFor = new Map<string, string>();
   for (const e of envelopes) {
     if (!groupIds.has(e.group_id)) fail(`envelope “${e.name}” is in a missing group.`);
+    try {
+      dueRuleFrom(e);
+    } catch {
+      fail(`envelope “${e.name}” has a due date that doesn’t make sense.`);
+    }
     if (e.card_account_id === null) continue;
     const card = accountById.get(e.card_account_id);
     if (card?.type !== "credit_card") fail(`envelope “${e.name}” pays a missing card.`);

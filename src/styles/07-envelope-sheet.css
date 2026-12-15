@@ -175,14 +175,139 @@ div.sheet-field .sheet-field-value {
   background: var(--surface-sunken);
 }
 
-/* Due day: a picker on its own line under Planned, Assigned and Spent. */
+/*
+ * Due date: under Planned, Assigned and Spent. How it repeats as a row of
+ * chips (radio buttons), the fields that kind needs, a summary line and a
+ * small calendar of the month on screen.
+ */
 
-.due-day-field {
+.due-date-field {
+  display: grid;
+  gap: 0.625rem;
   margin-block-start: 0.75rem;
 }
 
-.due-day-field .sheet-field {
-  max-inline-size: 16rem;
+.due-repeat,
+.due-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.due-repeat legend,
+.due-weekdays legend {
+  margin-block-end: 0.375rem;
+  padding: 0;
+}
+
+.due-repeat-choice {
+  position: relative;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.due-repeat-choice:has(input:checked) {
+  border-color: var(--brand-outline);
+  color: var(--brand-text);
+  background: var(--brand-light);
+}
+
+.due-repeat-choice:has(input:focus-visible),
+.due-weekday:has(input:focus-visible) {
+  outline: 2px solid var(--brand-outline);
+  outline-offset: 2px;
+}
+
+/* The radio button itself is invisible and covers its chip, so a tap anywhere on it picks it. */
+.due-repeat-choice input,
+.due-weekday input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.due-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+}
+
+.due-weekdays {
+  grid-column: 1 / -1;
+}
+
+.due-weekday {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.due-weekday:has(input:checked) {
+  border-color: var(--brand-outline);
+  color: var(--brand-text);
+  background: var(--brand-light);
+}
+
+.due-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.due-calendar {
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.due-calendar caption {
+  padding-block-end: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: start;
+}
+
+.due-calendar th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.due-calendar td {
+  block-size: 1.75rem;
+  border-radius: 0.375rem;
+  color: var(--ink-2);
+}
+
+.due-calendar td.due {
+  color: var(--brand-text);
+  background: var(--brand-light);
+  font-weight: 800;
+}
+
+.due-calendar td.today {
+  outline: 1.5px solid var(--ink-2);
+  outline-offset: -1.5px;
 }
 
 /* Saved: purple with sparkles, and the way to move some into Remaining. */

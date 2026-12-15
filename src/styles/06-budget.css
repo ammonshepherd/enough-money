@@ -466,6 +466,11 @@ button.envelope-left:focus-visible {
   white-space: nowrap;
 }
 
+/* Not due this month: "Next Jan 15", lighter still. */
+.due-chip.next {
+  font-weight: 500;
+}
+
 .due-chip.soon {
   padding: 2px 8px;
   border-radius: 999px;

@@ -20,7 +20,7 @@ function household(): BudgetData {
         name: "Rent",
         position: 0,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       },
     ],
     monthPlans: [],
@@ -190,7 +190,7 @@ describe("copying a month's plan", () => {
           name: "Food",
           position: 1,
           cardAccountId: null,
-          dueDay: null,
+          due: null,
         },
         {
           id: "fun",
@@ -198,7 +198,7 @@ describe("copying a month's plan", () => {
           name: "Fun",
           position: 2,
           cardAccountId: null,
-          dueDay: null,
+          due: null,
         },
         {
           id: "visa-pay",
@@ -206,7 +206,7 @@ describe("copying a month's plan", () => {
           name: "Visa",
           position: 0,
           cardAccountId: "visa",
-          dueDay: null,
+          due: null,
         },
       ],
       envelopeMonths: [

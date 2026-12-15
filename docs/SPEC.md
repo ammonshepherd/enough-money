@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.68.5.
+Version described: 0.69.0.
 
 ## 1. Purpose
 
@@ -161,24 +161,24 @@ household. Row Level Security on every table allows a signed-in user only rows
 of a household they belong to (`private.is_household_member`). Signed-out
 visitors get nothing.
 
-| Table                     | Key columns and rules                                                                                                                                                                                                                                                                                                                              |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `households`              | name (1–100 chars). Created only by `create_household`.                                                                                                                                                                                                                                                                                            |
-| `household_members`       | household, user (one household per user), role `owner` (who made it) or `member` (joined by invite, v0.60.0).                                                                                                                                                                                                                                      |
-| `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.                                                                                          |
-| `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                                                                                                       |
-| `categories` (envelopes)  | group, name, `position`, `card_account_id` (set on a card's payment envelope; unique per card), `due_day` (1–31 or null, v0.57.0; display only). Deletable only with no transactions; deleting removes its months (their Assigned returns to Available to Assign).                                                                                 |
-| `category_months`         | (envelope, `YYYY-MM`) → `assigned` (may be negative after moves), `released` (≥ 0), `planned` (≥ 0).                                                                                                                                                                                                                                               |
-| `transactions`            | account, date, amount (≠ 0), payee (≤ 200), memo (≤ 500), `is_transfer`, `transfer_id`, `is_income`, `voided`, `source` (`manual`/`csv`), `import_key` (unique per account), `reconciled` (a mark only), `on_card_debt` (v0.61.0: a card purchase in no envelope carried as card debt, not to review; cleared when it stops being a card outflow). |
-| `transaction_allocations` | transaction, envelope, amount. One row per envelope (several = a split), each envelope at most once, each with the transaction's sign. Must sum to the transaction amount (checked at commit). None for transfers, income or card credits; never to a payment envelope.                                                                            |
-| `income_rules`            | `pattern` (2–100 chars), `account_id` (null = any account).                                                                                                                                                                                                                                                                                        |
-| `tags`                    | name (1–30 chars, trimmed; unique per household ignoring case), `color` (grey, red, orange, yellow, green, teal, blue, purple or pink). Deleting one takes it off its transactions.                                                                                                                                                                |
-| `transaction_tags`        | (transaction, tag), each pair once; at most 20 tags per transaction (checked by the save functions). Cascades when either is deleted.                                                                                                                                                                                                              |
-| `envelope_goals`          | envelope, `amount` (> 0), `goal_date`, `archived_at` (null = active). At most one active goal per envelope (partial unique index); never on a card's payment envelope (trigger). Cascades when the envelope is deleted. Display only (v0.44.0).                                                                                                    |
-| `month_plans`             | (household, `YYYY-MM`) → `expected_income` (0 to 999,999,999,999 cents): the month's Expected income (v0.55.0). No row = not set (no limit on Planned). Display only: the limit is the app's check.                                                                                                                                                |
-| `payees`                  | name (1–200 chars, trimmed; unique per household ignoring case). The saved payees the form suggests (v0.45.0); transactions keep their payee as text, with no link to this table. Filled by a trigger (below); deleting one changes no transaction.                                                                                                |
-| `account_statements`      | account, `end_date`, `balance` (signed like the account's: a card's is negative when it owes), `created_at`, `created_by`. A bank statement the account was matched to (v0.66.0, `statements.ts`); unique per account and end date. Written only by `finish_statement` / `undo_statement` and restore. Cascades with the account. Display only.    |
-| `household_invites`       | household, `email` (lowercased; unique per household), `invited_by`. An email invited to join (v0.60.0); deleted when accepted, declined or cancelled. Members can read their household's; written only by the invite functions.                                                                                                                   |
+| Table                     | Key columns and rules                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `households`              | name (1–100 chars). Created only by `create_household`.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `household_members`       | household, user (one household per user), role `owner` (who made it) or `member` (joined by invite, v0.60.0).                                                                                                                                                                                                                                                                                                                                                |
+| `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.                                                                                                                                                                                                    |
+| `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `categories` (envelopes)  | group, name, `position`, `card_account_id` (set on a card's payment envelope; unique per card), `due_day` (1–31 or null, v0.57.0; display only), and since v0.69.0 `due_repeat`, `due_every`, `due_day2`, `due_on` (how a due date repeats; a `due_day` alone is monthly; `categories_due_rule` checks each kind has exactly its columns). Deletable only with no transactions; deleting removes its months (their Assigned returns to Available to Assign). |
+| `category_months`         | (envelope, `YYYY-MM`) → `assigned` (may be negative after moves), `released` (≥ 0), `planned` (≥ 0).                                                                                                                                                                                                                                                                                                                                                         |
+| `transactions`            | account, date, amount (≠ 0), payee (≤ 200), memo (≤ 500), `is_transfer`, `transfer_id`, `is_income`, `voided`, `source` (`manual`/`csv`), `import_key` (unique per account), `reconciled` (a mark only), `on_card_debt` (v0.61.0: a card purchase in no envelope carried as card debt, not to review; cleared when it stops being a card outflow).                                                                                                           |
+| `transaction_allocations` | transaction, envelope, amount. One row per envelope (several = a split), each envelope at most once, each with the transaction's sign. Must sum to the transaction amount (checked at commit). None for transfers, income or card credits; never to a payment envelope.                                                                                                                                                                                      |
+| `income_rules`            | `pattern` (2–100 chars), `account_id` (null = any account).                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `tags`                    | name (1–30 chars, trimmed; unique per household ignoring case), `color` (grey, red, orange, yellow, green, teal, blue, purple or pink). Deleting one takes it off its transactions.                                                                                                                                                                                                                                                                          |
+| `transaction_tags`        | (transaction, tag), each pair once; at most 20 tags per transaction (checked by the save functions). Cascades when either is deleted.                                                                                                                                                                                                                                                                                                                        |
+| `envelope_goals`          | envelope, `amount` (> 0), `goal_date`, `archived_at` (null = active). At most one active goal per envelope (partial unique index); never on a card's payment envelope (trigger). Cascades when the envelope is deleted. Display only (v0.44.0).                                                                                                                                                                                                              |
+| `month_plans`             | (household, `YYYY-MM`) → `expected_income` (0 to 999,999,999,999 cents): the month's Expected income (v0.55.0). No row = not set (no limit on Planned). Display only: the limit is the app's check.                                                                                                                                                                                                                                                          |
+| `payees`                  | name (1–200 chars, trimmed; unique per household ignoring case). The saved payees the form suggests (v0.45.0); transactions keep their payee as text, with no link to this table. Filled by a trigger (below); deleting one changes no transaction.                                                                                                                                                                                                          |
+| `account_statements`      | account, `end_date`, `balance` (signed like the account's: a card's is negative when it owes), `created_at`, `created_by`. A bank statement the account was matched to (v0.66.0, `statements.ts`); unique per account and end date. Written only by `finish_statement` / `undo_statement` and restore. Cascades with the account. Display only.                                                                                                              |
+| `household_invites`       | household, `email` (lowercased; unique per household), `invited_by`. An email invited to join (v0.60.0); deleted when accepted, declined or cancelled. Members can read their household's; written only by the invite functions.                                                                                                                                                                                                                             |
 
 Database checks (constraint triggers, deferred to commit where noted):
 `is_transfer = (transfer_id is not null)`; a transfer is exactly two rows in
@@ -260,15 +260,24 @@ These are implemented in `budgetMath.ts` and the controllers:
   tomorrow through the goal date. A goal is set with a date from today on (the app's check; the
   database takes any date, since goal dates pass).
 
-- **Envelope due days** (v0.57.0, `src/models/dueDates.ts`, display only
-  like Planned: a due day changes no other number). An envelope (a card's
-  payment envelope too) may have a day of the month its bill is due,
-  1–31, the same every month (`categories.due_day`; null = none). In a
-  month shorter than the day it falls on the month's last day (the 31st
-  shows as "Due 30th" in November, "Due 28th" or "Due 29th" in February).
-  It is "soon" from 3 days before through the due day, and only in the
-  current month (another month's page never shows it as soon); after the
-  day it is plain again. Nothing tracks whether the bill was paid.
+- **Envelope due dates** (v0.57.0, repeats in v0.69.0,
+  `src/models/dueDates.ts`, display only like Planned: a due date changes
+  no other number). An envelope (a card's payment envelope too) may have
+  a due date (`DueRule`; null = none) that repeats one of six ways:
+  Monthly (a day 1–31), Every few months (every 2, 3, 4 or 6 months on a
+  day, counted from a month it is due in), Weekly (every week or every 2
+  weeks, from a date it is due on, which sets the weekday and which weeks),
+  Twice a month (two days), Yearly (a month and day) or Once (one date).
+  In a month shorter than a day it falls on the month's last day (the 31st
+  shows as "Due 30th" in November, "Due 28th" or "Due 29th" in February;
+  Yearly's Feb 29 is Feb 28 outside leap years). `dueDaysIn` gives the
+  days of a month it is due. It is "soon" from 3 days before through a due
+  day, and only in the current month (another month's page never shows it
+  as soon); after the day it is plain again. Nothing tracks whether the
+  bill was paid. Stored in `categories` as `due_day` alone for Monthly (as
+  before v0.69.0, so the app before it still reads it) and otherwise
+  `due_repeat` with `due_every`, `due_day`, `due_day2` or `due_on`
+  (`dueColumns` / `dueRuleFrom`; Yearly's `due_on` has the year 2000).
 
 - **Assign limit:** assigning in month M is limited to the smallest Available to
   Assign of M and every later month with data (`assignableIn`), never below 0.
@@ -630,9 +639,13 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   minus sign; "$0.00" when nothing is spent), in the cell's usual colour;
   so does every other Spent amount (the sheet's Spent field and plan line,
   the desktop month summary; `SpentAmount` in `src/views/components.tsx`).
-  Envelope names are regular weight (not bold). An envelope with a due day
-  shows "Due 15th" on line 1 after the name (v0.57.0;
-  `DueChip` in `src/views/budget/DueDay.tsx`): small muted text, an amber
+  Envelope names are regular weight (not bold). An envelope with a due date
+  shows it on line 1 after the name (v0.57.0, `dueLabel` since v0.69.0;
+  `DueChip` in `src/views/budget/DueDay.tsx`): "Due 15th", every day it is
+  due that month ("Due 14th, 28th"), only the next one for every week
+  ("Due Fri 18th"; the last once all have passed, another month's first),
+  or, in a month it is not due, the next date in lighter type ("Next Jan
+  15"; nothing once a Once date has passed): small muted text, an amber
   pill while soon (screen readers hear "(soon)"); Compact rows keep it, a
   collapsed group's bar never shows it, and a desktop row shows it in the
   same place, after the name. A phone row's line 2 has
@@ -711,10 +724,18 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   - Planned and Assigned fields (blur or Enter saves, Escape undoes the typing
     without closing; same checks as the cells; on a phone Assigned opens the
     number pad over the sheet) and Spent;
-  - Due day (v0.57.0, on its own line under them; on a card's payment
-    envelope under its Assign form): a picker of "None" and "1st of each
-    month" to "31st of each month", saved as soon as it is picked (see §4
-    Envelope due days);
+  - Due date (v0.57.0, repeats since v0.69.0, `DueDateField`; under them,
+    on a card's payment envelope under its Assign form): chips for None,
+    Monthly, Every few months, Weekly, Twice a month, Yearly and Once
+    (radio buttons), then that kind's fields (Day; Every, Day and Next due
+    in, the next months up to the period; Every, weekday buttons S–S and,
+    every 2 weeks, Next due, the next date on that weekday or the week
+    after; First day and Second day; Month and Day; Date, from today on),
+    a line saying what was picked ("Every 2 months on the 15th: Jan 15,
+    Mar 15, May 15…", `dueSummary`) and a small calendar of the month on
+    screen, Sunday first, with its due days filled in and today ringed.
+    Every pick is saved at once; picking a kind fills it in from what was
+    there or from today (`startRule`). See §4 Envelope due dates;
   - Saved: purple with sparkles and "Move some into Remaining…" (opens "Amount
     to move into Remaining" + Move, i.e. Release from Saved); at $0.00 a quiet
     "Nothing saved yet" panel;
@@ -1458,7 +1479,8 @@ none chosen, Envelopes is open.
   months with transactions or a stored Planned/Assigned/Released). The file
   mirrors the tables without `household_id`: household name, accounts (closed
   ones, `import_format`), groups, envelopes (`card_account_id`, `due_day`;
-  files from before v0.57.0 have none), envelope
+  files from before v0.57.0 have none; `due_repeat`, `due_every`,
+  `due_day2`, `due_on`, none before v0.69.0, read as monthly or none), envelope
   months, transactions (`reconciled`, `voided`, `import_key`, `source`,
   `transfer_id`, `is_income`, `created_at`), allocations, income rules,
   tags and transaction tags (files from before v0.39.0 have no tag lists
@@ -1474,7 +1496,7 @@ none chosen, Envelopes is open.
 - **Restore from Backup** (red, under Budget, `BackupRestore`) reads a file, checks every database rule first
   (`validateBackup`: types and limits, unique ids/months/split
   envelopes/import keys per account, tag and payee names ignoring case, tags per
-  transaction (≤ 20), links, due days (1–31 or none), goals (amount above $0.00, one active per
+  transaction (≤ 20), links, due dates (`dueRuleFrom`: days 1–31, each kind with exactly its columns, or none), goals (amount above $0.00, one active per
   envelope, never on a payment envelope), one payment envelope per card and
   none allocated to, transfer pairs, split sums and signs, Income and card
   credits) and shows what it holds. Restore only works while the household
@@ -1686,6 +1708,10 @@ Decided or wanted, but not in the app:
   telling someone with an account that they were invited, merging a
   household that already holds a budget into another.
 - Editing an income rule (delete and re-add instead).
+- Due dates: a repeating goal for bills that come every few months or
+  once a year ("$600 by Mar 3, every year"), to help set money aside; a
+  due date itself stays a date only (decided 2026-12-12,
+  `docs/proposals/due-dates.md`).
 - Budget page: an icon or emoji chosen per envelope, set in the envelope
   sheet, the plain envelope icon when none is chosen (every row shows the
   same envelope icon, `EnvelopeIcon`; Manage shows none); the page menu on a

@@ -551,7 +551,7 @@ describe("Expected income and the plan (v0.55.0)", () => {
         name: "Visa",
         position: 0,
         cardAccountId: "visa",
-        dueDay: null,
+        due: null,
       },
       {
         id: "rent",
@@ -559,7 +559,7 @@ describe("Expected income and the plan (v0.55.0)", () => {
         name: "Rent",
         position: 0,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       },
       {
         id: "food",
@@ -567,7 +567,7 @@ describe("Expected income and the plan (v0.55.0)", () => {
         name: "Food",
         position: 1,
         cardAccountId: null,
-        dueDay: null,
+        due: null,
       },
     ],
     monthPlans: [{ month: "2026-11", expectedIncome: 300_000 }],

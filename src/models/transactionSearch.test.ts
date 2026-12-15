@@ -74,7 +74,7 @@ const budget = (transactions: Transaction[]): BudgetData => ({
       name: "Power",
       position: 0,
       cardAccountId: null,
-      dueDay: null,
+      due: null,
     },
     {
       id: "groceries",
@@ -82,7 +82,7 @@ const budget = (transactions: Transaction[]): BudgetData => ({
       name: "Groceries",
       position: 0,
       cardAccountId: null,
-      dueDay: null,
+      due: null,
     },
     {
       id: "dining",
@@ -90,7 +90,7 @@ const budget = (transactions: Transaction[]): BudgetData => ({
       name: "Dining out",
       position: 1,
       cardAccountId: null,
-      dueDay: null,
+      due: null,
     },
   ],
   monthPlans: [],

@@ -4,11 +4,11 @@ import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { BudgetPageState as Page } from "../controllers/useBudgetPage";
 import type { RemainingPart } from "../models/envelopeDetail";
 import { asDebt, centsToInput, formatCents, formatSignedCents } from "../models/money";
-import { formatShortDay } from "../models/month";
+import { formatShortDay, todayIso } from "../models/month";
 import { PadAmount } from "./AssignPad";
 import { EditableTitle, ErrorMessage, Money, SingleFieldForm, SpentAmount } from "./components";
 import { AmountInput } from "./AmountInput";
-import { DueDayField } from "./budget/DueDay";
+import { DueDateField } from "./budget/DueDay";
 import { GoalPanel } from "./GoalPanel";
 import { TagChips } from "./Tags";
 
@@ -135,10 +135,12 @@ export function EnvelopeSheet({
             placeholder="0.00"
             onSubmit={(text) => page.assign(row.id, text)}
           />
-          <DueDayField
+          <DueDateField
             envelopeName={row.name}
-            dueDay={page.dueDayOf(row.id)}
-            onSave={(dueDay) => page.setDueDay(row.id, dueDay)}
+            due={page.dueOf(row.id)}
+            month={page.month}
+            today={todayIso()}
+            onSave={(due) => page.setDue(row.id, due)}
           />
           <SavedPanel saved={row.saved} onMove={(text) => page.release(row.id, text)} />
           <p className="empty-state">
@@ -203,10 +205,12 @@ export function EnvelopeSheet({
             </div>
           </div>
           <ErrorMessage error={error} />
-          <DueDayField
+          <DueDateField
             envelopeName={row.name}
-            dueDay={page.dueDayOf(row.id)}
-            onSave={(dueDay) => page.setDueDay(row.id, dueDay)}
+            due={page.dueOf(row.id)}
+            month={page.month}
+            today={todayIso()}
+            onSave={(due) => page.setDue(row.id, due)}
           />
 
           <SavedPanel saved={row.saved} onMove={(text) => page.release(row.id, text)} />

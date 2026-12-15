@@ -61,7 +61,7 @@ describe("remainingParts", () => {
       ],
       groups: [{ id: "g", name: "Everyday", position: 0 }],
       envelopes: [
-        { id: "food", groupId: "g", name: "Food", position: 0, cardAccountId: null, dueDay: null },
+        { id: "food", groupId: "g", name: "Food", position: 0, cardAccountId: null, due: null },
       ],
       monthPlans: [],
       statements: [],
