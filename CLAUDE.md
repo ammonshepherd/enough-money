@@ -324,7 +324,8 @@ non-card budget balances − all envelope money (P included)`.
   this month and later (`canMoveIn`), never from a card's payment envelope
   (`MoveFromEnvelope`). Tapping line 1 opens the envelope sheet (`EnvelopeSheet`, a bottom
   sheet; on a phone every sheet hangs from the top, sized to what the
-  on-screen keyboard leaves, v0.67.1): group (a picker that moves the envelope to another group) and
+  on-screen keyboard leaves, v0.67.1, scrolling the field typed in into
+  sight and never sideways or the page behind it, v0.69.1): group (a picker that moves the envelope to another group) and
   name (renamed with its pencil button), Remaining this month with "Money flow this month" (v0.40.0: Assigned &
   moved, Released from Saved, Refunded when above $0.00, Spent, then
   Remaining, each signed; "Assigned & moved" because moves are stored in
