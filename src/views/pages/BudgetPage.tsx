@@ -7,7 +7,8 @@ import { formFromTransaction, type TransactionForm } from "../../controllers/use
 import { currentMonth, type Month } from "../../models/month";
 import { accountsHref, budgetHref, manageHref } from "../../models/routes";
 import type { BudgetData } from "../../models/types";
-import { Money, Sheet } from "../components";
+import { ErrorMessage, Money, Sheet } from "../components";
+import { useAsyncAction } from "../../controllers/useAsyncAction";
 import { AssignFromAvailable } from "../AssignFromAvailable";
 import { CardDebt } from "../CardDebt";
 import { EnvelopePlanImport } from "../EnvelopePlanImport";
@@ -149,9 +150,12 @@ export function BudgetPage({
   /** Desktop: back from editing a transaction to its envelope. */
   const stopEditing = () => setEditingId(null);
 
-  // Notes above the envelopes: to review, no accounts or envelopes, starting the plan.
+  // Notes above the envelopes: assigning after setup, to review, no
+  // accounts or envelopes, starting the plan.
   const notices = (
     <>
+      {page.assignNotice && <AssignNotice onDismiss={page.dismissAssignNotice} />}
+
       {view.toReview.count > 0 && (
         <p className="notice compact">
           {view.toReview.count} {view.toReview.count === 1 ? "transaction" : "transactions"} to
@@ -455,6 +459,35 @@ export function BudgetPage({
           </div>
         )}
       </Sheet>
+    </section>
+  );
+}
+
+/**
+ * After setup (v0.70.0): put the money you have into envelopes. It goes
+ * once Available to Assign is $0.00, or when dismissed.
+ */
+function AssignNotice({ onDismiss }: { onDismiss: () => Promise<void> }) {
+  const dismiss = useAsyncAction(onDismiss);
+  return (
+    <section className="notice assign-notice" aria-labelledby="assign-notice-title">
+      <div>
+        <h2 id="assign-notice-title">Now put your money in envelopes</h2>
+        <p>
+          Your plan is ready. Tap Available to Assign at the top and fill in each envelope’s
+          Assigned, starting with what it needs first, until Available to Assign is $0.00.
+        </p>
+        <ErrorMessage error={dismiss.error} />
+      </div>
+      <button
+        className="icon-button"
+        type="button"
+        aria-label="Dismiss"
+        disabled={dismiss.pending}
+        onClick={() => void dismiss.run()}
+      >
+        ×
+      </button>
     </section>
   );
 }

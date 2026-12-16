@@ -14,7 +14,6 @@ const planStart = (page: Page) => page.getByRole("region", { name: /^No plan for
 /** A checking account and January 2030's plan: Rent $1,200 and Food $400. */
 async function januaryPlan(page: Page) {
   await signInWithHousehold(page);
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Checking", balance: "3000", date: "2030-01-01" });
 
   // An empty month offers a CSV upload for that month (no month to choose).

@@ -257,6 +257,12 @@ export async function loadSampleData(store: DataStore, now = new Date()): Promis
     return data;
   };
   const householdId = (await fresh()).household.id;
+  // Set up long ago: its own envelopes in place of the starter ones every
+  // new budget gets, and no setup overlay.
+  await store.setSetupStep(householdId, "done");
+  const starter = await fresh();
+  for (const envelope of starter.envelopes) await store.deleteEnvelope(envelope.id);
+  for (const group of starter.groups) await store.deleteGroup(group.id);
 
   // Accounts: the card's payment envelope comes with it (like the trigger).
   await store.addAccount(householdId, {

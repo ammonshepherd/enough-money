@@ -6,7 +6,7 @@ import type { BudgetData, Transaction } from "./types";
 
 function household(): BudgetData {
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

@@ -82,17 +82,20 @@ describe("memory store invites", () => {
     expect((await store.loadPeople(householdId)).invites).toHaveLength(1);
   });
 
-  it("joins only from an empty household, then can leave", async () => {
+  it("joins only from an empty household (envelopes don't count), then can leave", async () => {
     const store = createMemoryStore();
     await store.signIn("Joiner@example.com", "password123");
     await store.createHousehold("Mine");
     const mine = (await store.load())!.household.id;
-    await store.addGroup(mine, "Bills", 0);
+    // The starter envelopes and an Expected income don't block it (v0.70.0);
+    // a tag does.
+    await store.setExpectedIncome(mine, "2030-01", 100_000);
+    const tag = await store.addTag(mine, { name: "Trip", color: "red" });
     const invite = (await store.incomingInvites())[0]!;
     expect(invite).toMatchObject({ householdName: "The Parkers", invitedBy: "pat@example.com" });
     await expect(store.acceptInvite(invite.id)).rejects.toThrow(JOIN_MESSAGES.notEmpty);
 
-    await store.deleteGroup((await store.load())!.groups[0]!.id);
+    await store.deleteTag(tag);
     await store.acceptInvite(invite.id);
     const joined = (await store.load())!;
     expect(joined.household.name).toBe("The Parkers");

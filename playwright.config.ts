@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { installOfferSeen } from "./scripts/installOfferSeen";
 
 // Playwright drives a real browser against a production build. That build
 // uses the in-memory data store (VITE_DATA_STORE=memory), so UI tests need no
@@ -7,7 +8,11 @@ import { defineConfig, devices } from "@playwright/test";
 // serves it at /app/, as on the live site; the landing page is not served.
 export default defineConfig({
   testDir: "./e2e",
-  use: { baseURL: "http://localhost:4173/app/" },
+  use: {
+    baseURL: "http://localhost:4173/app/",
+    // The install overlay counts as seen (scripts/installOfferSeen.ts).
+    storageState: installOfferSeen("http://localhost:4173"),
+  },
   projects: [
     // Phone width: every spec except the desktop ones.
     {

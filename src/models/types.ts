@@ -13,9 +13,17 @@ import type { ImportFormat } from "./transactionImport";
 /** "YYYY-MM-DD" in the household's local calendar. */
 export type IsoDate = string;
 
+/**
+ * Where a budget is in its one-time setup (v0.70.0, see setup.ts): "setup"
+ * while the setup overlay shows (a new budget), "assign" while the Budget
+ * page's assign notice shows, "done" after (and for every older budget).
+ */
+export type SetupStep = "setup" | "assign" | "done";
+
 export interface Household {
   id: string;
   name: string;
+  setupStep: SetupStep;
 }
 
 /** Checking holds money; a credit card's balance is normally negative (money owed). */

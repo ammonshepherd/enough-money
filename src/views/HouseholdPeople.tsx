@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
 import { useHouseholdPeople, useIncomingInvites } from "../controllers/useHouseholdPeople";
+import { replaceEnvelopesQuestion } from "../models/backup";
 import { MAX_HOUSEHOLD_PEOPLE } from "../models/household";
 import type { BudgetData } from "../models/types";
 import { ErrorMessage } from "./components";
@@ -167,11 +168,13 @@ export function HouseholdPeople({
  */
 export function IncomingInvites({
   budget,
-  hasHousehold,
+  data,
 }: {
   budget: Budget;
-  hasHousehold: boolean;
+  /** The user's own household, if any: joining replaces it. */
+  data: BudgetData | null;
 }) {
+  const hasHousehold = data !== null;
   const incoming = useIncomingInvites(budget);
   const join = useAsyncAction(incoming.accept);
   const decline = useAsyncAction(incoming.decline);
@@ -185,7 +188,8 @@ export function IncomingInvites({
       {hasHousehold && (
         <p className="empty-state">
           Joining swaps your household for theirs, so it works only while yours has no accounts,
-          envelopes or other budget data and nobody else in it.
+          transactions or other budget data beyond envelopes, and nobody else in it. Its envelopes
+          are deleted.
         </p>
       )}
       <ul className="item-list" aria-label="Invites to you">
@@ -197,7 +201,12 @@ export function IncomingInvites({
                 className="primary-button"
                 type="button"
                 disabled={join.pending || decline.pending}
-                onClick={() => void join.run(invite.id)}
+                onClick={() => {
+                  // Envelopes (the starter ones, v0.70.0) go with it: ask.
+                  const question = data && replaceEnvelopesQuestion(data, "join");
+                  if (question && !window.confirm(question)) return;
+                  void join.run(invite.id);
+                }}
               >
                 Join
               </button>
