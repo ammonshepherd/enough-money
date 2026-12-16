@@ -25,7 +25,6 @@ test.beforeEach(async ({ page }) => {
 
 test("add an account, envelopes, assign, spend, and cover a shortfall", async ({ page }) => {
   // Account: its opening balance becomes money to assign.
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Checking", balance: "1,000" });
   await expect(accountRow(page, "Checking")).toContainText("$1,000.00");
 
@@ -110,7 +109,6 @@ test("add an account, envelopes, assign, spend, and cover a shortfall", async ({
 });
 
 test("edit and delete a transaction", async ({ page }) => {
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Checking", balance: "100" });
 
   await addTransaction(page, { amount: "12.5", payee: "Lunch" });
@@ -141,7 +139,6 @@ test("edit and delete a transaction", async ({ page }) => {
 });
 
 test("an account can only be closed at a zero balance", async ({ page }) => {
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Old bank", balance: "10" });
   const form = await editAccount(page, "Old bank");
   await form.getByRole("button", { name: "Close account" }).click();

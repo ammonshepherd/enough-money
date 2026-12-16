@@ -55,6 +55,7 @@ export const SearchIcon = () => (
   <Icon path="M17.5 17.5 21 21M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
 );
 export const ChevronDownIcon = () => <Icon path="M6 9l6 6 6-6" />;
+export const ChevronUpIcon = () => <Icon path="M6 15l6-6 6 6" />;
 export const ChevronLeftIcon = () => <Icon path="M15 6l-6 6 6 6" />;
 /** A full arrow (shaft and head): the info pane's way back to the accounts list. */
 export const ArrowLeftIcon = () => <Icon path="M19 12H5M11 5l-7 7 7 7" />;

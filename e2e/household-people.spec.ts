@@ -63,7 +63,7 @@ test("the owner invites people, up to five counting invites, and cancels an invi
 
 test("an invited person joins from the household page, then can leave", async ({ page }) => {
   await signInAs(page, "joiner@example.com");
-  await expect(page.getByRole("heading", { level: 1, name: "Your household" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
   const invites = page.getByRole("list", { name: "Invites to you" });
   await expect(invites).toContainText("Join The Parkers");
   await expect(invites).toContainText("Invited by pat@example.com");
@@ -84,7 +84,7 @@ test("an invited person joins from the household page, then can leave", async ({
 
   page.once("dialog", (dialog) => void dialog.accept());
   await sheet.getByRole("button", { name: "Leave household" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your household" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Invites to you" })).toHaveCount(0);
 });
 
@@ -93,7 +93,7 @@ test("an invite can be declined", async ({ page }) => {
   const invites = page.getByRole("list", { name: "Invites to you" });
   await invites.getByRole("button", { name: "Decline" }).click();
   await expect(invites).toHaveCount(0);
-  await page.getByLabel("Household name").fill("Our Own");
+  await page.getByLabel("Budget name").fill("Our Own");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
 });

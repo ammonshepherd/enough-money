@@ -1,7 +1,10 @@
+import type { BudgetData } from "./types";
 import { describe, expect, it } from "vitest";
 import {
   BackupError,
   backupFileName,
+  envelopesToReplace,
+  replaceEnvelopesQuestion,
   isEmptyHousehold,
   parseBackup,
   summarizeBackup,
@@ -485,9 +488,9 @@ describe("helpers", () => {
     expect(backupFileName("2030-02-01")).toBe("enough-money-backup-2030-02-01.json");
   });
 
-  it("calls a household empty only with no budget data", () => {
+  it("calls a household empty with no budget beyond its envelopes", () => {
     const empty = {
-      household: { id: "h", name: "Home" },
+      household: { id: "h", name: "Home", setupStep: "done" as const },
       accounts: [],
       groups: [],
       envelopes: [],
@@ -501,15 +504,39 @@ describe("helpers", () => {
       payees: [],
     };
     expect(isEmptyHousehold(empty)).toBe(true);
-    expect(isEmptyHousehold({ ...empty, groups: [{ id: "g", name: "G", position: 0 }] })).toBe(
-      false,
-    );
+    // Envelopes and what belongs only to them don't count (v0.70.0).
+    const envelopesOnly = {
+      ...empty,
+      groups: [{ id: "g", name: "Monthly", position: 0 }],
+      envelopes: [
+        { id: "e", groupId: "g", name: "Phone", position: 0, cardAccountId: null, due: null },
+      ],
+      monthPlans: [{ month: "2030-01", expectedIncome: 1 }],
+    };
+    expect(isEmptyHousehold(envelopesOnly)).toBe(true);
+    expect(envelopesToReplace(envelopesOnly)).toEqual({ groups: 1, envelopes: 1 });
+    expect(envelopesToReplace(empty)).toEqual({ groups: 0, envelopes: 0 });
     expect(isEmptyHousehold({ ...empty, tags: [{ id: "t", name: "T", color: "red" }] })).toBe(
       false,
     );
     expect(isEmptyHousehold({ ...empty, payees: [{ id: "p", name: "Market" }] })).toBe(false);
-    expect(
-      isEmptyHousehold({ ...empty, monthPlans: [{ month: "2030-01", expectedIncome: 1 }] }),
-    ).toBe(false);
+  });
+});
+
+describe("replaceEnvelopesQuestion", () => {
+  const data = (groups: number, envelopes: number) =>
+    ({
+      groups: Array.from({ length: groups }, (_, i) => ({ id: `g${i}`, name: "G", position: i })),
+      envelopes: Array.from({ length: envelopes }, (_, i) => ({ id: `e${i}` })),
+    }) as unknown as BudgetData;
+
+  it("names what goes, or asks nothing when there are no envelopes", () => {
+    expect(replaceEnvelopesQuestion(data(2, 6), "restore")).toBe(
+      "Restoring this backup deletes this budget’s 2 groups and 6 envelopes, with anything planned in them. Go ahead?",
+    );
+    expect(replaceEnvelopesQuestion(data(1, 0), "join")).toBe(
+      "Joining deletes this budget’s 1 group, with anything planned in them. Go ahead?",
+    );
+    expect(replaceEnvelopesQuestion(data(0, 0), "join")).toBeNull();
   });
 });

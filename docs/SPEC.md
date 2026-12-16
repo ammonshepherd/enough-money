@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.69.1.
+Version described: 0.70.0.
 
 ## 1. Purpose
 
@@ -113,8 +113,12 @@ always show what the store holds.
   budget works month to month; then set up once: add accounts, create envelopes; then every month:
   set Expected income (v0.55.1), make a plan, assign, record
   spending, reconcile, watch Saved grow, as numbered cards with pictures, and two unnumbered ones: no money, no
-  spending, and reviewing imported transactions; v0.54.1), an FAQ and a closing band, each picture a phone screenshot
-  in `landing/images/` (see Commands). `legacy-redirect.js` sends old
+  spending, and reviewing imported transactions; v0.54.1; since v0.70.0
+  set up once is look over your envelopes, then add accounts, with a link
+  to Getting started), an FAQ and a closing band, each picture a phone screenshot
+  in `landing/images/` (see Commands). `getting-started.html` (v0.70.0)
+  has the app's Getting Started steps with the app's help pictures
+  (`/app/help/`). `legacy-redirect.js` sends old
   `/#route` links and home screen icons saved before v0.43.0 to `/app/`,
   but leaves the page's own sections (`#why`, `#how-it-works`, `#faq`); `sw.js` retires
   the service worker the app had at the root before v0.43.0.
@@ -126,7 +130,12 @@ always show what the store holds.
 
 `npm run dev | build | preview | typecheck | lint | format | format:check |
 test (= test:unit) | test:ui | test:integration | test:ui:db | db:seed:test |
-backup | landing:screenshots`. `npm run landing:screenshots` reseeds the test
+backup | landing:screenshots | help:screenshots`. `npm run
+help:screenshots` (v0.70.0) builds with the memory store into
+`dist-help/` (port 4175), walks a brand-new budget at 390×844
+(`playwright.help.config.ts`, `help-screenshots/shots.spec.ts`) and writes
+the help pictures to `public/help/` with `scripts/landing-images.ts`
+(needs `cwebp`). `npm run landing:screenshots` reseeds the test
 project, builds like `test:ui:db`, and takes the landing page's pictures
 signed in as test user A at 390×844 (2× pixels;
 `playwright.landing.config.ts`, `landing-screenshots/`, saving nothing),
@@ -140,7 +149,10 @@ id) in `.backups/` (ignored by git), keeping the files of the 5 newest runs.
 Run before every merge.
 UI tests build with the memory store into `dist-e2e/` and run against
 `vite preview` on port 4173: every spec at phone width (Pixel 7), and
-`*.desktop.spec.ts` at 1280×800 (the desktop layout); `test:ui:db` builds with
+`*.desktop.spec.ts` at 1280×800 (the desktop layout). New budgets in UI
+tests have no starter envelopes and no setup overlay (`signInWithHousehold` sets
+`em.memory.bare`, read by `src/models/store.ts`) unless a test asks for
+them; `test:ui:db` builds with
 `--mode test` into `dist-e2e-db/` (port 4174) and signs in as test user A.
 
 GitHub Actions: `deploy.yml` runs on pushes to `main` and on pull requests:
@@ -163,7 +175,7 @@ visitors get nothing.
 
 | Table                     | Key columns and rules                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `households`              | name (1–100 chars). Created only by `create_household`.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `households`              | name (1–100 chars); `setup_step` ('setup', 'assign' or 'done', default 'done', v0.70.0; see Setup overlay). Created only by `create_household`.                                                                                                                                                                                                                                                                                                              |
 | `household_members`       | household, user (one household per user), role `owner` (who made it) or `member` (joined by invite, v0.60.0).                                                                                                                                                                                                                                                                                                                                                |
 | `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.                                                                                                                                                                                                    |
 | `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -193,7 +205,7 @@ SQL functions (all `security invoker` except `create_household` and the househol
 
 | Function                                                              | Does                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create_household(name)`                                              | Creates a household and makes the caller its owner (refuses a second one).                                                                                                                                                                                                                                                                                                                                                                    |
+| `create_household(name)`                                              | Creates a household and makes the caller its owner (refuses a second one), with the starter envelopes and `setup_step` 'setup' (v0.70.0): groups Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General).                                                                                                                                                                                                            |
 | `adjust_category_month(envelope, month, Δassigned, Δreleased)`        | Adds to (never overwrites) a month's Assigned/Released, creating the row.                                                                                                                                                                                                                                                                                                                                                                     |
 | `move_between_envelopes(from, to, month, amount)`                     | Moves Assigned between envelopes in one step.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `save_transaction(…, allocations, tag_ids, reconciled, on_card_debt)` | Creates/updates one non-transfer transaction and its allocations (≤ 50 lines of `{category_id, amount}`; empty = Uncategorized); turning a transfer side into an ordinary transaction releases the other side. `tag_ids` replaces its tags (null = keep). `reconciled` sets its mark (null = keep; new: off). `on_card_debt` (default false) only on a card purchase with no lines.                                                           |
@@ -214,7 +226,7 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `export_backup(household)`                                            | Returns the whole household as one backup JSON object (one statement, so a consistent snapshot); see "Backup" under Manage.                                                                                                                                                                                                                                                                                                                   |
 | `merge_payees(payees, name)`                                          | Merges 2–500 saved payees into one named as given; every transaction whose payee is one of their names (ignoring case and outer spaces) takes it. Another payee already named so joins in. The one kept has the name, else is the first listed. Returns its id.                                                                                                                                                                               |
 | `rename_payee(payee, name)`                                           | Renames a saved payee and every transaction whose payee is its name (ignoring case and outer spaces). A name another payee has (ignoring case) merges them: that one stays, spelled as typed, and both payees' transactions take the spelling. Returns the id left.                                                                                                                                                                           |
-| `restore_backup(household, backup)`                                   | Loads a backup into an empty household, all or nothing (cards inserted closed so the trigger-made payment envelopes can be swapped for the exported ones); renames the household.                                                                                                                                                                                                                                                             |
+| `restore_backup(household, backup)`                                   | Loads a backup into a household with no accounts, transactions, income rules, tags or payees, first deleting its envelopes, groups and Expected incomes (v0.70.0), all or nothing (cards inserted closed so the trigger-made payment envelopes can be swapped for the exported ones); renames the household.                                                                                                                                  |
 | `invite_household_member(household, email)`                           | The owner records an invite (v0.60.0): a valid email not already a member or invited; at most 5 people counting invites. Called by the `invite-household-member` Edge Function, which then sends the email. Returns the invite's id.                                                                                                                                                                                                          |
 | `cancel_household_invite(invite)`                                     | The owner takes an invite back.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `household_people(household)`                                         | The household's members with their emails and roles, owner first (members only).                                                                                                                                                                                                                                                                                                                                                              |
@@ -558,8 +570,57 @@ changed security notices use the same look and link only to the app.
 
 ### Create household
 
-One field, "Household name", and Create. Shown when the signed-in user has no
-household yet. Above it, "Invites to you" (v0.60.0) lists invites to the
+"Name your budget" (v0.70.0; "Your household" before): one field, "Budget
+name" (placeholder "Smith Family Budget"), and Create. The name is the
+household's name, which Manage → Household still calls "Household name".
+Shown when the signed-in user has no household yet. A new budget starts
+with the starter envelopes (v0.70.0, made by `create_household`;
+`STARTER_ENVELOPES` in `src/models/starterEnvelopes.ts` for the memory
+store): Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries,
+Gas, General), all at $0.00, to rename, delete or add to. Budgets made
+before v0.70.0 get none.
+
+### Setup overlay
+
+A new budget's one-time walk-through (v0.70.0, `SetupOverlay` in
+`src/views/SetupOverlay.tsx`, `useSetup`, `src/models/setup.ts`;
+`docs/proposals/onboarding.md`). It opens over the Budget page right after
+the budget is named, while `households.setup_step` is 'setup', on any device
+and for any member. A sheet ("Set up your budget"; on a phone it hangs from
+the top, on a desktop up to 46rem wide) with "Step N of 4", a title, what to
+do, the step, and a bar along the bottom with Back on the left (not on step
+
+1. and Next on the right (Finish on step 4), off while the step is empty
+   (`screenReady`). Escape does nothing. Each change saves as it is made, so
+   Back shows it filled in. In today's month:
+
+1) **Expected income:** a line on what setup involves, then "Expected
+   income for ⟨month⟩" (above $0.00; saved on Next). Under it: "Joining
+   someone else’s budget, or restoring a backup? Cancel setup, then go to
+   Manage → Household or Manage → Restore from Backup." and **Cancel
+   setup**, the only way out before Finish: 'done', and the Budget page is
+   as any month starts (the plan card shows).
+2) **Your envelopes:** each group (bold) and its envelopes as name fields
+   (saved when left or on Enter), each with up, down and delete buttons, an
+   "Add" field under each group and "New group" at the end. An envelope
+   moved past its group's end goes on into the next group (`envelopeStep`);
+   deleting a group asks first and deletes its envelopes. Needs one
+   envelope. A card's payment envelopes never show here.
+3) **Plan where it goes:** "Planned $X of $Y" and "$Z left to plan" (sticky),
+   then each group's envelopes with a Planned field (saved when left or on
+   Enter; raising is limited as everywhere, `plannedRaiseAllowed`; two
+   columns on a desktop). Needs Left to plan at exactly $0.00; an envelope
+   may stay at $0.00.
+4) **Your accounts:** the accounts added (name, kind, balance, and a
+   delete button that asks first, then takes the account back with a
+   card's payment envelope; `remove_setup_account`, only while setup is
+   to do and nothing uses the account), a note on
+   credit card payment envelopes once a card is added, and the Add an
+   account form (`AddAccount`). Needs one open account of any kind.
+
+Finish sets 'assign' and shows the Budget page (remounted, so the plan card
+decided under the overlay is not shown) with the assign notice; the install
+overlay follows. Above it, "Invites to you" (v0.60.0) lists invites to the
 user's email ("Join ⟨household⟩", "Invited by ⟨email⟩") with Join and
 Decline; joining opens that household's budget. Nothing shows without an
 invite.
@@ -568,6 +629,12 @@ invite.
 
 Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
 
+- Assign notice (v0.70.0, `AssignNotice` in `BudgetPage.tsx`, from
+  `useBudgetPage`): after setup is finished (`setup_step` 'assign'), in
+  today's month, "Now put your money in envelopes" sits first among the
+  notices: tap Available to Assign and fill in each envelope's Assigned
+  until Available to Assign is $0.00. Once it is $0.00 (`assignDone`), or
+  when its × is tapped, it goes and `setup_step` becomes 'done'.
 - No page title or totals (the `h1` exists for screen readers only).
 - Month picker (‹ OCTOBER 2026 ›, 44px buttons) in a purple band; changes
   `#budget/YYYY-MM` and scrolls away.
@@ -605,7 +672,9 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   month opens with every Planned at $0.00, in two steps, neither required:
   "1. Set the income amount you expect to earn this month…" with the suggested amounts and
   the Expected income field (as in the plan strip's dialog), then "2. Fill in
-  Planned…" with "Copy ⟨last month⟩’s Planned" and
+  Planned…" (with nothing to copy, v0.70.0: "2. Tap each envelope’s
+  Planned amount below and type what it needs this month. Left to plan
+  counts down to $0.00.") with "Copy ⟨last month⟩’s Planned" and
   "Copy ⟨last month⟩’s Spent" (each only when last month has some; they fill
   Planned only where it is still $0.00, card payment envelopes left out) and
   "Upload a plan CSV" (a bottom sheet with the plan import for this month, no
@@ -1316,14 +1385,21 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
   - **Budget:** Envelopes (`#manage/groups`, "Add, rename and order groups
     and envelopes"), Import Envelope Plan ("Upload Planned amounts for a
     month"), Backup ("Save all your data to a file"), and Restore from
-    Backup ("Load a backup file into an empty household"; its name and
+    Backup ("Load a backup file into a new budget"; its name and
     icon in red, as a warning).
   - **Transactions:** Payees ("Names suggested when you add a
     transaction"), Tags ("Labels for your transactions"), Income Rules
     ("Mark matching deposits as Income").
   - **Information:** About EnoughMoney ("What the app is for"; a short
     page saying what the app is, with a link to enoughmoney.app and the
-    version), Give Feedback ("Report a problem or suggest an idea";
+    version), Getting Started ("Setting up a budget, step by step";
+    v0.70.0, `GettingStartedHelp` in `src/views/GettingStartedHelp.tsx`:
+    the steps in order, from setting a password through the setup overlay
+    to assigning and installing, each with a
+    phone screenshot from `public/help/`, made by `npm run
+help:screenshots` from `help-screenshots/shots.spec.ts` on the memory
+    store; the landing site has the same steps at
+    `/getting-started.html`), Give Feedback ("Report a problem or suggest an idea";
     v0.47.0), and Version with the version number (not a link).
 
 Bank CSVs are imported from each account (Accounts → Import CSV, §6); Manage
@@ -1341,6 +1417,18 @@ display only; which case shows is `installHelp` in `src/models/installHelp.ts`):
   Add to Home Screen, Add.
 - Anything else: the steps for iPhone or iPad and for Android (Chrome's
   menu, Add to Home screen, Install).
+
+**Install overlay** (v0.70.0, `src/views/InstallOffer.tsx`, display only;
+`installOffer` in `src/models/installOffer.ts`): the first time the app
+opens on a device with a budget set up (never over naming it or over the
+setup overlay; after Finish or Cancel setup), a sheet
+"Install EnoughMoney" offers Install (the browser's offer, phone or
+computer) or, on an iPhone, iPad or an Android browser with no offer, "Show
+me how", which opens Install on Phone; Cancel closes it. A computer with no
+offer gets none. Closing it in any way is remembered per device (one
+localStorage key, not per user), so it never shows there again; Install on
+Phone stays. The UI tests start with it seen
+(`scripts/installOfferSeen.ts`).
 
 **Account Info** (`#manage/account`, v0.52.0, `src/views/SignInSettings.tsx`;
 the old `#manage/password` and `#manage/email` open it) shows three cards
@@ -1408,8 +1496,12 @@ The invited person follows the link as in Sign in (You're invited, Choose
 a password) and then sees the invite on the Create household page. Someone
 who already has a household sees "Invites to you" on Manage → Household:
 joining swaps their household for the other, so it works only while
-theirs holds no budget data (accounts, envelopes, rules, tags, payees,
-Expected income) and nobody else; otherwise it says why. A joined member
+theirs holds no accounts, transactions, income rules, tags or payees and
+nobody else; otherwise it says why. Its envelopes don't count (v0.70.0:
+every new budget has the starter envelopes): Join first asks "Joining
+deletes this budget’s N groups and M envelopes, with anything planned in
+them. Go ahead?" (`replaceEnvelopesQuestion` in `src/models/backup.ts`),
+and the household is then deleted with them. A joined member
 can do everything in the budget, including Backup and Restore.
 
 On a phone (v0.52.0) an option opens in a bottom sheet over the list,
@@ -1500,7 +1592,12 @@ none chosen, Envelopes is open.
   envelope, never on a payment envelope), one payment envelope per card and
   none allocated to, transfer pairs, split sums and signs, Income and card
   credits) and shows what it holds. Restore only works while the household
-  has no budget data (otherwise the file can still be checked); every row
+  has no accounts, transactions, income rules, tags or payees (otherwise
+  the file can still be checked; `isEmptyHousehold`). Since v0.70.0 its
+  envelopes, groups and Expected incomes don't count: Restore first asks
+  "Restoring this backup deletes this budget’s N groups and M envelopes,
+  with anything planned in them. Go ahead?" and `restore_backup` deletes
+  them before loading the file; every row
   gets a fresh id (`withFreshIds`) and the household takes the backup's name.
   Collapsed groups and layout preferences (localStorage) are not included.
 - **Give Feedback** (v0.47.0, `useFeedback`, `Feedback` in
@@ -1594,6 +1691,12 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
 ## 8. Look and feel
 
 - Font: Inter, falling back to the system UI font.
+- Short phone screens (v0.70.0; under 1000px wide and at most 700px tall,
+  as on an iPhone SE): the big page heading (Sign in, Name your budget),
+  the Credit card debt strip, the month band and the Available to Assign
+  banner take less room, and the setup overlay fills the screen with a
+  smaller title. Body text, fields (16px, or iOS Safari zooms on focus)
+  and buttons keep their size; taller phones see no change.
 - Light and dark (v0.48.0): Manage → Appearance offers Match system (the
   default), Light and Dark, remembered per device and user in localStorage
   (`em.theme.mode.<user>`, `src/models/theme.ts`; never in Supabase). The
@@ -1703,6 +1806,12 @@ Decided or wanted, but not in the app:
 - Reports: nothing built. What they will need is gathered in
   `docs/proposals/reports.md`.
 - Tithing/fast-offering rules.
+- Assign up to Planned: one tap that assigns each envelope its Planned
+  amount from Available to Assign. It changes how assigning works, so it
+  needs the owner's approval as a feature version (wanted 2026-12-15,
+  `docs/proposals/onboarding.md`).
+- First-time setup (`docs/proposals/onboarding.md`; built in v0.70.0
+  except): short videos on the help page (screenshots only for now).
 - Security: Supabase leaked-password protection (a paid plan).
 - Maintenance: dependency updates (minor releases of React, supabase-js,
   Vite, Vitest, Playwright, ESLint; TypeScript 7 is a major upgrade for its

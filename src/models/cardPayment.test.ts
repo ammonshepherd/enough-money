@@ -33,7 +33,7 @@ function tx(partial: Partial<Transaction> & Pick<Transaction, "id" | "amount">):
 /** $10,000 in checking and a Visa added owing $12,000 (the write-up's example). */
 function household(): BudgetData {
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

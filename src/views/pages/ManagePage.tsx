@@ -8,6 +8,7 @@ import { manageHref, type ManageSection } from "../../models/routes";
 import { greeting } from "../../models/signInDetails";
 import type { BudgetData } from "../../models/types";
 import { About } from "../About";
+import { GettingStartedHelp } from "../GettingStartedHelp";
 import { AppearanceSettings } from "../AppearanceSettings";
 import { BackupExport, BackupRestore } from "../Backup";
 import { CardDebt } from "../CardDebt";
@@ -19,6 +20,7 @@ import { HouseholdPeople, IncomingInvites } from "../HouseholdPeople";
 import { IncomeRules } from "../IncomeRules";
 import { InstallApp } from "../InstallApp";
 import {
+  CheckIcon,
   ExportIcon,
   GroupsIcon,
   HomeIcon,
@@ -80,7 +82,7 @@ function HouseholdPage({ budget, data, userId, closeSheet }: PageProps) {
         <RenameHousehold name={household.name} onSave={household.rename} onDone={closeSheet} />
       </section>
       <HouseholdPeople budget={budget} data={data} userId={userId} />
-      <IncomingInvites budget={budget} hasHousehold />
+      <IncomingInvites budget={budget} data={data} />
     </div>
   );
 }
@@ -195,6 +197,14 @@ const GROUPS: { title: string; options: Option[] }[] = [
         description: "What the app is for",
         Icon: InfoIcon,
         Page: About,
+      },
+      {
+        // The Budget page's Getting started checklist links here (v0.70.0).
+        section: "getting-started",
+        title: "Getting Started",
+        description: "Setting up a budget, step by step",
+        Icon: CheckIcon,
+        Page: GettingStartedHelp,
       },
       {
         // Also the "Give Feedback" link that ends every page.

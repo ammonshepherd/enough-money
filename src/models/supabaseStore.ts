@@ -27,6 +27,7 @@ import { fetchAll } from "./fetchAll";
 import { cleanInviteEmail, sortMembers } from "./household";
 import { checkExpectedIncome } from "./envelopePlan";
 import type { Cents } from "./money";
+import type { SetupStep } from "./types";
 import { checkGoalDetails } from "./goals";
 import { checkPayeeMerge, cleanPayeeName } from "./payees";
 import { asTagColor, cleanTagDetails, duplicateTagMessage } from "./tags";
@@ -208,7 +209,7 @@ export function createSupabaseStore(
     },
 
     async load() {
-      const household = await db().from("households").select("id, name").maybeSingle();
+      const household = await db().from("households").select("id, name, setup_step").maybeSingle();
       check(household.error);
       if (!household.data) return null;
 
@@ -319,7 +320,11 @@ export function createSupabaseStore(
       ]);
 
       return {
-        household: household.data,
+        household: {
+          id: household.data.id,
+          name: household.data.name,
+          setupStep: household.data.setup_step as SetupStep,
+        },
         incomeRules: rules.map((r) => ({
           id: r.id,
           pattern: r.pattern,
@@ -392,6 +397,16 @@ export function createSupabaseStore(
 
     async createHousehold(name) {
       check((await db().rpc("create_household", { p_name: name })).error);
+    },
+
+    async setSetupStep(householdId, step) {
+      const { data, error } = await db()
+        .from("households")
+        .update({ setup_step: step })
+        .eq("id", householdId)
+        .select("id");
+      check(error);
+      if (!data?.length) throw new UserFacingError("Household not found");
     },
 
     async renameHousehold(householdId, name) {
@@ -509,6 +524,10 @@ export function createSupabaseStore(
         .update({ closed_at: new Date().toISOString() })
         .eq("id", accountId);
       check(error);
+    },
+
+    async removeSetupAccount(accountId) {
+      check((await db().rpc("remove_setup_account", { p_account_id: accountId })).error);
     },
 
     async addGroup(householdId, name, position) {

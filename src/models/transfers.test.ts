@@ -39,7 +39,7 @@ function budget(transactions: Transaction[]): BudgetData {
     importFormat: null,
   });
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

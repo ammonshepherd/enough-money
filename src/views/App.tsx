@@ -2,6 +2,8 @@ import { Fragment, useState, type JSX, type ReactNode } from "react";
 import { useAppUpdate } from "../controllers/useAppUpdate";
 import { useBudget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
+import { useInstallOffer } from "../controllers/useInstallOffer";
+import { showSetup } from "../models/setup";
 import { useInstallPrompt } from "../controllers/useInstallPrompt";
 import type { InstallHelp } from "../models/installHelp";
 import { useNotice } from "../controllers/useNotice";
@@ -29,6 +31,8 @@ import { store } from "../models/store";
 import { CreateHouseholdPage } from "./CreateHouseholdPage";
 import { ErrorMessage } from "./components";
 import { EmailLinkPage } from "./EmailLinkPage";
+import { InstallOffer } from "./InstallOffer";
+import { SetupOverlay } from "./SetupOverlay";
 import { AccountsIcon, BudgetIcon, ChevronLeftIcon, InstallIcon, ManageIcon } from "./icons";
 import { AccountsPage } from "./pages/AccountsPage";
 import { BudgetPage } from "./pages/BudgetPage";
@@ -192,6 +196,9 @@ function SignedInApp({
   if (location.month && location.month !== lastMonth) setLastMonth(location.month);
   const month = location.month ?? lastMonth ?? currentMonth();
   const data = state.status === "ready" ? state.data : null;
+  // Once a budget is set up (or its setup cancelled), the first open on
+  // this device offers to install (v0.70.0).
+  const installOffer = useInstallOffer(installHelp, data !== null && !showSetup(data));
   /** What Accounts has open: All accounts, an account, or nothing (also on other pages). */
   const opened = location.route === "accounts" ? location.account : null;
   const manageOpen = location.route === "manage" ? manageSection(window.location.hash) : null;
@@ -242,6 +249,8 @@ function SignedInApp({
       {add}
       {/* The bottom bar only once there is a budget to move around in. */}
       {!desktop && data && nav}
+      {data && <SetupOverlay budget={budget} data={data} />}
+      <InstallOffer offer={installOffer.offer} install={install} onClose={installOffer.close} />
       <Notice notice={notice.notice} onDismiss={notice.dismiss} />
     </ThemeContext.Provider>
   );
@@ -255,10 +264,12 @@ function SignedInApp({
   }
 
   const pages: Record<Route, JSX.Element> = {
-    // key: each month starts fresh (unused envelopes hidden, rows closed).
+    // key: each month starts fresh (unused envelopes hidden, rows closed),
+    // and so does the page once setup closes (its plan card is decided when
+    // it opens, under the overlay).
     budget: (
       <BudgetPage
-        key={month}
+        key={`${month}-${data.household.setupStep === "setup"}`}
         budget={budget}
         data={data}
         month={month}

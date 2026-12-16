@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import { useBackup } from "../controllers/useBackup";
 import type { Budget } from "../controllers/useBudget";
-import type { BackupSummary } from "../models/backup";
+import { replaceEnvelopesQuestion, type BackupSummary } from "../models/backup";
 import { formatMonth } from "../models/month";
 import type { BudgetData } from "../models/types";
 import { ErrorMessage } from "./components";
@@ -83,14 +83,15 @@ export function BackupRestore({ budget, data }: { budget: Budget; data: BudgetDa
       </div>
       {backup.canRestore ? (
         <p className="empty-state">
-          This household is empty, so a backup can be loaded into it. Everything in the file is
-          added in one step, and the household takes the backup’s name.
+          This household holds no accounts or transactions yet, so a backup can be loaded into it.
+          Its envelopes are replaced by the backup’s, everything in the file is added in one step,
+          and the household takes the backup’s name.
         </p>
       ) : (
         <p className="empty-state">
-          A backup can only be restored into an empty household (no accounts, envelopes or
-          transactions yet), for example after signing up with a new account. You can still choose a
-          file to check what it holds.
+          A backup can only be restored into a household with no accounts, transactions, income
+          rules, tags or payees yet, for example after signing up with a new account. You can still
+          choose a file to check what it holds.
         </p>
       )}
       <div className="form">
@@ -129,6 +130,9 @@ export function BackupRestore({ budget, data }: { budget: Budget; data: BudgetDa
                 type="button"
                 disabled={restore.pending}
                 onClick={async () => {
+                  // Envelopes (the starter ones, v0.70.0) go first: ask.
+                  const question = replaceEnvelopesQuestion(data, "restore");
+                  if (question && !window.confirm(question)) return;
                   if ((await restore.run()).ok) setInputKey((k) => k + 1);
                 }}
               >

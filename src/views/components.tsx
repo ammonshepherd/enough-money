@@ -38,10 +38,13 @@ export function Sheet({
   label,
   onClose,
   className = "sheet",
+  locked = false,
   children,
 }: {
   open: boolean;
   label: string;
+  /** Escape does not close it (the setup overlay closes only from its own buttons). */
+  locked?: boolean;
   /**
    * "sheet" (centred) by default; "sheet bottom" sits at the bottom of the
    * screen. On a phone both hang from the top (05-sheets.css).
@@ -115,6 +118,9 @@ export function Sheet({
       // Envelopes → a group), so only this dialog's own closing counts.
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
+      }}
+      onCancel={(event) => {
+        if (locked) event.preventDefault();
       }}
     >
       {open && children()}

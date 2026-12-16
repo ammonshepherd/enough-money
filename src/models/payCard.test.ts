@@ -51,7 +51,7 @@ const paid = (id: string, from: string, date: string, cents: number, payee = "")
 
 function budget(accounts: Account[], transactions: Transaction[]): BudgetData {
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

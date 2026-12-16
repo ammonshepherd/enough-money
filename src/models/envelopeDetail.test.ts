@@ -42,7 +42,7 @@ describe("remainingParts", () => {
 
   it("adds up to Remaining", () => {
     const data: BudgetData = {
-      household: { id: "h", name: "Home" },
+      household: { id: "h", name: "Home", setupStep: "done" },
       incomeRules: [],
       tags: [],
       goals: [],

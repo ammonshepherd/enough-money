@@ -58,7 +58,7 @@ const transfer = (from: string, to: string, amount: number, date: string) => {
 };
 
 const budget = (transactions: Transaction[]): BudgetData => ({
-  household: { id: "h", name: "Home" },
+  household: { id: "h", name: "Home", setupStep: "done" },
   accounts: [
     account("checking", "Main Checking"),
     account("card", "Discover Card", { type: "credit_card" }),

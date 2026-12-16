@@ -118,6 +118,7 @@ test("Manage lists its options; each opens its own page, and Back returns to the
     "Tags",
     "Income Rules",
     "About EnoughMoney",
+    "Getting Started",
     "Give Feedback",
     "Version",
   ]);

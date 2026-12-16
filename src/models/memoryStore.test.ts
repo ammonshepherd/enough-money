@@ -5,6 +5,19 @@ import { createMemoryStore } from "./memoryStore";
 import { EMAIL_TAKEN, WRONG_PASSWORD } from "./signInDetails";
 import type { ImportFormat } from "./transactionImport";
 import type { TransferInput } from "./transfers";
+import type { BudgetData } from "./types";
+
+/** Each group's envelopes in order, "Group: A, B". */
+function groupedNames(data: BudgetData): string[] {
+  const byPosition = <T extends { position: number }>(list: T[]) =>
+    [...list].sort((a, b) => a.position - b.position);
+  return byPosition(data.groups).map(
+    (g) =>
+      `${g.name}: ${byPosition(data.envelopes.filter((e) => e.groupId === g.id))
+        .map((e) => e.name)
+        .join(", ")}`,
+  );
+}
 
 /** A store with a household, checking and a Visa, and envelopes A and B. */
 async function setUp() {
@@ -338,6 +351,34 @@ describe("memory store backup", () => {
     expect(canonical(restored)).toEqual(canonical(backup));
     // Fresh ids: nothing shares an id with the original.
     expect(restored.accounts.map((a) => a.id)).not.toContain(backup.accounts[0]!.id);
+  });
+
+  it("starts every new budget with the starter envelopes, which a restore replaces", async () => {
+    const store = createMemoryStore();
+    await store.signIn("new@example.com", "password123");
+    await store.createHousehold("New");
+    const fresh = (await store.load())!;
+    expect(groupedNames(fresh)).toEqual([
+      "Monthly: Rent/Mortgage, Utilities, Phone",
+      "Frequent: Groceries, Gas, General",
+    ]);
+    // Its one-time setup is to do, then moves on (v0.70.0).
+    expect(fresh.household.setupStep).toBe("setup");
+    await store.setSetupStep(fresh.household.id, "assign");
+    expect((await store.load())!.household.setupStep).toBe("assign");
+    // A budget made as before v0.70.0 (the UI tests' em.memory.bare).
+    const older = createMemoryStore({ newBudgetSetup: false });
+    await older.signIn("old@example.com", "password123");
+    await older.createHousehold("Old");
+    const old = (await older.load())!;
+    expect([old.household.setupStep, old.groups.length]).toEqual(["done", 0]);
+    // Envelopes alone still count as empty: a restore deletes them first.
+    const { store: source, householdId } = await richHousehold();
+    const backup = await source.exportBackup(householdId);
+    await store.restoreBackup(fresh.household.id, JSON.parse(JSON.stringify(backup)) as Backup);
+    const restored = (await store.load())!;
+    expect(restored.groups).toHaveLength(backup.category_groups.length);
+    expect(restored.envelopes).toHaveLength(backup.categories.length);
   });
 
   it("refuses to restore into a household that has data", async () => {

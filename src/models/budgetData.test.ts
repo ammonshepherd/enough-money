@@ -37,7 +37,7 @@ function tx(
 /** A small household: $1,000 opening, $2,000 paycheck in October, two envelopes. */
 function household(): BudgetData {
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

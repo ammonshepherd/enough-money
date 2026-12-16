@@ -124,5 +124,5 @@ test("a Change email address link says what happened", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "Your email is now" })).toContainText(
     "Your email is now changed@example.com.",
   );
-  await expect(page.getByRole("heading", { level: 1, name: "Your household" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
 });
