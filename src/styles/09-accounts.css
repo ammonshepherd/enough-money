@@ -1292,3 +1292,106 @@
 .show-more:hover {
   background: var(--brand-tint);
 }
+
+/* Small phones (iPhone SE, 375px wide; v0.69.2): a transaction row puts its
+   envelope under the payee, so the payee gets the row's width instead of
+   being cut short (and the Reconcile sheet puts the date over it); the pane
+   and the way back are tighter, its labels larger, and a day heading is a
+   taller tap target. */
+
+@media (max-width: 23.99rem) {
+  .account-back {
+    margin: 8px 12px;
+  }
+
+  .account-pane {
+    padding-inline: 12px;
+  }
+
+  .account-figure dt {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .activity-day-head {
+    padding: 9px 12px;
+  }
+
+  .activity-row {
+    grid-template-columns: 22px 16px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 0;
+    padding: 4px 12px 4px 10px;
+  }
+
+  .activity-row > :is(.activity-check, .bank-mark, .activity-amount) {
+    grid-row: 1 / span 2;
+  }
+
+  .activity-row > .activity-check {
+    grid-column: 1;
+  }
+
+  .activity-row > .bank-mark {
+    grid-column: 2;
+  }
+
+  .activity-row > .activity-amount {
+    grid-column: 4;
+  }
+
+  .activity-row > .activity-who {
+    grid-column: 3;
+    grid-row: 1;
+    min-block-size: 0;
+    padding-block-start: 4px;
+  }
+
+  .activity-row > :is(.activity-category, .split-pill) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: start;
+    max-inline-size: 100%;
+    padding-block-end: 4px;
+  }
+
+  .activity-row > .activity-category:empty {
+    display: none;
+  }
+
+  /* The Reconcile sheet's rows: the date over the payee. */
+  .statement-rows label {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 0;
+    padding-block: 5px;
+  }
+
+  .statement-rows label > :is(input, .money) {
+    grid-row: 1 / span 2;
+  }
+
+  .statement-rows label > input {
+    grid-column: 1;
+  }
+
+  .statement-rows label > .money {
+    grid-column: 3;
+  }
+
+  .statement-rows label > .statement-row-date {
+    grid-area: 1 / 2;
+    font-size: 11.5px;
+  }
+
+  .statement-rows label > .statement-row-payee {
+    grid-area: 2 / 2;
+  }
+
+  /* No envelope line (a tracking row without notes): the payee fills the row. */
+  .activity-row:not(:has(> .activity-category:not(:empty), > .split-pill)) > .activity-who {
+    grid-row: 1 / span 2;
+    min-block-size: 44px;
+    padding-block-start: 0;
+  }
+}

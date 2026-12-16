@@ -1213,3 +1213,78 @@ button.cell::after {
 .desktop .envelope-name {
   overflow-wrap: break-word;
 }
+
+/* Small phones (iPhone SE, 375px wide; v0.69.2): a slimmer month band,
+   Available to Assign on one line (same type sizes as the Credit card debt
+   strip), a shorter plan strip and pinned area, and tighter rows with
+   larger labels, so more envelopes show at once. */
+
+@media (max-width: 23.99rem) {
+  .budget-page > .notice,
+  .budget-page > .unused-toggle {
+    margin: 0.5rem 0.75rem 0;
+  }
+
+  .budget-month {
+    padding: 2px 8px 0;
+  }
+
+  .budget-month a {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+
+  .assign-wrap {
+    gap: 5px;
+    padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+  }
+
+  .assign-card button {
+    gap: 0.75rem;
+    padding: 10px 14px;
+  }
+
+  .assign-label {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .assign-card .money {
+    font-size: 22px;
+  }
+
+  .plan-strip button {
+    gap: 0 0.75rem;
+    padding: 6px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .plan-strip-label {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .budget-group.card-group {
+    margin: 10px 6px;
+  }
+
+  .envelope {
+    gap: 5px;
+    padding: 7px 12px;
+  }
+
+  .cell {
+    padding: 3px 6px;
+  }
+
+  .cell-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .due-chip {
+    font-size: 11.5px;
+  }
+}

@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.69.1.
+Version described: 0.69.2.
 
 ## 1. Purpose
 
@@ -359,6 +359,20 @@ These are implemented in `budgetMath.ts` and the controllers:
 ### App shell
 
 - Max width 30rem, centred; on wider screens it floats as a rounded card.
+- Small phones (v0.69.2, up to 23.99rem wide, so an iPhone SE at 375px; a
+  `@media (max-width: 23.99rem)` block at the end of each style file it
+  touches): the same screens, tighter, so more fits. A shorter header,
+  bottom bar and month band; a smaller round +; the Credit card debt strip
+  and Available to Assign with smaller type (12px label, 22px amount), so
+  Available to Assign fits on one line; a shorter plan strip and pinned
+  area; envelope rows and cells with less padding and 10px cell labels
+  (9px elsewhere). On Accounts a transaction row puts its envelope (or
+  Split pill) under the payee instead of beside it, so the payee is not
+  cut short; the Reconcile sheet puts the date over the payee; the info
+  pane's labels are 10px and day headings taller. Sheets reach closer to
+  the screen's sides, form fields are a little shorter (text stays 16px so
+  iOS does not zoom), the envelope sheet's amount is smaller and its
+  due-date chips slimmer. Wider phones are unchanged.
 - Header: icon + "EnoughMoney" (links to `#budget`), an Install button when
   the browser offers installing, and, signed in, the page menu at the top
   right. Since v0.36.0 the header shows no version (Manage → About does;
