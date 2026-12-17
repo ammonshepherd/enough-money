@@ -1,7 +1,7 @@
 {
   "name": "enough-money",
   "private": true,
-  "version": "0.69.2",
+  "version": "0.70.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -19,6 +19,7 @@
     "test:ui:db": "playwright test --config playwright.db.config.ts",
     "db:seed:test": "node scripts/seed-test-db.ts",
     "backup": "node scripts/backup-database.ts",
+    "help:screenshots": "playwright test --config playwright.help.config.ts && node scripts/landing-images.ts help-screenshots/out public/help",
     "landing:screenshots": "npm run db:seed:test && playwright test --config playwright.landing.config.ts && node scripts/landing-images.ts"
   },
   "dependencies": {

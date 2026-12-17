@@ -681,6 +681,29 @@ button.cell::after {
   font-variant-numeric: tabular-nums;
 }
 
+/* v0.70.0: after setup, the note to assign until Available to Assign is
+   $0.00, with a dismiss button. */
+.assign-notice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.assign-notice h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.assign-notice p {
+  margin: 0;
+}
+
+.assign-notice .icon-button {
+  flex: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 .plan-start {
   display: grid;
   gap: 0.5rem;
@@ -1214,7 +1237,27 @@ button.cell::after {
   overflow-wrap: break-word;
 }
 
-/* Small phones (iPhone SE, 375px wide; v0.69.2): a slimmer month band,
+/* Short phone screens (iPhone SE, 667pt tall; v0.70.0): a slimmer month
+   band and Available to Assign banner, so more envelopes show. */
+@media (max-width: 62.49rem) and (max-height: 43.75rem) {
+  .budget-month a {
+    block-size: 2.25rem;
+  }
+
+  .assign-wrap {
+    padding-block-end: 4px;
+  }
+
+  .assign-card button {
+    padding-block: 8px;
+  }
+
+  .assign-card .money {
+    font-size: 22px;
+  }
+}
+
+/* Small phones (iPhone SE, 375px wide; v0.70.1): a slimmer month band,
    Available to Assign on one line (same type sizes as the Credit card debt
    strip), a shorter plan strip and pinned area, and tighter rows with
    larger labels, so more envelopes show at once. */

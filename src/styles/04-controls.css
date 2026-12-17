@@ -446,7 +446,7 @@
   gap: 0.5rem;
 }
 
-/* Small phones (iPhone SE, 375px wide; v0.69.2): forms a little tighter, so
+/* Small phones (iPhone SE, 375px wide; v0.70.1): forms a little tighter, so
    more fields fit above the keyboard. Inputs keep 16px text, below which
    iOS zooms in on focus. */
 

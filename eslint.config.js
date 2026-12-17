@@ -10,6 +10,7 @@ export default tseslint.config(
       "dist",
       "dist-e2e",
       "dist-e2e-db",
+      "dist-help",
       "dev-dist",
       "coverage",
       "playwright-report",

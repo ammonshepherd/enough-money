@@ -1293,7 +1293,7 @@
   background: var(--brand-tint);
 }
 
-/* Small phones (iPhone SE, 375px wide; v0.69.2): a transaction row puts its
+/* Small phones (iPhone SE, 375px wide; v0.70.1): a transaction row puts its
    envelope under the payee, so the payee gets the row's width instead of
    being cut short (and the Reconcile sheet puts the date over it); the pane
    and the way back are tighter, its labels larger, and a day heading is a

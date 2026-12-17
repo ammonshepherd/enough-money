@@ -29,8 +29,8 @@ test("an invite link asks for a password, then for a household", async ({ page }
 
   await page.getByLabel("Confirm new password").fill("a long password");
   await save.click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your household" })).toBeVisible();
-  await page.getByLabel("Household name").fill("New Home");
+  await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
+  await page.getByLabel("Budget name").fill("New Home");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
 });

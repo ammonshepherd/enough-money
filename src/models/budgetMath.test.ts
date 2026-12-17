@@ -512,7 +512,7 @@ describe("goalProgress", () => {
 
 describe("Expected income and the plan (v0.55.0)", () => {
   const data = (over: Partial<BudgetData> = {}): BudgetData => ({
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     statements: [],
     tags: [],

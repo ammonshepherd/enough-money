@@ -37,3 +37,14 @@ test("the landing page's own section links are not sent to the app", () => {
     expect(redirect, `#${id}`).toContain(`"#${id}"`);
   }
 });
+
+test("the Getting started page keeps to the policy and shows built pictures", () => {
+  const html = readFileSync("dist-e2e/getting-started.html", "utf8");
+  expect(html).not.toMatch(/<script/);
+  expect(html).not.toMatch(/<style[\s>]/);
+  expect(html).not.toMatch(/\sstyle="/);
+  expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);
+  const images = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]!);
+  expect(images.length).toBeGreaterThan(5);
+  for (const src of images) expect(existsSync(`dist-e2e${src}`), src).toBe(true);
+});

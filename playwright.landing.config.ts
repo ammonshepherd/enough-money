@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { installOfferSeen } from "./scripts/installOfferSeen";
 import { missingForTests, readTestEnv } from "./scripts/testEnv";
 import { assertTestTarget } from "./scripts/testTarget";
 
@@ -16,6 +17,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: "http://localhost:4174/app/",
+    // The install overlay counts as seen (scripts/installOfferSeen.ts).
+    storageState: installOfferSeen("http://localhost:4174"),
     ...devices["Pixel 7"],
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,

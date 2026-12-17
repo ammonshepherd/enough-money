@@ -91,6 +91,7 @@ export const MANAGE_SECTIONS = [
   "tags",
   "income-rules",
   "about",
+  "getting-started",
   "feedback",
 ] as const;
 

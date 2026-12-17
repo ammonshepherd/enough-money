@@ -353,16 +353,19 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          setup_step: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          setup_step?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          setup_step?: string
         }
         Relationships: []
       }
@@ -741,6 +744,10 @@ export type Database = {
       }
       reorder_category_groups: {
         Args: { p_group_ids: string[]; p_household_id: string }
+        Returns: undefined
+      }
+      remove_setup_account: {
+        Args: { p_account_id: string }
         Returns: undefined
       }
       restore_backup: {

@@ -1,12 +1,19 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-/** Signs in (the in-memory store accepts any password) and creates a household. */
-export async function signInWithHousehold(page: Page) {
+/**
+ * Signs in (the in-memory store accepts any password) and creates a
+ * household. As before v0.70.0 (`em.memory.bare`, read by
+ * src/models/store.ts): no starter envelopes and no setup overlay, since
+ * these tests make their own; `setup: true` makes a new budget as a new
+ * user gets it, the setup overlay open.
+ */
+export async function signInWithHousehold(page: Page, { setup = false } = {}) {
+  if (!setup) await page.addInitScript(() => localStorage.setItem("em.memory.bare", "1"));
   await page.goto("./");
   await page.getByLabel("Email").fill("test@example.com");
   await page.getByLabel("Password").fill("password123");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByLabel("Household name").fill("Test Home");
+  await page.getByLabel("Budget name").fill("Test Home");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
 }
@@ -298,4 +305,14 @@ export async function addGroupWithEnvelopes(page: Page, group: string, envelopes
     await expect(envelope(page, name)).toBeVisible();
   }
   await card.getByRole("button", { name: `Stop adding to ${group}` }).click();
+}
+
+/** The setup overlay a new budget opens with (v0.70.0). */
+export const setupOverlay = (page: Page) =>
+  page.getByRole("dialog", { name: "Set up your budget" });
+
+/** Cancels a new budget's setup (first screen), leaving the starter envelopes. */
+export async function cancelSetup(page: Page) {
+  await setupOverlay(page).getByRole("button", { name: "Cancel setup" }).click();
+  await expect(setupOverlay(page)).toHaveCount(0);
 }

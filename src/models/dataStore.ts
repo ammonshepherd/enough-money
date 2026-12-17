@@ -15,7 +15,7 @@ import type { ImportedTransaction, ImportFormat } from "./transactionImport";
 import type { NewIncomeRule } from "./incomeRules";
 import type { TagDetails } from "./tags";
 import type { TransferInput } from "./transfers";
-import type { AccountType, Allocation, BudgetData, IsoDate } from "./types";
+import type { AccountType, Allocation, BudgetData, IsoDate, SetupStep } from "./types";
 
 export interface UserSession {
   userId: string;
@@ -113,6 +113,8 @@ export interface DataStore {
   createHousehold(name: string): Promise<void>;
   /** Renames the household (1–100 characters once trimmed; Manage → the household's pencil). */
   renameHousehold(householdId: string, name: string): Promise<void>;
+  /** Moves the budget's one-time setup on (v0.70.0, see setup.ts). */
+  setSetupStep(householdId: string, step: SetupStep): Promise<void>;
 
   /** The household's members (with their emails) and the emails invited to join. */
   loadPeople(householdId: string): Promise<HouseholdPeople>;
@@ -143,6 +145,12 @@ export interface DataStore {
   /** Changes an account's name, opening balance and opening date. */
   updateAccount(accountId: string, account: AccountDetails): Promise<void>;
   closeAccount(accountId: string): Promise<void>;
+  /**
+   * Takes back an account added by mistake during setup (v0.70.0): only
+   * while the budget's setup is to do and nothing uses it; a card's payment
+   * envelope goes with it. Accounts are otherwise closed, never deleted.
+   */
+  removeSetupAccount(accountId: string): Promise<void>;
 
   addGroup(householdId: string, name: string, position: number): Promise<void>;
   addEnvelope(householdId: string, groupId: string, name: string, position: number): Promise<void>;

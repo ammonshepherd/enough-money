@@ -609,19 +609,50 @@ export function summarizeBackup(backup: Backup): BackupSummary {
   };
 }
 
-/** A household can take a restore only when it holds no budget data at all. */
+/**
+ * A household can take a restore (or be swapped for an invite) only when it
+ * holds no budget beyond its envelopes and groups and what belongs only to
+ * them: Planned and Assigned per month, goals, due dates and Expected
+ * income. Since v0.70.0 every new budget starts with envelopes
+ * (`STARTER_ENVELOPES`), so they don't count; restoring or joining deletes
+ * them, after asking (`envelopesToReplace`). Same rule as
+ * `private.household_is_empty`.
+ */
 export function isEmptyHousehold(data: BudgetData): boolean {
   return (
     data.accounts.length === 0 &&
-    data.groups.length === 0 &&
-    data.envelopes.length === 0 &&
-    data.envelopeMonths.length === 0 &&
     data.transactions.length === 0 &&
     data.incomeRules.length === 0 &&
     data.tags.length === 0 &&
-    data.payees.length === 0 &&
-    data.monthPlans.length === 0
+    data.payees.length === 0
   );
+}
+
+/**
+ * What restoring a backup or joining another household would delete from
+ * an empty household (v0.70.0): its envelopes and groups. Both zero means
+ * nothing to warn about.
+ */
+export function envelopesToReplace(data: BudgetData): { groups: number; envelopes: number } {
+  return { groups: data.groups.length, envelopes: data.envelopes.length };
+}
+
+/**
+ * The question asked before a restore or a join deletes an empty
+ * household's envelopes and groups (v0.70.0), or null when it has none.
+ */
+export function replaceEnvelopesQuestion(
+  data: BudgetData,
+  action: "restore" | "join",
+): string | null {
+  const { groups, envelopes } = envelopesToReplace(data);
+  if (groups === 0 && envelopes === 0) return null;
+  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const what = [groups && count(groups, "group"), envelopes && count(envelopes, "envelope")]
+    .filter(Boolean)
+    .join(" and ");
+  const doing = action === "restore" ? "Restoring this backup" : "Joining";
+  return `${doing} deletes this budget’s ${what}, with anything planned in them. Go ahead?`;
 }
 
 export const NOT_EMPTY = "A backup can only be restored into an empty household";

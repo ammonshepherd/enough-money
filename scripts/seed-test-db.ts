@@ -248,7 +248,13 @@ function budgetWriter(db: Client, householdId: string) {
 
 async function createHousehold(db: Client, name: string): Promise<string> {
   check(await db.rpc("create_household", { p_name: name }), `create ${name}`);
-  return must(await db.from("households").select("id").single(), "read household").id;
+  const id = must(await db.from("households").select("id").single(), "read household").id;
+  // Set up long ago (v0.70.0): no setup overlay, and its own envelopes in
+  // place of the starter ones.
+  check(await db.from("households").update({ setup_step: "done" }).eq("id", id), "finish setup");
+  check(await db.from("categories").delete().eq("household_id", id), "clear starter envelopes");
+  check(await db.from("category_groups").delete().eq("household_id", id), "clear starter groups");
+  return id;
 }
 
 /**

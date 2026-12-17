@@ -577,7 +577,7 @@ div.sheet-field .sheet-field-value {
   white-space: nowrap;
 }
 
-/* Small phones (iPhone SE, 375px wide; v0.69.2): a smaller headline amount
+/* Small phones (iPhone SE, 375px wide; v0.70.1): a smaller headline amount
    and slimmer due-date chips, so the sheet's fields come sooner. */
 
 @media (max-width: 23.99rem) {

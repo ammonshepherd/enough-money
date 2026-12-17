@@ -3,7 +3,6 @@ import { addAccount, envelope, editCell, signInWithHousehold, openManage } from 
 
 test("each month shows only the envelopes it uses", async ({ page }) => {
   await signInWithHousehold(page);
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Checking", balance: "1000", date: "2030-01-01" });
 
   // January's plan has Rent and Trip; February's has only Rent.

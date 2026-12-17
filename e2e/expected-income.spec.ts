@@ -6,7 +6,6 @@ const planStrip = (page: Page) => page.getByRole("region", { name: "Plan", exact
 
 test("Expected income limits Planned, and a new month can reuse it", async ({ page }) => {
   await signInWithHousehold(page);
-  await page.getByRole("link", { name: "adding an account" }).click();
   await addAccount(page, { name: "Checking", balance: "3000", date: "2030-01-01" });
 
   // The plan file's Income row sets the month's Expected income.

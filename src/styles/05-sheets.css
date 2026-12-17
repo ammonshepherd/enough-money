@@ -43,7 +43,7 @@
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: 0.9rem;
-  background: var(--surface-muted);
+  background: var(--brand-tint);
 }
 
 .split legend {
@@ -162,6 +162,218 @@ html:has(dialog:modal) {
   }
 }
 
+/* v0.70.0: the setup overlay, a new budget's walk-through. Most of the
+   screen; on a desktop wider, with the plan as a two-column table. Back sits
+   bottom left and Next bottom right, kept in view as the step scrolls. */
+.sheet.setup-overlay {
+  inline-size: min(calc(100% - 1rem), 46rem);
+  padding: 0;
+}
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-block-size: min(36rem, calc(100dvh - 2rem));
+  padding: 1.1rem 1.1rem 0;
+}
+
+.setup-head h2 {
+  margin: 0.15rem 0 0.4rem;
+  font-size: 1.5rem;
+}
+
+.setup-head p {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+}
+
+.setup-head .eyebrow {
+  margin: 0;
+  color: var(--brand-text);
+}
+
+.setup-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.setup-body:empty {
+  display: none;
+}
+
+.setup-groups,
+.setup-plan,
+.setup-accounts {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.setup-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.setup-group h3 {
+  margin: 0;
+  color: var(--brand-text);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.setup-envelopes,
+.setup-plan-list,
+.setup-account-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.setup-envelopes .setup-row {
+  padding-inline-start: 1rem;
+}
+
+.setup-group-row .setup-name {
+  font-weight: 750;
+}
+
+.setup-name,
+.setup-plan-row input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.setup-tools {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.setup-tools .error-message {
+  grid-column: 1 / -1;
+}
+
+.setup-add {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+}
+
+.setup-add .error-message,
+.setup-row .error-message,
+.setup-plan-row .error-message {
+  grid-column: 1 / -1;
+}
+
+.setup-left {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.75rem;
+  color: var(--brand-text);
+  background: var(--brand-tint);
+}
+
+.setup-left.over {
+  color: var(--over);
+  background: var(--over-bg);
+}
+
+.setup-plan-row {
+  display: grid;
+  grid-template-columns: 1fr 8rem;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.setup-plan-row input {
+  text-align: end;
+}
+
+.setup-account-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.4rem 0.4rem 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.setup-note,
+.setup-cancel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.setup-cancel {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.setup-nav {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: auto;
+  margin-inline: -1.1rem;
+  padding: 0.75rem 1.1rem max(0.9rem, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.setup-nav button {
+  inline-size: auto;
+  min-inline-size: 5.5rem;
+  margin-block-start: 0;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+}
+
+.setup-account-list .error-message {
+  grid-column: 1 / -1;
+}
+
+.setup-next {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 62.5rem) {
+  .setup-plan-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1.5rem;
+  }
+}
+
 /* On a phone (below 1000px) every sheet hangs from the top of the screen,
    so the on-screen keyboard covers its bottom and not the field being
    typed in. Sheet sets --sheet-room (the height the keyboard leaves) and
@@ -186,6 +398,34 @@ html:has(dialog:modal) {
   /* The grab bar belongs to a sheet rising from the bottom. */
   .sheet .sheet-handle {
     display: none;
+  }
+}
+
+/* Short phone screens (iPhone SE, 667pt tall; v0.70.0): the setup overlay
+   fills the screen and its heading tightens. Text, fields (16px, or Safari
+   zooms on focus) and buttons keep their size. */
+@media (max-width: 62.49rem) and (max-height: 43.75rem) {
+  .sheet.setup-overlay {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    margin: var(--sheet-top, 0px) 0 auto;
+    max-block-size: var(--sheet-room, 100dvh);
+    border-radius: 0;
+  }
+
+  .setup {
+    gap: 0.6rem;
+    min-block-size: var(--sheet-room, 100dvh);
+    padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0;
+  }
+
+  .setup-head h2 {
+    margin-block: 0 0.25rem;
+    font-size: 1.25rem;
+  }
+
+  .setup-head p {
+    margin-block-end: 0.25rem;
   }
 }
 
@@ -295,7 +535,7 @@ html:has(dialog:modal) {
   display: contents;
 }
 
-/* Small phones (iPhone SE, 375px wide; v0.69.2): sheets reach closer to
+/* Small phones (iPhone SE, 375px wide; v0.70.1): sheets reach closer to
    the screen's sides and keep less padding, so fields get the width. */
 
 @media (max-width: 23.99rem) {

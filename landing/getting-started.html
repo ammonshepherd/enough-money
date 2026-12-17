@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4b2a68" />
+    <meta
+      name="description"
+      content="How to set up an EnoughMoney budget, step by step: plan first, then your real money."
+    />
+    <link rel="icon" href="/app/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/app/icons/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/app/icons/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png" sizes="180x180" />
+    <link rel="stylesheet" href="/landing.css" />
+    <title>Getting started · EnoughMoney</title>
+  </head>
+  <body>
+    <a class="skip" href="#steps">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img src="/app/icons/icon.svg" alt="" width="36" height="36" /><span class="brand-name"
+            >EnoughMoney</span
+          ></a
+        >
+        <nav class="site-nav" aria-label="Page">
+          <a class="hide-small" href="/">Home</a>
+          <a class="button small" href="/app/">Open the app</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- The same steps as the app's Manage → Getting Started
+           (src/views/GettingStartedHelp.tsx); keep them in step. Pictures
+           come from npm run help:screenshots (public/help/). -->
+      <section class="section" id="steps" aria-labelledby="steps-title">
+        <div class="wrap">
+          <h1 id="steps-title" class="section-title">Getting started</h1>
+          <p class="lead">
+            EnoughMoney is for making a plan before you deal with real money: what you expect to
+            earn, and where it should go. Then your accounts' money is assigned to envelopes, and
+            spending comes out of them.
+          </p>
+
+          <h2 class="stage">Before you start</h2>
+          <ol class="steps">
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Set your password.</strong> Open the invite email and tap its link, then
+                  choose a password. You sign in with your email and that password from then on.
+                </p>
+              </div>
+            </li>
+            <li class="step">
+              <div class="step-text">
+                <p><strong>Name your budget.</strong> Everyone you share it with sees this name.</p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/name-your-budget.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="The Name your budget screen."
+                />
+              </figure>
+            </li>
+          </ol>
+
+          <h2 class="stage">Make a plan</h2>
+          <p>
+            A new budget opens a short setup, one step at a time, with Back and Next at the bottom.
+          </p>
+          <ol class="steps" start="3">
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Set this month's Expected income.</strong> How much you expect to earn
+                  this month: every paycheck and any other income.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/setup-income.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="Setup step 1: Expected income."
+                />
+              </figure>
+            </li>
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Look over your envelopes.</strong> Every budget starts with Monthly
+                  (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General). Rename
+                  them, delete the ones you don't need, add your own, and use the arrows to put them
+                  in order.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/setup-envelopes.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="Setup step 2: the envelopes in their groups, each with arrows and a delete button."
+                />
+              </figure>
+            </li>
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Plan where it goes.</strong> Type how much each envelope needs this month,
+                  until Left to plan is $0.00.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/setup-plan.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="Setup step 3: Planned for each envelope, with nothing left to plan."
+                />
+              </figure>
+            </li>
+          </ol>
+
+          <h2 class="stage">Then your real money</h2>
+          <ol class="steps" start="6">
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Add your accounts.</strong> Your checking account with today's balance,
+                  then any others: savings, credit cards with what you owe today, or loans to track.
+                  No history is needed.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/setup-accounts.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="Setup step 4: a checking account and a credit card added."
+                />
+              </figure>
+            </li>
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Put your money in envelopes.</strong> Finish takes you to the Budget page.
+                  Tap the green Available to Assign banner and fill in each envelope's Assigned
+                  until Available to Assign is $0.00.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/assign.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="The Budget page with the note to put money in envelopes."
+                />
+              </figure>
+            </li>
+            <li class="step">
+              <div class="step-text">
+                <p>
+                  <strong>Install the app.</strong> Then EnoughMoney offers to install itself. Tap
+                  Install, or on an iPhone, Show me how.
+                </p>
+              </div>
+              <figure class="phone">
+                <img
+                  src="/app/help/install.webp"
+                  width="600"
+                  height="1299"
+                  loading="lazy"
+                  alt="The Install EnoughMoney box."
+                />
+              </figure>
+            </li>
+          </ol>
+          <p>
+            From then on, add what you spend with the round + button, and each envelope shows what
+            is left. <a href="/app/">Open the app</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>EnoughMoney</span>
+        <a href="/app/">Open the app</a>
+      </div>
+    </footer>
+  </body>
+</html>

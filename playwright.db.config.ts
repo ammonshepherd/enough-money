@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { installOfferSeen } from "./scripts/installOfferSeen";
 import { missingForTests, readTestEnv } from "./scripts/testEnv";
 import { assertTestTarget } from "./scripts/testTarget";
 
@@ -15,7 +16,11 @@ export default defineConfig({
   testDir: "./e2e-db",
   // The specs share one test user and its data.
   workers: 1,
-  use: { baseURL: "http://localhost:4174/app/" },
+  use: {
+    baseURL: "http://localhost:4174/app/",
+    // The install overlay counts as seen (scripts/installOfferSeen.ts).
+    storageState: installOfferSeen("http://localhost:4174"),
+  },
   projects: [{ name: "mobile-chromium", use: { ...devices["Pixel 7"] } }],
   // Without a test database the specs skip, so nothing needs building.
   webServer: configured

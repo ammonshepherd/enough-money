@@ -1,5 +1,5 @@
 import { envelopeGroups } from "../models/groupOrder";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildBudgetMonth,
   canMoveIn,
@@ -25,6 +25,7 @@ import {
   remainingParts,
 } from "../models/envelopeDetail";
 import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePlan";
+import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
 import { assignedNotice, countOf, deletedNotice } from "../models/notices";
@@ -142,10 +143,31 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
   const payable = (envelopeId: string) =>
     cardPaymentAmount(envelope(envelopeId), month, currentMonth());
 
+  // After setup (v0.70.0): the assign notice shows in today's month until
+  // Available to Assign is used up there, or it is dismissed; either way the
+  // budget's setup is then done, for good.
+  const assigning = data.household.setupStep === "assign" && month === currentMonth();
+  const assignClosed = useRef(false);
+  const closeAssign = async () => {
+    if (assignClosed.current) return;
+    assignClosed.current = true;
+    await budget.change((store) => store.setSetupStep(householdId, "done"));
+  };
+  const used = assigning && assignDone(view.availableToAssign);
+  useEffect(() => {
+    if (used) void closeAssign().catch(() => (assignClosed.current = false));
+    // closeAssign changes every render; `used` is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [used]);
+
   return {
     view,
     /** The month on screen ("YYYY-MM"). */
     month,
+    /** The notice after setup to assign until Available to Assign is $0.00. */
+    assignNotice: assigning && !used,
+    /** Dismisses the assign notice for good. */
+    dismissAssignNotice: closeAssign,
     /**
      * Groups and envelopes to show: only those in use this month, unless
      * toggled. `left` is the group's total left (shown when collapsed).
