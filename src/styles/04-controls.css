@@ -445,3 +445,16 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Small phones (iPhone SE, 375px wide; v0.70.1): forms a little tighter, so
+   more fields fit above the keyboard. Inputs keep 16px text, below which
+   iOS zooms in on focus. */
+
+@media (max-width: 23.99rem) {
+  .field input,
+  .field select,
+  .field textarea {
+    min-block-size: 2.45rem;
+    padding: 0.45rem 0.65rem;
+  }
+}

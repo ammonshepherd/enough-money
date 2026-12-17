@@ -534,3 +534,18 @@ html:has(dialog:modal) {
 .transaction-form .form-actions {
   display: contents;
 }
+
+/* Small phones (iPhone SE, 375px wide; v0.70.1): sheets reach closer to
+   the screen's sides and keep less padding, so fields get the width. */
+
+@media (max-width: 23.99rem) {
+  .sheet {
+    inline-size: calc(100% - 1rem);
+    padding: 0.9rem;
+  }
+
+  .sheet.bottom {
+    inline-size: 100%;
+    padding-inline: 1rem;
+  }
+}
