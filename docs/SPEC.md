@@ -508,6 +508,11 @@ signed out, everything is as above.
   Escape closes it, and the panel goes back to what it held; choosing an
   envelope, a transaction or a tool closes it too. The button hides while
   its form is open. There is no floating + button.
+- In an open account, "Import CSV" and "Reconcile" (v0.71.1, outlined) sit
+  under Add transaction in the panel, not in the info pane as on a phone;
+  on the collapsed rail they are round icons under the +, which open the
+  panel. Each hides while it is open, and both while the new transaction
+  form is.
 - Every page uses the width up to 1600px, centred.
 - A right-hand panel (`SidePanel`, an `aside` named for what it shows) sits
   beside a page's list, sticky under its band. Its top-right button ("Hide
@@ -961,7 +966,8 @@ $0.00 balance.
   (since v0.62.1: Current Balance and Available Balance, or the pane's
   other today figures, stay pinned to the top while the list scrolls, with
   the search and sort row and the bar of selected rows right under them;
-  Opening Balance and the month scroll away; collapsed, the one balance
+  Opening Balance is pinned with them since v0.71.1; the month scrolls
+  away; collapsed, the one balance
   stays): an
   edge-to-edge `#F3EEF8` band, no frame around it.
   - Line 1: the account name
@@ -971,12 +977,13 @@ $0.00 balance.
     uppercase, written in Title Case since v0.42.1, amount 15px 800),
     three columns, in two parts (v0.62.0): today's balances, then the
     month picker and the month's figures under it.
-    Today: CURRENT BALANCE on a checking account or card, as the bank
+    Today: OPENING BALANCE (as entered, signed; a card shows it too since
+    v0.62.0; first since v0.71.1); then CURRENT BALANCE on a checking account or card, as the bank
     names it (v0.42.1), RECONCILED on a tracking account (opening balance
     plus reconciled transactions); then AVAILABLE BALANCE on a checking
     account and CURRENT BALANCE on a tracking account (every transaction,
-    any date; none on a card); then OPENING BALANCE (as entered, signed;
-    a card shows it too since v0.62.0).
+    any date; none on a card). Since v0.71.1 all of them share one
+    line when they fit, else the last wraps under, and all stay pinned.
     The month picker (`PaneMonth`, v0.62.0, in place of the month band):
     ‹ OCTOBER 2026 › (44px buttons, "Previous month" / "Next month", the
     month announced; centred, the arrows beside the month since v0.66.1).
@@ -1005,7 +1012,9 @@ $0.00 balance.
     of Oct 31, 2026 ($X): off by $Y" once a later edit changed the
     reconciled balance on its date. Kept until it matches again or is
     undone.
-  - "Reconcile" and "Import CSV" (an open account only). Reconcile (v0.66.0,
+  - "Reconcile" and "Import CSV" (an open account only; centred, each
+    with its icon, since v0.71.1; on a desktop they are in the panel
+    instead). Reconcile (v0.66.0,
     `StatementReconcile.tsx`, `useStatementReconcile`) opens one sheet (the
     panel on a desktop, "Reconcile ⟨name⟩"): the latest statement's line
     with Undo this statement (only the latest; confirmed; its rows stay

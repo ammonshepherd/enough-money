@@ -101,6 +101,8 @@ export const TagIcon = () => <Icon path="M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01" />;
 export const PersonIcon = () => (
   <Icon path="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />
 );
+/** A tray with an arrow in: import a bank CSV. */
+export const ImportIcon = () => <Icon path="M12 4v11M8 11l4 4 4-4M5 15v5h14v-5" />;
 /** A tray with an arrow out: export a backup. */
 export const ExportIcon = () => (
   <Icon path="M12 15V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />

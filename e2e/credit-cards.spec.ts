@@ -81,8 +81,8 @@ test("a credit card account owes money and gets a payment envelope", async ({ pa
     "-$280.00",
   );
   await expect(page.locator(".account-figure dt")).toHaveText([
-    "Current Balance",
     "Opening Balance",
+    "Current Balance",
     "Month Start",
     "Money In",
     "Money Out",

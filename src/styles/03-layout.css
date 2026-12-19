@@ -497,7 +497,24 @@
   stroke-width: 2.2;
 }
 
-/* On the collapsed rail: a round +. */
+/* Import CSV and Reconcile under Add transaction (an open account): quieter. */
+
+.panel-tool {
+  border: 1px solid var(--brand-line);
+  color: var(--brand-text);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.panel-tool:hover {
+  background: var(--brand-light);
+}
+
+.panel-add:has(+ .panel-tool) {
+  margin-block-end: 0.5rem;
+}
+
+/* On the collapsed rail: round, icons only. */
 
 .panel-add.round {
   inline-size: 2.5rem;
