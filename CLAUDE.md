@@ -389,7 +389,8 @@ non-card budget balances − all envelope money (P included)`.
   from the panel too (v0.38.1): "Add transaction" heads it on Budget and
   Accounts (a round + on the collapsed rail) and opens the form in the
   panel, starting in the open account; never in the list or the left
-  sidebar. Manage keeps its list on the left and opens an option beside it.
+  sidebar. In an open account Import CSV and Reconcile sit under it
+  (v0.71.1; on a phone they stay in the info pane). Manage keeps its list on the left and opens an option beside it.
   Below 1000px nothing changes.
 - Page menu (decided in v0.36.0, phone only, `src/views/PageMenu.tsx`):
   the header's top right holds a three-bar menu button instead of the
@@ -477,10 +478,11 @@ non-card budget balances − all envelope money (P included)`.
   v0.51.2) and an info pane that scrolls away with the page except today's
   balances, which stay pinned to the top (v0.62.1; name, pencil; figures in Title Case,
   from `accountFigures` in `src/models/activity.ts`, display only. Today:
+  Opening Balance (first, and all on one line when they fit, v0.71.1),
   Reconciled (named Current Balance, as the bank does, on a checking
   account or card; v0.42.1), Available Balance on a checking account
-  (v0.42.0) or Current Balance on a tracking account (v0.42.1), and
-  Opening Balance. Then the month picker and the month: Month Start, Money
+  (v0.42.0) or Current Balance on a tracking account (v0.42.1).
+  Then the month picker and the month: Month Start, Money
   In, Money Out, and on a card Total Owed (its balance at the end of the
   month, negative) and Extra Paid. Money In and Money Out count every
   inflow and outflow of the month, transfers and card payments too

@@ -43,11 +43,41 @@ test("Accounts adds in the panel; an open account edits and imports there", asyn
   await expect(panel(page)).toHaveAccessibleName("To review");
   await expect(page.getByRole("heading", { level: 2, name: "Everyday Checking" })).toBeVisible();
 
-  // Import CSV opens in the panel too, already in this account.
-  await page.getByRole("button", { name: "Import CSV" }).click();
+  // Today's three balances share one line.
+  const balances = page.getByLabel("Everyday Checking balances today");
+  const tops = await balances
+    .locator(".account-figure")
+    .evaluateAll((all) => all.map((x) => x.getBoundingClientRect().top));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
+
+  // Import CSV and Reconcile are in the panel, under Add transaction (icons
+  // on the collapsed rail), and open there, already in this account.
+  const importCsv = page.getByRole("button", { name: "Import CSV" });
+  const reconcile = page.getByRole("button", { name: "Reconcile", exact: true });
+  await expect(importCsv).toHaveCount(1);
+  await expect(reconcile).toHaveCount(1);
+  const add = panel(page).getByRole("button", { name: "Add transaction" });
+  const [a, i, r] = await Promise.all(
+    [add, importCsv, reconcile].map(async (x) => (await x.boundingBox())!),
+  );
+  expect(i.y).toBeGreaterThanOrEqual(a.y + a.height);
+  expect(r.y).toBeGreaterThanOrEqual(i.y + i.height);
+  // Both hide with Add transaction while that form is open.
+  await add.click();
+  await expect(importCsv).toHaveCount(0);
+  await expect(reconcile).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Cancel" }).click();
+  await reconcile.click();
+  await expect(panel(page)).toHaveAccessibleName("Reconcile Everyday Checking");
+  await expect(reconcile).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Hide panel" }).click();
+  await expect(panel(page).getByRole("button", { name: "Reconcile" })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Import CSV" }).click();
   await expect(panel(page)).toHaveAccessibleName("Import CSV into Everyday Checking");
   await expect(panel(page).getByLabel("Bank CSV file")).toBeVisible();
   await expect(panel(page).getByLabel("Account", { exact: true })).toHaveCount(0);
+  await expect(importCsv).toHaveCount(0);
 
   // Close account from the panel; it returns to the list, where it is hidden.
   await openAccount(page, "Old Savings");
