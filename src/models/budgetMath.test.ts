@@ -18,14 +18,39 @@ import {
   overAssigned,
   spentFromAmounts,
   buildBudgetMonth,
+  envelopeInUse,
+  expectedIncomeFor,
   incomeSuggestions,
+  isCardCredit,
+  isToReview,
   monthPlanView,
+  withExpectedIncome,
   planLeft,
   plannedRaiseAllowed,
   type EnvelopeMonthInput,
   type EnvelopeRow,
 } from "./budgetMath";
 import type { BudgetData, Transaction } from "./types";
+
+/** A plain checking outflow of $10.00 in no envelope: to review. */
+const tx = (over: Partial<Transaction> = {}): Transaction => ({
+  id: "t",
+  accountId: "chk",
+  date: "2026-11-05",
+  amount: -1_000,
+  payee: "Shop",
+  memo: "",
+  isTransfer: false,
+  isIncome: false,
+  onCardDebt: false,
+  transferId: null,
+  voided: false,
+  allocations: [],
+  importKey: null,
+  reconciled: false,
+  tagIds: [],
+  ...over,
+});
 
 describe("computeEnvelopeMonth", () => {
   it("computes Remaining = Assigned + Released − Spent", () => {
@@ -674,5 +699,88 @@ describe("Expected income and the plan (v0.55.0)", () => {
       lastActual: null,
       average: null,
     });
+  });
+
+  it("reads a month's Expected income, null when none is set", () => {
+    expect(expectedIncomeFor(data(), "2026-11")).toBe(300_000);
+    expect(expectedIncomeFor(data(), "2026-12")).toBeNull();
+    expect(
+      expectedIncomeFor(data({ monthPlans: [{ month: "2026-12", expectedIncome: 0 }] }), "2026-12"),
+    ).toBe(0);
+  });
+
+  it("sets, replaces and clears one month's Expected income without touching the rest", () => {
+    const before = data();
+    const set = withExpectedIncome(before, "2026-12", 120_000);
+    expect(set.monthPlans).toEqual([
+      { month: "2026-11", expectedIncome: 300_000 },
+      { month: "2026-12", expectedIncome: 120_000 },
+    ]);
+    const replaced = withExpectedIncome(set, "2026-12", 90_000);
+    expect(replaced.monthPlans).toHaveLength(2);
+    expect(expectedIncomeFor(replaced, "2026-12")).toBe(90_000);
+    const cleared = withExpectedIncome(replaced, "2026-11", null);
+    expect(cleared.monthPlans).toEqual([{ month: "2026-12", expectedIncome: 90_000 }]);
+    // A new budget each time: the one passed in is never changed.
+    expect(before.monthPlans).toEqual([{ month: "2026-11", expectedIncome: 300_000 }]);
+    expect(cleared.envelopeMonths).toBe(before.envelopeMonths);
+  });
+});
+
+describe("isToReview and isCardCredit", () => {
+  it("an outflow in no envelope waits for review until it is decided", () => {
+    expect(isToReview(tx(), false)).toBe(true);
+    const line = { envelopeId: "food", amount: -1_000 };
+    expect(isToReview(tx({ allocations: [line] }), false)).toBe(false);
+    expect(isToReview(tx({ isTransfer: true, transferId: "x" }), false)).toBe(false);
+    expect(isToReview(tx({ voided: true }), false)).toBe(false);
+  });
+
+  it("an inflow waits until it is marked Income, given an envelope or made a transfer", () => {
+    expect(isToReview(tx({ amount: 5_000 }), false)).toBe(true);
+    expect(isToReview(tx({ amount: 5_000, isIncome: true }), false)).toBe(false);
+    const refund = { envelopeId: "food", amount: 5_000 };
+    expect(isToReview(tx({ amount: 5_000, allocations: [refund] }), false)).toBe(false);
+  });
+
+  it("on a card only purchases wait; one put on card debt is decided", () => {
+    expect(isToReview(tx({ accountId: "visa" }), true)).toBe(true);
+    expect(isToReview(tx({ accountId: "visa", onCardDebt: true }), true)).toBe(false);
+    expect(isToReview(tx({ accountId: "visa", amount: 2_500 }), true)).toBe(false);
+  });
+
+  it("a card credit is any inflow on a card that is not a payment", () => {
+    expect(isCardCredit(tx({ accountId: "visa", amount: 2_500 }), true)).toBe(true);
+    expect(isCardCredit(tx({ accountId: "visa", amount: 2_500, isTransfer: true }), true)).toBe(
+      false,
+    );
+    expect(isCardCredit(tx({ accountId: "visa" }), true)).toBe(false);
+    expect(isCardCredit(tx({ amount: 2_500 }), false)).toBe(false);
+  });
+});
+
+describe("envelopeInUse", () => {
+  const quiet = computeEnvelopeMonth({ month: "2026-11", assigned: 0, released: 0, spent: 0 }, 0);
+  const used = { hasRecordThisMonth: false, everUsed: true };
+
+  it("hides an envelope used before that holds nothing and saw nothing this month", () => {
+    expect(envelopeInUse(quiet, used)).toBe(false);
+  });
+
+  it("shows a stored month, even of $0.00, and a never-used envelope", () => {
+    expect(envelopeInUse(quiet, { ...used, hasRecordThisMonth: true })).toBe(true);
+    expect(envelopeInUse(quiet, { ...used, everUsed: false })).toBe(true);
+  });
+
+  it("always shows an open card's payment envelope", () => {
+    expect(envelopeInUse(quiet, { ...used, openCardPayment: true })).toBe(true);
+  });
+
+  it("never hides money: Saved, Remaining or spending this month shows it", () => {
+    const month = (spent: number, savedBefore: number) =>
+      computeEnvelopeMonth({ month: "2026-11", assigned: 0, released: 0, spent }, savedBefore);
+    expect(envelopeInUse(month(0, 5_000), used)).toBe(true); // Saved
+    expect(envelopeInUse(month(-2_000, 0), used)).toBe(true); // a refund left in Remaining
+    expect(envelopeInUse({ ...quiet, spent: 1_000, shortfall: 1_000 }, used)).toBe(true);
   });
 });
