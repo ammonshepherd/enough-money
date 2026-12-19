@@ -267,6 +267,13 @@ html:has(dialog:modal) {
   font-weight: 500;
 }
 
+.setup-name:focus-visible,
+.setup-add input:focus-visible,
+.setup-plan-row input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
 .setup-tools {
   display: flex;
   gap: 0.15rem;
