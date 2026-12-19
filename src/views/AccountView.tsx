@@ -13,7 +13,7 @@ import type { BudgetData, Transaction } from "../models/types";
 import { EditAccount } from "./AccountForm";
 import { CardDebt } from "./CardDebt";
 import { Sheet } from "./components";
-import { ArrowLeftIcon, PencilIcon } from "./icons";
+import { ArrowLeftIcon, BankIcon, ImportIcon, PencilIcon } from "./icons";
 import { MenuGroup, MenuItem, PageMenu } from "./PageMenu";
 import { SidePanel } from "./SidePanel";
 import { StatementReconcile } from "./StatementReconcile";
@@ -37,12 +37,13 @@ type Tool = "review" | "edit" | "import" | "reconcile";
  * pane pinned to the top (under an "← Accounts" link back to the list)
  * holds the name, today's balances, a box of the month picker with the
  * month's figures under it, the latest bank statement's line, and for an
- * open account the pencil (edit), Reconcile (StatementReconcile) and Import
- * CSV; To review and the transaction list follow. A search field and sort
+ * open account the pencil (edit) and, on a phone, Reconcile
+ * (StatementReconcile) and Import CSV; To review and the transaction list follow. A search field and sort
  * menu sit pinned between the pane and the ticked-rows bar; while a search
  * is on, To review steps aside so only the matches show.
  * On a desktop, editing (a transaction or the account), importing, adding
- * a transaction (the panel's Add transaction, starting in the open account)
+ * a transaction (the panel's Add transaction, starting in the open account;
+ * Import CSV and Reconcile are under it)
  * and To review sit in the panel on the right.
  * On a phone the page menu folds every day to its heading (each day heading
  * also folds its own day), collapses the info pane to the balance, and for
@@ -202,7 +203,8 @@ export function AccountView({
         )}
       </dl>
     ) : view.figures ? (
-      <dl className="account-figures" aria-label={`${title} balances today`}>
+      <dl className="account-figures today" aria-label={`${title} balances today`}>
+        <Figure label="Opening Balance" cents={view.figures.opening} />
         <Figure label={reconciledLabel} cents={view.figures.reconciled} />
         {!isCard && <Figure label={balanceLabel} cents={view.figures.current} />}
       </dl>
@@ -212,9 +214,6 @@ export function AccountView({
 
   const paneRest = paneCollapsed ? null : view.figures ? (
     <>
-      <dl className="account-figures" aria-label={`${title} opening balance`}>
-        <Figure label="Opening Balance" cents={view.figures.opening} />
-      </dl>
       <div className="pane-month-box">
         {monthNav}
         <dl className="account-figures" aria-label={`${title} figures for ${view.monthLabel}`}>
@@ -231,12 +230,13 @@ export function AccountView({
   ) : (
     <AllAccountsMonth totals={view.totals} monthLabel={view.monthLabel} monthNav={monthNav} />
   );
-  const showActions = editable !== null && !paneCollapsed;
+  // A desktop has them in the panel, under Add transaction.
+  const showActions = editable !== null && !paneCollapsed && !desktop;
   // The latest bank statement (statements.ts): matched, or broken by a later edit.
   const statement = account && !paneCollapsed ? statementStatus(data, account.id) : null;
 
-  // One box in three parts: the name scrolls away, today's balances stay
-  // pinned, and the rest (opening balance, the month) scrolls away.
+  // One box in three parts: the name scrolls away, today's balances (the
+  // opening balance with them) stay pinned, and the month scrolls away.
   const pane = (
     <section className="account-pane-parts" aria-labelledby="account-pane-title">
       <div
@@ -286,9 +286,11 @@ export function AccountView({
           {showActions && (
             <div className="account-actions">
               <button className="pane-action" type="button" onClick={() => openTool("reconcile")}>
+                <BankIcon />
                 Reconcile
               </button>
               <button className="pane-action" type="button" onClick={() => openTool("import")}>
+                <ImportIcon />
                 Import CSV
               </button>
             </div>
@@ -408,6 +410,7 @@ export function AccountView({
   const backLabel = tracking ? "‹ Back" : "‹ Back to To review";
 
   /** The desktop panel: a new or edited transaction, the account form, import, or To review. */
+  const openedTool = job || editing ? null : tool;
   let panelLabel = tracking ? "Tracking account" : "To review";
   let panelBody: ReactNode = tracking ? (
     <div className="month-summary">
@@ -522,6 +525,24 @@ export function AccountView({
               onToggle={panel.toggle}
               adding={adding}
               onAdd={view.hasOpenAccounts ? startAdding : undefined}
+              tools={
+                editable
+                  ? [
+                      {
+                        label: "Import CSV",
+                        icon: <ImportIcon />,
+                        open: openedTool === "import",
+                        onOpen: () => openTool("import"),
+                      },
+                      {
+                        label: "Reconcile",
+                        icon: <BankIcon />,
+                        open: openedTool === "reconcile",
+                        onOpen: () => openTool("reconcile"),
+                      },
+                    ]
+                  : []
+              }
             >
               {panelBody}
             </SidePanel>

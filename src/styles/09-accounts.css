@@ -934,6 +934,15 @@
 
 /* Collapsed from the page menu: the balance alone, on one line with its label. */
 
+.account-figures.today {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.account-figures.today .account-figure {
+  flex: 1 0 auto;
+}
+
 .account-figures.folded {
   display: block;
 }
@@ -1039,11 +1048,16 @@
 .account-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   margin-block-start: 10px;
 }
 
 .pane-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-block-size: 2.25rem;
   padding: 0 14px;
   border: 1px solid var(--brand-line);
@@ -1054,6 +1068,17 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+}
+
+.pane-action svg {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 /* The latest bank statement under the month (v0.66.0): green tick when it
@@ -1311,6 +1336,15 @@
   .account-figure dt {
     font-size: 10px;
     letter-spacing: 0.04em;
+  }
+
+  /* Tight enough for today's three balances to share one line (v0.70.3). */
+  .account-figures.today {
+    column-gap: 6px;
+  }
+
+  .account-figures.today dt {
+    letter-spacing: 0;
   }
 
   .activity-day-head {

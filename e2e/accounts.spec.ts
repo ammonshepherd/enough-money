@@ -335,3 +335,16 @@ test("the list comes back where it was scrolled", async ({ page }) => {
   await expect(accountRow(page, "Account 9")).toBeVisible();
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
 });
+
+test("today's three balances share one line, on a small phone too", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "12345.67" });
+  await openAccount(page, "Checking");
+  const figures = page.getByLabel("Checking balances today").locator(".account-figure");
+  await expect(figures).toHaveCount(3);
+  for (const width of [412, 375, 360]) {
+    await page.setViewportSize({ width, height: 667 });
+    const tops = await figures.evaluateAll((all) => all.map((x) => x.getBoundingClientRect().top));
+    expect(new Set(tops).size, `at ${width}px`).toBe(1);
+  }
+});
