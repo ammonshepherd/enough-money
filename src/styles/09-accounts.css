@@ -1429,3 +1429,12 @@
     padding-block-start: 0;
   }
 }
+
+/* Narrower still (360px Android phones): the balances' labels keep their
+   usual 9px, so the three share one line in a wider system font too. */
+
+@media (max-width: 23.4rem) {
+  .account-figures.today dt {
+    font-size: 9px;
+  }
+}
