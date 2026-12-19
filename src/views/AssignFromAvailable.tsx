@@ -10,7 +10,7 @@ import { AmountInput } from "./AmountInput";
  * Opened from the Available to Assign banner: add an amount to one
  * envelope's Assigned (on top of what is there). When over assigned it
  * takes money back from an envelope instead, to Available to Assign. The
- * amount comes first, as in the transaction form (v0.70.3).
+ * amount comes first, as in the transaction form (v0.71.2).
  */
 export function AssignFromAvailable({ page, onDone }: { page: Page; onDone: () => void }) {
   const { view } = page;

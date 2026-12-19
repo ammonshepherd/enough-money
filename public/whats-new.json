@@ -1,5 +1,6 @@
 {
-  "0.70.3": "Assigning or moving money now asks for the amount first, then the envelope. Setup fields show a gold outline while you type.",
+  "0.71.2": "Assigning or moving money now asks for the amount first, then the envelope. Setup fields show a gold outline while you type.",
+  "0.71.0": "Editing a transaction now offers Available to Assign first to cover a short envelope. Card payments still use the card’s Saved first.",
   "0.70.2": "On phones, the round + no longer covers Pay card, and setting up a new budget no longer zooms in or hides the field you’re typing in.",
   "0.70.1": "On small phones like the iPhone SE, every page fits more on screen, and payee names in transaction lists are no longer cut short.",
   "0.70.0": "The app now walks you through a new set up wizard for your first time use.",

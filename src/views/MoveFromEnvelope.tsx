@@ -11,7 +11,7 @@ import { AmountInput } from "./AmountInput";
  * Opened by tapping what is left in an envelope row: moves some of it to
  * another envelope, or back to Available to Assign. The envelope's
  * Assigned goes down by the amount and the other envelope's goes up. The
- * amount comes first, as in the transaction form (v0.70.3).
+ * amount comes first, as in the transaction form (v0.71.2).
  */
 export function MoveFromEnvelope({
   page,

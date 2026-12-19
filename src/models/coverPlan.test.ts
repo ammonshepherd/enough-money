@@ -96,15 +96,11 @@ const mustPlan = (plan: CoverPlan | null): CoverPlan => {
 
 describe("planCover", () => {
   it("asks nothing when the envelope has enough", () => {
-    expect(planCover(budget(), spend([{ envelopeId: "food", amount: -2_000 }]), [], true)).toBe(
-      null,
-    );
+    expect(planCover(budget(), spend([{ envelopeId: "food", amount: -2_000 }]), [])).toBe(null);
   });
 
   it("offers Available to Assign for all of a new transaction's shortfall", () => {
-    const plan = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }]), [], true),
-    );
+    const plan = mustPlan(planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }]), []));
     expect(plan).toMatchObject({
       envelopeId: "food",
       envelopeName: "Food",
@@ -112,29 +108,26 @@ describe("planCover", () => {
       shortfall: 1_000,
       fromSaved: 1_000,
       stillShort: 0,
-      isNew: true,
       availableCoversAll: true,
       available: 86_000,
       moreShort: 0,
       isCardPayment: false,
-      savedFirst: false,
       isCardPurchase: false,
     });
     // Nothing is left after Saved, so no other envelope is needed.
     expect(plan.sources).toEqual([]);
   });
 
-  it("never offers Available to Assign first when editing", () => {
+  it("offers Available to Assign the same way when editing (v0.71.0)", () => {
     const plan = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }], "chk", "t1"), [], false),
+      planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }], "chk", "t1"), []),
     );
-    expect(plan.isNew).toBe(false);
-    expect(plan.availableCoversAll).toBe(false);
+    expect(plan).toMatchObject({ availableCoversAll: true, fromSaved: 1_000, available: 86_000 });
   });
 
   it("after Saved, offers envelopes with enough and never a card's payment envelope", () => {
     const plan = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "food", amount: -10_000 }]), [], true),
+      planCover(budget(), spend([{ envelopeId: "food", amount: -10_000 }]), []),
     );
     expect(plan).toMatchObject({ shortfall: 8_000, fromSaved: 5_000, stillShort: 3_000 });
     expect(plan.sources).toEqual([{ id: "fun", name: "Fun", remaining: 4_000 }]);
@@ -143,7 +136,7 @@ describe("planCover", () => {
 
   it("marks a card purchase, which can go on card debt when nothing covers it", () => {
     const plan = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "fun", amount: -5_000 }], "visa"), [], true),
+      planCover(budget(), spend([{ envelopeId: "fun", amount: -5_000 }], "visa"), []),
     );
     expect(plan.isCardPurchase).toBe(true);
   });
@@ -153,48 +146,53 @@ describe("planCover", () => {
       { envelopeId: "food", amount: -10_000 },
       { envelopeId: "fun", amount: -6_000 },
     ]);
-    const first = mustPlan(planCover(budget(), save, [], true));
+    const first = mustPlan(planCover(budget(), save, []));
     expect([first.envelopeId, first.moreShort]).toEqual(["food", 1]);
     // Fun is spent by the same split, so it has nothing left to offer Food.
     expect(first.sources).toEqual([]);
 
     const covered = [coverFor(first, "available")];
-    const second = mustPlan(planCover(budget(), save, covered, true));
+    const second = mustPlan(planCover(budget(), save, covered));
     expect([second.envelopeId, second.moreShort, second.shortfall]).toEqual(["fun", 0, 2_000]);
-    expect(planCover(budget(), save, [...covered, coverFor(second, "available")], true)).toBe(null);
+    expect(planCover(budget(), save, [...covered, coverFor(second, "available")])).toBe(null);
   });
 });
 
 describe("card payments (v0.64.0)", () => {
   it("releases the payment envelope's own Saved without asking when it covers all", () => {
-    const { plan, covered } = nextCover(budget(), cardPayment(3_000), [], true);
+    const { plan, covered } = nextCover(budget(), cardPayment(3_000), []);
     expect(plan).toBeNull();
     expect(covered).toEqual([
       { envelopeId: "pay", month: "2026-11", fromSaved: 3_000, stillShort: 0, choice: null },
     ]);
   });
 
-  it("asks when Saved covers only part, offering Saved first", () => {
-    const { plan, covered } = nextCover(budget(), cardPayment(4_000), [], true);
+  it("uses its Saved first, then Available to Assign for only the rest", () => {
+    const { plan, covered } = nextCover(budget(), cardPayment(4_000), []);
     expect(covered).toEqual([]);
     expect(mustPlan(plan)).toMatchObject({
       envelopeId: "pay",
       isCardPayment: true,
-      savedFirst: true,
+      availableCoversAll: false,
+      canUseAvailable: true,
       fromSaved: 3_000,
       stillShort: 1_000,
     });
+    expect(coverChanges([coverFor(plan!, "available")])).toEqual([
+      { envelopeId: "pay", month: "2026-11", released: 3_000 },
+      { envelopeId: "pay", month: "2026-11", assigned: 1_000 },
+    ]);
     expect(quietRelease(plan!)).toBe(false);
   });
 });
 
 describe("coverFor and coverChanges", () => {
   const plan = () =>
-    mustPlan(planCover(budget(), spend([{ envelopeId: "food", amount: -10_000 }]), [], true));
+    mustPlan(planCover(budget(), spend([{ envelopeId: "food", amount: -10_000 }]), []));
 
   it("Available to Assign covering it all leaves Saved alone", () => {
     const small = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }]), [], true),
+      planCover(budget(), spend([{ envelopeId: "food", amount: -3_000 }]), []),
     );
     const cover = coverFor(small, "available");
     expect(cover).toMatchObject({ fromSaved: 0, stillShort: 1_000, choice: "available" });
@@ -215,11 +213,13 @@ describe("coverFor and coverChanges", () => {
     ]);
   });
 
-  it("an edit choosing Available to Assign still releases Saved first", () => {
-    const edit = mustPlan(
-      planCover(budget(), spend([{ envelopeId: "food", amount: -10_000 }], "chk", "t1"), [], false),
-    );
-    expect(coverChanges([coverFor(edit, "available")])).toEqual([
+  it("releases Saved first when Available to Assign covers only the rest", () => {
+    // $60.00 left to assign: not the $80.00 short, but the $30.00 Saved leaves.
+    const data = budget();
+    data.envelopeMonths.find((m) => m.envelopeId === "fun")!.assigned += 80_000;
+    const tight = mustPlan(planCover(data, spend([{ envelopeId: "food", amount: -10_000 }]), []));
+    expect(tight).toMatchObject({ availableCoversAll: false, canUseAvailable: true });
+    expect(coverChanges([coverFor(tight, "available")])).toEqual([
       { envelopeId: "food", month: "2026-11", released: 5_000 },
       { envelopeId: "food", month: "2026-11", assigned: 3_000 },
     ]);

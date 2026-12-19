@@ -101,3 +101,32 @@ test("Pay card reuses the account and payee of the card's last payment", async (
     form.getByRole("combobox", { name: /^Account/ }).locator("option:checked"),
   ).toHaveText("Savings");
 });
+
+test("a payment the card's Saved partly covers takes only the rest from Available to Assign", async ({
+  page,
+}) => {
+  const opened = new Date();
+  opened.setDate(1);
+  opened.setMonth(opened.getMonth() - 1);
+  await addAccount(page, { name: "Checking", balance: "1000", date: iso(opened) });
+  await addAccount(page, { name: "Visa", owed: "500", date: iso(opened) });
+  await goTo(page, "Budget");
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await assignToVisa(page, "200");
+  await page.getByRole("link", { name: "Next month" }).click();
+  await expect(available(page)).toContainText("$800.00");
+
+  // Pay $300: the card's own $200 Saved goes first.
+  const visa = envelope(page, "Visa payment");
+  await visa.getByRole("button", { name: "Pay card: Visa payment" }).click();
+  const form = page.getByRole("form", { name: "Pay card" });
+  await form.getByLabel("Amount").fill("300");
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  const cover = page.getByRole("alertdialog");
+  await expect(cover).toContainText("Release $200.00 from Visa payment’s Saved.");
+  await expect(cover.getByLabel("Then cover $100.00 from")).toHaveValue("Available to Assign");
+  await cover.getByRole("button", { name: "Cover and save" }).click();
+  await expect(cover).toBeHidden();
+  await expect(available(page)).toContainText("$700.00");
+  await expect(visa.locator(".envelope-left")).toHaveText("$0.00 available to pay");
+});
