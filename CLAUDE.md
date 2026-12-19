@@ -222,24 +222,24 @@ non-card budget balances − all envelope money (P included)`.
 ## Rules
 
 - No envelope may go negative. When categorizing a transaction would push
-  Remaining below 0, prompt to cover the shortfall (order decided in
-  v0.42.0):
+  Remaining below 0, prompt to cover the shortfall, the same for new and
+  edited transactions (order decided in v0.42.0, edits too since v0.71.0):
   1. when offered, undo later months' releases from Saved (below; it uses
      no money),
-  2. on a new transaction only: assign from Available to Assign when it can
-     cover (chosen by default; covering the whole shortfall leaves Saved
-     alone),
-  3. otherwise (always when editing), or when another choice is picked:
-     release from this envelope's Saved, then move from another envelope
-     (never a card's payment envelope, v0.68.3: that would only add card
-     debt) or assign the rest from Available to Assign.
-     A card payment that its payment envelope's own Saved covers needs no
-     prompt (decided in v0.64.0, `quietRelease` in `src/models/coverPlan.ts`,
-     where the prompt's whole order is planned and unit-tested):
-     that Saved is released by itself, since it was set aside to pay the
-     card and a card's row shows it only inside Available to pay. When Saved
-     covers only part, the prompt skips step 2 (`savedFirst`): Saved first,
-     then the rest, Available to Assign listed last.
+  2. assign from Available to Assign when it can cover (chosen by default;
+     covering the whole shortfall leaves Saved alone; when it can cover
+     only what Saved leaves, Saved is released first),
+  3. otherwise, or when another choice is picked: release from this
+     envelope's Saved, then move from another envelope (never a card's
+     payment envelope, v0.68.3: that would only add card debt). Available
+     to Assign is listed last, disabled, when it cannot cover.
+     A card payment always uses its payment envelope's own Saved first,
+     since it was set aside to pay the card and a card's row shows it only
+     inside Available to pay: when that Saved covers it, it is released
+     without a prompt (decided in v0.64.0, `quietRelease` in
+     `src/models/coverPlan.ts`, where the prompt's whole order is planned
+     and unit-tested); when it covers only part, the prompt covers the rest,
+     Available to Assign first.
 - No later month's Saved may go negative either (v0.40.1): a change in a past
   month (spending, moving, taking back) may use only what that month leaves
   over beyond what later months already released (`givable` /
@@ -390,7 +390,7 @@ non-card budget balances − all envelope money (P included)`.
   Accounts (a round + on the collapsed rail) and opens the form in the
   panel, starting in the open account; never in the list or the left
   sidebar. In an open account Import CSV and Reconcile sit under it
-  (v0.70.3; on a phone they stay in the info pane). Manage keeps its list on the left and opens an option beside it.
+  (v0.71.1; on a phone they stay in the info pane). Manage keeps its list on the left and opens an option beside it.
   Below 1000px nothing changes.
 - Page menu (decided in v0.36.0, phone only, `src/views/PageMenu.tsx`):
   the header's top right holds a three-bar menu button instead of the
@@ -478,7 +478,7 @@ non-card budget balances − all envelope money (P included)`.
   v0.51.2) and an info pane that scrolls away with the page except today's
   balances, which stay pinned to the top (v0.62.1; name, pencil; figures in Title Case,
   from `accountFigures` in `src/models/activity.ts`, display only. Today:
-  Opening Balance (first, and all on one line when they fit, v0.70.3),
+  Opening Balance (first, and all on one line when they fit, v0.71.1),
   Reconciled (named Current Balance, as the bank does, on a checking
   account or card; v0.42.1), Available Balance on a checking account
   (v0.42.0) or Current Balance on a tracking account (v0.42.1).

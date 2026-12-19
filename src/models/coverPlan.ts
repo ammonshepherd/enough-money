@@ -57,12 +57,6 @@ export interface CoverPlan extends TransactionShortfall {
   moreShort: number;
   /** A card's payment envelope: a payment it cannot cover is never Uncategorized. */
   isCardPayment: boolean;
-  /**
-   * A card's payment envelope with Saved to release (v0.64.0): releasing
-   * its Saved is offered first, before Available to Assign, even for a new
-   * transaction, since that money was set aside to pay the card.
-   */
-  savedFirst: boolean;
   /** A purchase on a credit card: one nothing can cover can be put on card debt. */
   isCardPurchase: boolean;
   envelopeName: string;
@@ -71,13 +65,10 @@ export interface CoverPlan extends TransactionShortfall {
   /** Available to Assign can cover what is still short after releasing Saved. */
   canUseAvailable: boolean;
   /**
-   * A new transaction (not an edit): Available to Assign comes first when it
-   * can cover (after an undo of later months' releases, when offered).
-   */
-  isNew: boolean;
-  /**
-   * A new transaction and Available to Assign can cover the whole
-   * shortfall, so no Saved is released when it is chosen.
+   * Available to Assign can cover the whole shortfall, so no Saved is
+   * released when it is chosen. Never for a card's payment envelope with
+   * Saved to release: that money was set aside to pay the card, so it is
+   * used first and Available to Assign covers only the rest.
    */
   availableCoversAll: boolean;
   available: number;
@@ -121,12 +112,7 @@ export function coverChanges(covers: readonly Cover[]): EnvelopeMonthChange[] {
  * envelopes are offered as they would be after the save, so an envelope
  * this split also spends from only offers what it has left.
  */
-export function planCover(
-  data: BudgetData,
-  save: PendingSave,
-  covered: Cover[],
-  isNew: boolean,
-): CoverPlan | null {
+export function planCover(data: BudgetData, save: PendingSave, covered: Cover[]): CoverPlan | null {
   const pending = pendingOf(save);
   const changes = coverChanges(covered);
   const [short, ...rest] = transactionShortfalls(budgetWith(data, [], changes), pending);
@@ -134,13 +120,13 @@ export function planCover(
   const view = buildBudgetMonth(budgetWith(data, pending, changes), short.month);
   const envelope = data.envelopes.find((e) => e.id === short.envelopeId);
   const isCardPayment = Boolean(envelope?.cardAccountId);
+  const ownSavedFirst = isCardPayment && short.fromSaved > 0;
   return {
     ...short,
     save,
     covered,
     moreShort: rest.length,
     isCardPayment,
-    savedFirst: isCardPayment && short.fromSaved > 0,
     isCardPurchase:
       save.kind === "transaction" &&
       save.input.amount < 0 &&
@@ -155,8 +141,7 @@ export function planCover(
           }))
         : [],
     canUseAvailable: short.stillShort > 0 && short.stillShort <= view.assignable,
-    isNew,
-    availableCoversAll: isNew && short.shortfall <= view.assignable,
+    availableCoversAll: !ownSavedFirst && short.shortfall <= view.assignable,
     available: view.assignable,
   };
 }
@@ -179,13 +164,12 @@ export function nextCover(
   data: BudgetData,
   save: PendingSave,
   covered: Cover[],
-  isNew: boolean,
 ): { plan: CoverPlan | null; covered: Cover[] } {
-  let plan = planCover(data, save, covered, isNew);
+  let plan = planCover(data, save, covered);
   while (plan && quietRelease(plan)) {
     const { envelopeId, month, fromSaved } = plan;
     covered = [...covered, { envelopeId, month, fromSaved, stillShort: 0, choice: null }];
-    plan = planCover(data, save, covered, isNew);
+    plan = planCover(data, save, covered);
   }
   return { plan, covered };
 }

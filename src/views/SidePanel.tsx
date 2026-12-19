@@ -18,7 +18,7 @@ export interface PanelTool {
  * With `onAdd`, an Add transaction button heads the panel (a round + on
  * the rail); the page then shows the form in the panel. It hides while
  * `adding`, as the form is already open. The `tools`
- * (an open account's, v0.70.3) sit under it, icons on the rail; each hides
+ * (an open account's, v0.71.1) sit under it, icons on the rail; each hides
  * while it is open, and all of them while `adding`.
  */
 export function SidePanel({

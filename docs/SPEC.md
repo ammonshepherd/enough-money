@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.70.3.
+Version described: 0.71.1.
 
 ## 1. Purpose
 
@@ -334,25 +334,25 @@ These are implemented in `budgetMath.ts` and the controllers:
   and only when above $0.00 or set.
 - **Cover prompt** (spending into an envelope, or a card payment from its payment
   envelope, that would make Remaining negative): title "⟨Envelope⟩ would be $X
-  short in ⟨Month⟩". After the undo above (when offered), a new
-  transaction's "Cover $X from" picker lists Available to Assign first
-  whenever `assignable` allows (v0.42.0), and chooses it. When it can cover
-  the whole shortfall, choosing it assigns all of it and leaves Saved alone;
-  the picker then also offers "Release from Saved" when Saved alone covers
-  it. Editing a transaction keeps the older order. A card payment whose
-  payment envelope's own Saved covers what Remaining lacks gets no prompt
-  (v0.64.0, `quietRelease`): the Saved is released and the payment saved,
-  since that money was set aside for the card and its row shows Saved only
-  inside Available to pay. When Saved covers only part (`savedFirst`), the
-  prompt releases it first as below and lists Available to Assign last.
-  Otherwise (or when
-  another envelope is chosen) this
-  envelope's Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"),
-  and the picker ("Then cover $X from") covers the rest from other
-  envelopes with enough to give this month (moved; never a card's payment
-  envelope, v0.68.3, `coverSources`: that money is set aside to pay the
-  card, so taking it would only add card debt) or Available to Assign
-  (assigned), shown last and disabled when it cannot. If neither can cover it, saving is blocked with an explanation (card
+  short in ⟨Month⟩". After the undo above (when offered), the "Cover $X
+  from" picker lists Available to Assign first whenever `assignable` allows,
+  and chooses it (v0.42.0; edited transactions too, so also imported ones
+  given an envelope, since v0.71.0). When it can cover the whole shortfall,
+  choosing it assigns all of it and leaves Saved alone; the picker then also
+  offers "Release from Saved" when Saved alone covers it. When it can cover
+  only what Saved leaves, or another envelope is chosen, this envelope's
+  Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"), and the
+  picker ("Then cover $X from") covers the rest from Available to Assign
+  (assigned) or another envelope with enough to give this month (moved;
+  never a card's payment envelope, v0.68.3, `coverSources`: that money is
+  set aside to pay the card, so taking it would only add card debt).
+  Available to Assign is listed last, disabled, when it cannot cover. A card
+  payment always uses its payment envelope's own Saved first, since that
+  money was set aside for the card and its row shows Saved only inside
+  Available to pay: Saved that covers what Remaining lacks is released with
+  no prompt (v0.64.0, `quietRelease`); Saved that covers only part is
+  released and the prompt covers the rest, Available to Assign first.
+  If neither can cover it, saving is blocked with an explanation (card
   payments never suggest Uncategorized). Cover actions happen in the
   transaction's month.
 - **Covering a split:** each envelope the split would overdraw gets its own
@@ -508,7 +508,7 @@ signed out, everything is as above.
   Escape closes it, and the panel goes back to what it held; choosing an
   envelope, a transaction or a tool closes it too. The button hides while
   its form is open. There is no floating + button.
-- In an open account, "Import CSV" and "Reconcile" (v0.70.3, outlined) sit
+- In an open account, "Import CSV" and "Reconcile" (v0.71.1, outlined) sit
   under Add transaction in the panel, not in the info pane as on a phone;
   on the collapsed rail they are round icons under the +, which open the
   panel. Each hides while it is open, and both while the new transaction
@@ -963,7 +963,7 @@ $0.00 balance.
   (since v0.62.1: Current Balance and Available Balance, or the pane's
   other today figures, stay pinned to the top while the list scrolls, with
   the search and sort row and the bar of selected rows right under them;
-  Opening Balance is pinned with them since v0.70.3; the month scrolls
+  Opening Balance is pinned with them since v0.71.1; the month scrolls
   away; collapsed, the one balance
   stays): an
   edge-to-edge `#F3EEF8` band, no frame around it.
@@ -975,11 +975,11 @@ $0.00 balance.
     three columns, in two parts (v0.62.0): today's balances, then the
     month picker and the month's figures under it.
     Today: OPENING BALANCE (as entered, signed; a card shows it too since
-    v0.62.0; first since v0.70.3); then CURRENT BALANCE on a checking account or card, as the bank
+    v0.62.0; first since v0.71.1); then CURRENT BALANCE on a checking account or card, as the bank
     names it (v0.42.1), RECONCILED on a tracking account (opening balance
     plus reconciled transactions); then AVAILABLE BALANCE on a checking
     account and CURRENT BALANCE on a tracking account (every transaction,
-    any date; none on a card). Since v0.70.3 all of them share one
+    any date; none on a card). Since v0.71.1 all of them share one
     line when they fit, else the last wraps under, and all stay pinned.
     The month picker (`PaneMonth`, v0.62.0, in place of the month band):
     ‹ OCTOBER 2026 › (44px buttons, "Previous month" / "Next month", the
@@ -1010,7 +1010,7 @@ $0.00 balance.
     reconciled balance on its date. Kept until it matches again or is
     undone.
   - "Reconcile" and "Import CSV" (an open account only; centred, each
-    with its icon, since v0.70.3; on a desktop they are in the panel
+    with its icon, since v0.71.1; on a desktop they are in the panel
     instead). Reconcile (v0.66.0,
     `StatementReconcile.tsx`, `useStatementReconcile`) opens one sheet (the
     panel on a desktop, "Reconcile ⟨name⟩"): the latest statement's line

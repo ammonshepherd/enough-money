@@ -1338,7 +1338,7 @@
     letter-spacing: 0.04em;
   }
 
-  /* Tight enough for today's three balances to share one line (v0.70.3). */
+  /* Tight enough for today's three balances to share one line (v0.71.1). */
   .account-figures.today {
     column-gap: 6px;
   }
