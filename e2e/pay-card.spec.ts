@@ -50,6 +50,11 @@ test("Pay card fills in a payment of everything the card's envelope holds", asyn
   await expect(sheet.getByRole("button", { name: "Pay card" })).toBeVisible();
   await sheet.getByRole("button", { name: "Close" }).click();
 
+  // The floating + stays clear of it, however far the page is scrolled.
+  const payBox = (await visa.getByRole("button", { name: /^Pay card/ }).boundingBox())!;
+  const plusBox = (await page.locator(".fab").boundingBox())!;
+  expect(payBox.x + payBox.width).toBeLessThan(plusBox.x);
+
   // Pay card on the row: the form is filled in, nothing is saved yet.
   await visa.getByRole("button", { name: "Pay card: Visa payment" }).click();
   const form = page.getByRole("form", { name: "Pay card" });

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
 import { useSetup, type Setup } from "../controllers/useSetup";
@@ -40,6 +40,13 @@ function SetupSheet({ budget, data }: { budget: Budget; data: BudgetData }) {
   const ready = setup.screen === "income" ? typedIncome !== null && typedIncome > 0 : setup.ready;
   const pending = finish.pending || saveIncome.pending;
 
+  // Each step starts at its top, not where the one before was scrolled to.
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sheet = content.current?.closest("dialog");
+    if (sheet) sheet.scrollTop = 0;
+  }, [setup.index]);
+
   const next = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || pending) return;
@@ -57,7 +64,7 @@ function SetupSheet({ budget, data }: { budget: Budget; data: BudgetData }) {
       onClose={() => {}}
     >
       {() => (
-        <div className="setup">
+        <div className="setup" ref={content}>
           <header className="setup-head">
             <p className="eyebrow">
               Step {setup.index + 1} of {setup.count}

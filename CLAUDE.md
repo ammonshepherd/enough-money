@@ -234,7 +234,8 @@ non-card budget balances − all envelope money (P included)`.
      (never a card's payment envelope, v0.68.3: that would only add card
      debt) or assign the rest from Available to Assign.
      A card payment that its payment envelope's own Saved covers needs no
-     prompt (decided in v0.64.0, `quietRelease` in `useTransactionEntry.ts`):
+     prompt (decided in v0.64.0, `quietRelease` in `src/models/coverPlan.ts`,
+     where the prompt's whole order is planned and unit-tested):
      that Saved is released by itself, since it was set aside to pay the
      card and a card's row shows it only inside Available to pay. When Saved
      covers only part, the prompt skips step 2 (`savedFirst`): Saved first,

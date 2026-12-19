@@ -335,7 +335,7 @@ function budgetTransactions(data: BudgetData): Transaction[] {
  * Credit cards with a payment envelope: card account id → envelope id.
  * Only these get card math; a card without one counts like any account.
  */
-export function cardPaymentEnvelopes(data: Pick<BudgetData, "accounts" | "envelopes">) {
+function cardPaymentEnvelopes(data: Pick<BudgetData, "accounts" | "envelopes">) {
   const cards = new Set(
     data.accounts.filter((a) => a.type === "credit_card" && a.onBudget).map((a) => a.id),
   );
@@ -512,7 +512,7 @@ export function availableToAssignFor(data: BudgetData, month: Month): Cents {
 }
 
 /** Income counted in `month` alone (see availableToAssignFor). */
-export function incomeIn(data: BudgetData, month: Month): Cents {
+function incomeIn(data: BudgetData, month: Month): Cents {
   const cards = cardPaymentEnvelopes(data);
   let income = 0;
   for (const tx of budgetTransactions(data)) {

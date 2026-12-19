@@ -40,6 +40,11 @@ test("a new budget is set up step by step, then assigned", async ({ page }) => {
 
   // Step 2: the starter envelopes, to change and put in order.
   await expect(heading(page, "Your envelopes")).toBeVisible();
+  // It never slides sideways, and its fields keep 16px text, below which iOS
+  // zooms in on focus.
+  expect(await setup.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(setup.getByLabel("New envelope in Monthly")).toHaveCSS("font-size", "16px");
+  await expect(setup.getByLabel("New group")).toHaveCSS("font-size", "16px");
   expect(await names(page, "Monthly")).toEqual(["Rent/Mortgage", "Utilities", "Phone"]);
   expect(await names(page, "Frequent")).toEqual(["Groceries", "Gas", "General"]);
   await expect(setup.getByRole("button", { name: "Cancel setup" })).toHaveCount(0);
@@ -136,6 +141,29 @@ test("a new budget is set up step by step, then assigned", async ({ page }) => {
 /** This month as the app writes it ("December 2026"). */
 const monthLabel = (page: Page) =>
   page.evaluate(() => new Date().toLocaleString("en-US", { month: "long", year: "numeric" }));
+
+test("the field being typed in stays above Back and Next when the keyboard opens", async ({
+  page,
+}) => {
+  await signInWithHousehold(page, { setup: true });
+  const setup = setupOverlay(page);
+  await setup.getByLabel(/^Expected income for/).fill("3000.00");
+  await next(page).click();
+  const field = setup.getByLabel("New envelope in Monthly");
+  await field.click();
+  // The keyboard leaves about this much of an iPhone SE's screen.
+  await page.setViewportSize({ width: 375, height: 310 });
+  await expect
+    .poll(async () => {
+      const box = (await field.boundingBox())!;
+      const bar = (await setup.getByRole("navigation").boundingBox())!;
+      return bar.y - (box.y + box.height);
+    })
+    .toBeGreaterThanOrEqual(0);
+  // The next step starts at its top.
+  await next(page).click();
+  await expect(setup.getByText("Step 3 of 4")).toBeInViewport({ ratio: 1 });
+});
 
 test("Cancel setup leaves a budget as any new month starts", async ({ page }) => {
   await signInWithHousehold(page, { setup: true });

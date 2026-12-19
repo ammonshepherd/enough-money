@@ -457,6 +457,14 @@ button.envelope-left:focus-visible {
   border-color: var(--card);
 }
 
+/* On a phone's row it starts its half of the line, beside Remaining debt:
+   at the right edge the floating round + could cover it (v0.70.2). */
+@media (max-width: 62.49rem) {
+  .envelope-cells.two .pay-card {
+    justify-self: start;
+  }
+}
+
 /* Due day: a quiet label after the name; amber when near. */
 
 .due-chip {
