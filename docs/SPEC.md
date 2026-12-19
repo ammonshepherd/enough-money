@@ -1850,6 +1850,13 @@ Decided or wanted, but not in the app:
   desktop (Collapse all groups, Go to this month and Edit groups are phone
   only); more page menu options (show unused envelopes, start or upload a
   plan at any time).
+- First-time setup's focus ring (cosmetic, seen 2026-12-19): the field being
+  typed in gets the browser's own outline (blue in Safari) instead of the
+  app's gold one (`--focus`) for group and envelope names, the "New
+  envelope in…" and "New group" fields and the Planned amounts. The gold
+  ring is set on `.field input` in `04-controls.css`; these fields
+  (`.setup-name`, `.setup-add input`, `.setup-plan-row input` in
+  `05-sheets.css`) need the same `:focus-visible` rule.
 - Starting from scratch: adding the first envelopes from the Budget page
   when none exist yet (today groups and envelopes are made in Manage →
   Envelopes, then filled with each group's + button).
