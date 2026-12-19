@@ -46,6 +46,7 @@ import {
   WRONG_PASSWORD,
 } from "./signInDetails";
 import { MAX_SPLIT_LINES } from "./splits";
+import { STARTER_ENVELOPES } from "./starterEnvelopes";
 import { finishProblem, STATEMENT_MESSAGES } from "./statements";
 import {
   MAX_TAGS_PER_TRANSACTION,
@@ -56,7 +57,7 @@ import {
 import { asImportFormat } from "./transactionImport";
 import { MERGE_MESSAGES, planMerge, voidedCopy } from "./transactionMerge";
 import type { Cents } from "./money";
-import type { BudgetData, Transaction } from "./types";
+import type { BudgetData, SetupStep, Transaction } from "./types";
 
 /** Same message as the import_transactions SQL function. */
 const MATCH_CHANGED =
@@ -66,7 +67,12 @@ const MATCH_CHANGED =
 const TRACKING_ALONE = "A tracking account stands alone: no envelopes, Income or transfers";
 const CARD_DEBT_ONLY = "Only a card purchase without an envelope can be put on card debt";
 
-export function createMemoryStore(): DataStore {
+/**
+ * `newBudgetSetup: false` (the UI tests' `em.memory.bare`, see store.ts)
+ * makes new households as before v0.70.0: no starter envelopes and no setup
+ * overlay, for tests that build their own. Every rule is unchanged.
+ */
+export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
   let session: UserSession | null = null;
   // The password last used to sign in or set, checked by the changes in
   // Manage (any password signs in, as before). Null: any is accepted.
@@ -187,8 +193,8 @@ export function createMemoryStore(): DataStore {
     return txs;
   };
 
-  const emptyHousehold = (name: string): BudgetData => ({
-    household: { id: id(), name },
+  const emptyHousehold = (name: string, setupStep: SetupStep = "done"): BudgetData => ({
+    household: { id: id(), name, setupStep },
     accounts: [],
     groups: [],
     envelopes: [],
@@ -288,8 +294,30 @@ export function createMemoryStore(): DataStore {
       role = "owner";
       otherMembers = [];
       invites = [];
-      data = emptyHousehold(name);
+      // A new budget's setup is to do, with the starter envelopes, as
+      // create_household makes it (v0.70.0); `newBudgetSetup: false` makes
+      // one as before v0.70.0.
+      data = emptyHousehold(name, newBudgetSetup ? "setup" : "done");
+      if (newBudgetSetup)
+        STARTER_ENVELOPES.forEach((starter, groupPosition) => {
+          const groupId = id();
+          data!.groups.push({ id: groupId, name: starter.group, position: groupPosition });
+          starter.envelopes.forEach((name, position) => {
+            data!.envelopes.push({
+              id: id(),
+              groupId,
+              name,
+              position,
+              cardAccountId: null,
+              due: null,
+            });
+          });
+        });
     },
+    async setSetupStep(_householdId, step) {
+      budget().household.setupStep = step;
+    },
+
     async renameHousehold(_householdId, name) {
       // The database's check on households.name.
       const length = name.trim().length;
@@ -416,6 +444,32 @@ export function createMemoryStore(): DataStore {
     async closeAccount(accountId) {
       const account = budget().accounts.find((a) => a.id === accountId);
       if (account) account.closedAt = new Date().toISOString();
+    },
+
+    // Like remove_setup_account.
+    async removeSetupAccount(accountId) {
+      const b = budget();
+      if (!b.accounts.some((a) => a.id === accountId))
+        throw new UserFacingError("Account not found");
+      if (b.household.setupStep !== "setup") {
+        throw new UserFacingError("An account can only be removed during setup; close it instead");
+      }
+      if (
+        b.transactions.some((tx) => tx.accountId === accountId) ||
+        b.incomeRules.some((r) => r.accountId === accountId) ||
+        b.statements.some((s) => s.accountId === accountId)
+      ) {
+        throw new UserFacingError("It is still in use. Close it instead.");
+      }
+      const payment = b.envelopes.find((e) => e.cardAccountId === accountId);
+      b.accounts = b.accounts.filter((a) => a.id !== accountId);
+      if (payment) {
+        b.envelopes = b.envelopes.filter((e) => e !== payment);
+        b.envelopeMonths = b.envelopeMonths.filter((m) => m.envelopeId !== payment.id);
+        if (!b.envelopes.some((e) => e.groupId === payment.groupId)) {
+          b.groups = b.groups.filter((g) => g.id !== payment.groupId);
+        }
+      }
     },
 
     async addGroup(_householdId, name, position) {
@@ -1098,7 +1152,11 @@ export function createMemoryStore(): DataStore {
           .filter((x) => x.transaction_id === transactionId)
           .map((x) => x.tag_id);
       data = {
-        household: { id: b.household.id, name: file.household.name.trim() },
+        household: {
+          id: b.household.id,
+          name: file.household.name.trim(),
+          setupStep: b.household.setupStep,
+        },
         accounts: file.accounts.map((a) => ({
           id: a.id,
           name: a.name,

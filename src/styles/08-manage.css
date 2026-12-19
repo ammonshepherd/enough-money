@@ -396,7 +396,7 @@ button.manage-row:hover {
 }
 
 /* v0.68.5: Install on Phone. Numbered steps, and the Install button's
-   icon beside its words. */
+   icon beside its words. The install overlay (v0.70.0) shares the button. */
 .install-page h3 {
   margin: 1rem 0 0;
   font-size: 1rem;
@@ -409,14 +409,16 @@ button.manage-row:hover {
   padding-inline-start: 1.5rem;
 }
 
-.install-page .primary-button {
+.install-page .primary-button,
+.install-offer .primary-button {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;
 }
 
-.install-page .primary-button svg {
+.install-page .primary-button svg,
+.install-offer .primary-button svg {
   flex: none;
   inline-size: 1.25rem;
   block-size: 1.25rem;
@@ -425,6 +427,48 @@ button.manage-row:hover {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2;
+}
+
+/* The overlay's two choices, full width, one under the other; "Show me
+   how" is a link dressed as the button. */
+.install-offer .form-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.install-offer .secondary-button {
+  inline-size: 100%;
+}
+
+.install-offer a.primary-button {
+  text-decoration: none;
+}
+
+/* v0.70.0: Manage → Getting Started, numbered steps with a phone
+   screenshot each. */
+.help-steps {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1rem 0;
+  padding-inline-start: 1.5rem;
+}
+
+.help-steps h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.help-steps p {
+  margin: 0.4rem 0 0;
+}
+
+.help-shot {
+  display: block;
+  inline-size: min(100%, 18.75rem);
+  block-size: auto;
+  margin-block-start: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
 }
 
 /* v0.47.0: the plain "Give Feedback" link that ends every page. */

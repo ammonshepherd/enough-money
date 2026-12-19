@@ -64,7 +64,12 @@ function must<T>(result: { data: T; error: PostgrestError | null }, step: string
 }
 
 /** Reads a side's ids and adds the rows the seed leaves out. */
-async function prepare(db: Client, householdName: string, tag: string): Promise<Side> {
+async function prepare(
+  db: Client,
+  householdName: string,
+  accountName: string,
+  tag: string,
+): Promise<Side> {
   const household = must(await db.from("households").select("id, name").single(), "household");
   expect(household.name).toBe(householdName);
   const user = await db.auth.getUser();
@@ -72,10 +77,8 @@ async function prepare(db: Client, householdName: string, tag: string): Promise<
     await db
       .from("accounts")
       .select("id, opening_balance, opening_date")
-      .eq("type", "checking")
-      .is("closed_at", null)
-      .order("name")
-      .limit(1)
+      // By name: the other test files may have added accounts first.
+      .eq("name", accountName)
       .single(),
     "checking account",
   );
@@ -213,8 +216,8 @@ describe.skipIf(!!skipReason)("Row Level Security between test households", () =
   const before = new Map<string, Record<HouseholdTable, unknown[]>>();
 
   beforeAll(async () => {
-    a = await prepare(await signInAs(testEnv.users.a), HOUSEHOLD_A, "A");
-    b = await prepare(await signInAs(testEnv.users.b), HOUSEHOLD_B, "B");
+    a = await prepare(await signInAs(testEnv.users.a), HOUSEHOLD_A, "Test Checking", "A");
+    b = await prepare(await signInAs(testEnv.users.b), HOUSEHOLD_B, "B Checking", "B");
     before.set("A", await snapshot(a));
     before.set("B", await snapshot(b));
   });
@@ -510,6 +513,11 @@ describe.skipIf(!!skipReason)("Row Level Security between test households", () =
         }
 
         const ids = [...them.transactionIds];
+        // Security definer, so it checks membership itself: refused as not
+        // found, before its other rules (only during setup, not in use).
+        const removed = await me.db.rpc("remove_setup_account", { p_account_id: them.accountId });
+        expect(removed.error?.message).toMatch(/Account not found/);
+
         const calls: [string, PromiseLike<{ data: unknown; error: PostgrestError | null }>][] = [
           ["set_reconciled", me.db.rpc("set_reconciled", { p_ids: ids, p_reconciled: true })],
           ["mark_income", me.db.rpc("mark_income", { p_ids: ids })],

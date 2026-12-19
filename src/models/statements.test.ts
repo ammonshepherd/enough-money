@@ -48,7 +48,7 @@ const tx = (id: string, date: string, amount: number, over: Partial<Transaction>
   }) satisfies Transaction;
 
 const data = (over: Partial<BudgetData> = {}): BudgetData => ({
-  household: { id: "h", name: "Home" },
+  household: { id: "h", name: "Home", setupStep: "done" },
   accounts: [
     account(),
     account({ id: "visa", name: "Visa", type: "credit_card", openingBalance: 0 }),

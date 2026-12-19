@@ -1,4 +1,6 @@
 {
+  "0.70.1": "On small phones like the iPhone SE, every page fits more on screen, and payee names in transaction lists are no longer cut short.",
+  "0.70.0": "The app now walks you through a new set up wizard for your first time use.",
   "0.69.1": "On iPhone, forms like Add transaction now scroll smoothly: the field you tap stays above the keyboard and nothing slides sideways.",
   "0.69.0": "Due dates can now repeat every few months, weekly, every 2 weeks, twice a month, yearly or once, with a small calendar in the envelope.",
   "0.68.5": "Manage now has Install on Phone, with an Install button or the steps to put EnoughMoney on your home screen.",

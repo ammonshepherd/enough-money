@@ -60,7 +60,7 @@ function account(partial: Partial<Account> = {}): Account {
 
 function budget(transactions: BudgetData["transactions"] = []): BudgetData {
   return {
-    household: { id: "h", name: "Home" },
+    household: { id: "h", name: "Home", setupStep: "done" },
     incomeRules: [],
     tags: [],
     goals: [],

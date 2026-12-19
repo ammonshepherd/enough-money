@@ -923,3 +923,84 @@
     animation-name: none;
   }
 }
+
+/* Short phone screens (iPhone SE, 667pt tall; v0.70.0): the big page
+   heading (Sign in, Name your budget) and the Credit card debt strip take
+   less room. Body text, fields and buttons keep their size. */
+@media (max-width: 62.49rem) and (max-height: 43.75rem) {
+  .page-heading {
+    margin-block-end: 1rem;
+  }
+
+  .page-heading h1 {
+    font-size: 2.4rem;
+  }
+
+  .app-header {
+    padding-block-end: 0.5rem;
+  }
+
+  .card-debt {
+    margin-block: 8px;
+    padding-block: 8px;
+  }
+
+  .card-debt .money {
+    font-size: 22px;
+  }
+}
+
+/* Small phones (iPhone SE, 375px wide; v0.70.1): a shorter header and
+   bottom bar and a smaller round +, so more of the page shows. Wider
+   phones keep the sizes above. */
+
+@media (max-width: 23.99rem) {
+  .app-header {
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.75rem 0.45rem;
+  }
+
+  .brand img {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  .bottom-nav {
+    padding: 0.3rem 0.4rem max(0.3rem, env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav a {
+    gap: 0.15rem;
+    padding: 0.3rem 0.2rem;
+    font-size: 0.72rem;
+  }
+
+  .bottom-nav svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  .fab {
+    inset-block-end: calc(4.6rem + env(safe-area-inset-bottom));
+    inset-inline-end: 0.75rem;
+    inline-size: 3.1rem;
+    block-size: 3.1rem;
+  }
+
+  .page-content {
+    padding-block-end: calc(9.5rem + env(safe-area-inset-bottom));
+  }
+
+  .card-debt {
+    margin: 8px 12px;
+    padding: 10px 14px;
+  }
+
+  .card-debt-label {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+
+  .card-debt .money {
+    font-size: 22px;
+  }
+}

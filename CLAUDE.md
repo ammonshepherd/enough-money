@@ -251,6 +251,26 @@ non-card budget balances − all envelope money (P included)`.
   `laterReleaseCuts`): their Saved stays at $0.00 and their Remaining drops
   by the same.
 - Assigning is blocked when Available to Assign is insufficient.
+- First-time setup (decided in v0.70.0, `docs/proposals/onboarding.md`,
+  `src/models/setup.ts`; no budget math): `create_household` makes every
+  new budget with groups Monthly (Rent/Mortgage, Utilities, Phone) and
+  Frequent (Groceries, Gas, General), all at $0.00 (`STARTER_ENVELOPES`
+  for the memory store), and `households.setup_step` 'setup'; older
+  budgets get no envelopes and are 'done'. Right after the budget is
+  named, a one-time setup overlay (`SetupOverlay`, `useSetup`) walks
+  through this month's Expected income, the envelopes (add, rename,
+  delete, arrows to reorder, on into the next group at a group's end),
+  Planned until Left to plan is exactly $0.00, then accounts (any kind,
+  at least one; one added by mistake can be removed there, the only time
+  an account is deleted, `remove_setup_account`). Planning comes before accounts on purpose: make a plan
+  before dealing with real money. Changes save as made; Back bottom left,
+  Next (Finish on the last) bottom right, never with the step empty;
+  Escape does nothing; only the first screen has Cancel setup ('done',
+  the Budget page as any month starts), and it tells anyone joining or
+  restoring to cancel first. Finish sets 'assign': in today's month a
+  notice above the envelopes asks to assign until Available to Assign is
+  $0.00, and goes ('done') once it is or when dismissed. Kept in the
+  database, so it never shows again on any device; not in Backup.
 - Each month's Budget page shows only envelopes in use that month (a stored
   month record, spending that month, or money in Saved/Remaining; never-used
   envelopes always show). Others sit behind a "show unused" toggle. Money is
@@ -390,11 +410,16 @@ non-card budget balances − all envelope money (P included)`.
   rewritten, `#manage/password` and `#manage/email` open Account Info).
   The list is in groups: Settings (Appearance; Install on Phone, v0.68.5,
   the browser's Install offer or the phone's home screen steps,
-  `installHelp` in `src/models/installHelp.ts`; Account Info, one page with
+  `installHelp` in `src/models/installHelp.ts`, also offered once per
+  device by an overlay once the budget is set up (setup finished or
+  cancelled), v0.70.0,
+  `installOffer` in `src/models/installOffer.ts`; Account Info, one page with
   Display name, Change email and Change password; Household, whose line is
   its name; Sign Out), Budget (Envelopes, Import Envelope Plan, Backup,
   Restore from Backup in red), Transactions (Payees, Tags, Income Rules)
-  and Information (About EnoughMoney, a short page; Give Feedback;
+  and Information (About EnoughMoney, a short page; Getting Started,
+  v0.70.0, the setup steps with screenshots, also on the landing site;
+  Give Feedback;
   Version, not a link). Change password and Change email (v0.51.0) both
   check the current password first, an email another account uses is
   refused by Supabase Auth, and the email changes only once the links sent
@@ -588,8 +613,11 @@ non-card budget balances − all envelope money (P included)`.
 - Backup (decided in v0.28.0, `src/models/backup.ts`): Manage → Backup exports the
   whole household to one JSON file (every column that matters, including
   reconciled, voided, import keys, source, card debt marks, transfer links, closed accounts,
-  CSV mappings, income rules, tags, goals, payees, Expected income, envelope due days and bank statements); Restore from Backup (Manage → Budget, in red) loads such a file only into an empty
-  household, all or nothing, with fresh ids. When a column or table is added,
+  CSV mappings, income rules, tags, goals, payees, Expected income, envelope due days and bank statements); Restore from Backup (Manage → Budget, in red) loads such a file only into a
+  household with no accounts, transactions, income rules, tags or payees
+  (`isEmptyHousehold`, `private.household_is_empty`), all or nothing, with
+  fresh ids; since v0.70.0 it first asks, then deletes the household's
+  envelopes, groups and Expected incomes (`replaceEnvelopesQuestion`). When a column or table is added,
   add it to `export_backup`, `restore_backup`, the `Backup` types and
   `validateBackup` (bump the format version if old files need converting).
 - Tags (decided in v0.39.0, `src/models/tags.ts`): the household's own
@@ -679,8 +707,10 @@ non-card budget balances − all envelope money (P included)`.
   in), cancels invites and removes members; a member may leave; the owner
   never leaves. Invites to the user show on Create household and on
   Manage → Household with Join and Decline. Joining needs the user's own
-  household (if any) to hold no budget data (`private.household_is_empty`,
-  the tables restore checks) and nobody else; it is then deleted. No data
+  household (if any) to hold no accounts, transactions, income rules,
+  tags or payees (`private.household_is_empty`, the tables restore
+  checks; envelopes don't count since v0.70.0, and Join asks first) and
+  nobody else; it is then deleted with its envelopes. No data
   is ever merged, and membership changes no budget math. Backup carries
   neither members nor invites.
 - A card payment the cover prompt cannot cover is never suggested as Uncategorized
@@ -716,7 +746,7 @@ writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transactions`,
-`move_transactions`, `redate_transactions`, `set_transactions_envelope`, `set_transactions_payee`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
+`move_transactions`, `redate_transactions`, `remove_setup_account`, `set_transactions_envelope`, `set_transactions_payee`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
 `export_backup`, `restore_backup`, and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,
 `my_household_invites`, `accept_household_invite`,

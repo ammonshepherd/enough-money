@@ -72,7 +72,9 @@ test("giving a charge to review an envelope saves to the database", async ({ pag
 
   try {
     await setEnvelope("Fun Money");
-    await expect(page.getByRole("region", { name: "To review" })).toHaveCount(0);
+    // Other tests may have left more to review, so only this one must be gone.
+    const review = page.getByRole("region", { name: "To review" });
+    await expect(review.getByText("Mystery Charge")).toHaveCount(0);
     await expect(activityRow(page, "Mystery Charge")).toContainText("Fun Money");
 
     // Saved: a fresh load reads it back from the database.

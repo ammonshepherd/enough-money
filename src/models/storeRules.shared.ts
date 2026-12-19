@@ -463,6 +463,26 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect((await all()).find((t) => t.id === transfer)!.isTransfer).toBe(true);
   });
 
+  it("removes an account only during setup and while nothing uses it (v0.70.0)", async () => {
+    const { store, householdId, ids, prefix, save } = await setUp(makeStore);
+    await store.setSetupStep(householdId, "done");
+    await rejects(store.removeSetupAccount(ids.savings), /only be removed during setup/);
+    await store.setSetupStep(householdId, "setup");
+    try {
+      await save(ids.checking, -500, [[ids.a, -500]]);
+      await rejects(store.removeSetupAccount(ids.checking), /still in use/);
+      // A card goes with its payment envelope.
+      await store.removeSetupAccount(ids.visa);
+      await store.removeSetupAccount(ids.savings);
+      const data = (await store.load())!;
+      expect(data.accounts.some((a) => a.name.startsWith(`${prefix} Visa`))).toBe(false);
+      expect(data.accounts.some((a) => a.id === ids.savings)).toBe(false);
+      expect(data.envelopes.some((e) => e.id === ids.visaPayment)).toBe(false);
+    } finally {
+      await store.setSetupStep(householdId, "done");
+    }
+  });
+
   it("renames the household, never to a blank name", async () => {
     const { store, householdId } = await setUp(makeStore);
     const before = (await store.load())!.household.name;

@@ -29,9 +29,18 @@ test("the banner is solid green with only Available to Assign", async ({ page })
   const banner = available(page);
   await expect(banner).toHaveText("Available to Assign$900.00");
   await expect(banner).toHaveCSS("background-color", "rgb(31, 122, 69)");
-  // The same type sizes as the Credit card debt strip.
-  await expect(banner.locator(".assign-label")).toHaveCSS("font-size", "14px");
-  await expect(banner.locator(".money")).toHaveCSS("font-size", "26px");
+  // The same type sizes as the Credit card debt strip: smaller on a short
+  // phone screen (v0.70.0) and on a small phone (iPhone SE, below 384px
+  // wide; v0.70.1), where the label also fits on one line.
+  const { width, height } = page.viewportSize()!;
+  const small = width < 384;
+  await expect(banner.locator(".assign-label")).toHaveCSS("font-size", small ? "12px" : "14px");
+  await expect(banner.locator(".money")).toHaveCSS(
+    "font-size",
+    small || height <= 700 ? "22px" : "26px",
+  );
+  const label = await banner.locator(".assign-label").boundingBox();
+  expect(label?.height).toBeLessThan(24); // one line
 });
 
 test("the banner opens a dialog that adds to an envelope's Assigned", async ({ page }) => {

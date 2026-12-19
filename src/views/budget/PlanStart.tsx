@@ -20,7 +20,15 @@ export function PlanStart({ page, onUpload }: { page: Page; onUpload: () => void
         should only add up to that expected amount.
       </p>
       <ExpectedIncome page={page} />
-      <p>2. Fill in Planned for every envelope at once, then adjust it here.</p>
+      {start.planned.length > 0 || start.spent.length > 0 ? (
+        <p>2. Fill in Planned for every envelope at once, then adjust it here.</p>
+      ) : (
+        // A first month has nothing to copy (v0.70.0).
+        <p>
+          2. Tap each envelope’s Planned amount below and type what it needs this month. Left to
+          plan counts down to $0.00.
+        </p>
+      )}
       <div className="plan-start-actions">
         {start.planned.length > 0 && (
           <button

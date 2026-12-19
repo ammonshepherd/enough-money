@@ -89,7 +89,7 @@ export function useBudget(store: DataStore, notify: (text: string) => void = () 
 
   const createHousehold = useCallback(
     async (name: string) => {
-      await store.createHousehold(requireName(name, "Household name"));
+      await store.createHousehold(requireName(name, "Budget name"));
       await reload();
     },
     [store, reload],

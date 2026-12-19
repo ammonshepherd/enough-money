@@ -17,7 +17,7 @@ import type { Allocation, BudgetData } from "./types";
  * Available to Assign: $1,000.00 − $50 − $20 − $40 − $30 = $860.00.
  */
 const budget = (): BudgetData => ({
-  household: { id: "h", name: "Home" },
+  household: { id: "h", name: "Home", setupStep: "done" },
   accounts: [
     {
       id: "chk",
