@@ -47,6 +47,9 @@ test("the banner opens a dialog that adds to an envelope's Assigned", async ({ p
   await available(page).getByRole("button").click();
   const dialog = page.getByRole("dialog", { name: "Assign money" });
   await expect(dialog).toContainText("$900.00 available");
+  // The amount comes first, ready to type in.
+  await expect(dialog.getByRole("textbox").or(dialog.getByRole("combobox")).first()).toBeFocused();
+  await expect(dialog.getByLabel("Amount to add")).toBeFocused();
 
   // Type to find the envelope: matches show what each has.
   const picker = dialog.getByLabel("Envelope");

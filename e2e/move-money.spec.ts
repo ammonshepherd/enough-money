@@ -30,6 +30,11 @@ test("tapping what is left moves money to another envelope", async ({ page }) =>
   await expect(dialog).toContainText("$100.00 can be moved");
   // Starts with everything that can be moved.
   await expect(dialog.getByLabel("Amount to move")).toHaveValue("100.00");
+  // The amount comes first, selected so typing replaces it.
+  await expect(dialog.getByRole("textbox").or(dialog.getByRole("combobox")).first()).toBeFocused();
+  await expect(dialog.getByLabel("Amount to move")).toBeFocused();
+  await page.keyboard.type("2500");
+  await expect(dialog.getByLabel("Amount to move")).toHaveValue("25.00");
 
   // More than is left is refused.
   await dialog.getByLabel("Move to").fill("Gas");

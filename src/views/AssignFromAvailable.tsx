@@ -9,7 +9,8 @@ import { AmountInput } from "./AmountInput";
 /**
  * Opened from the Available to Assign banner: add an amount to one
  * envelope's Assigned (on top of what is there). When over assigned it
- * takes money back from an envelope instead, to Available to Assign.
+ * takes money back from an envelope instead, to Available to Assign. The
+ * amount comes first, as in the transaction form (v0.70.3).
  */
 export function AssignFromAvailable({ page, onDone }: { page: Page; onDone: () => void }) {
   const { view } = page;
@@ -48,6 +49,18 @@ export function AssignFromAvailable({ page, onDone }: { page: Page; onDone: () =
           </>
         )}
       </p>
+      <label className="field">
+        {takeBack ? "Amount to take back" : "Amount to add"}
+        <AmountInput
+          value={amount}
+          placeholder="0.00"
+          data-autofocus
+          onChange={(text) => {
+            setAmount(text);
+            save.clearError();
+          }}
+        />
+      </label>
       <EnvelopePicker
         label="Envelope"
         value={envelopeId}
@@ -57,17 +70,6 @@ export function AssignFromAvailable({ page, onDone }: { page: Page; onDone: () =
           save.clearError();
         }}
       />
-      <label className="field">
-        {takeBack ? "Amount to take back" : "Amount to add"}
-        <AmountInput
-          value={amount}
-          placeholder="0.00"
-          onChange={(text) => {
-            setAmount(text);
-            save.clearError();
-          }}
-        />
-      </label>
       <ErrorMessage error={save.error} />
       <div className="assign-form-actions">
         <button className="primary-button" type="submit" disabled={save.pending}>

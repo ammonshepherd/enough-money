@@ -10,7 +10,8 @@ import { AmountInput } from "./AmountInput";
 /**
  * Opened by tapping what is left in an envelope row: moves some of it to
  * another envelope, or back to Available to Assign. The envelope's
- * Assigned goes down by the amount and the other envelope's goes up.
+ * Assigned goes down by the amount and the other envelope's goes up. The
+ * amount comes first, as in the transaction form (v0.70.3).
  */
 export function MoveFromEnvelope({
   page,
@@ -53,6 +54,18 @@ export function MoveFromEnvelope({
       <p className="assign-form-note">
         <Money cents={most} /> can be moved. Its Assigned goes down by the amount.
       </p>
+      <label className="field">
+        Amount to move
+        <AmountInput
+          value={amount}
+          placeholder="0.00"
+          data-autofocus
+          onChange={(text) => {
+            setAmount(text);
+            save.clearError();
+          }}
+        />
+      </label>
       <EnvelopePicker
         label="Move to"
         value={toId}
@@ -62,17 +75,6 @@ export function MoveFromEnvelope({
           save.clearError();
         }}
       />
-      <label className="field">
-        Amount to move
-        <AmountInput
-          value={amount}
-          placeholder="0.00"
-          onChange={(text) => {
-            setAmount(text);
-            save.clearError();
-          }}
-        />
-      </label>
       <ErrorMessage error={save.error} />
       <div className="assign-form-actions">
         <button className="primary-button" type="submit" disabled={save.pending}>

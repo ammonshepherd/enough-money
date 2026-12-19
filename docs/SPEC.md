@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.70.2.
+Version described: 0.70.3.
 
 ## 1. Purpose
 
@@ -659,10 +659,12 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   $0.00), styled like the Credit card debt strip (14px uppercase label, 26px
   amount, rounded) on solid green with white text, no purple behind it. Over
   assigned: solid red, labelled "Over Assigned" with the amount over. The
-  banner is a button that opens "Assign money" (a dialog): an envelope picker
-  (every envelope, unused and payment envelopes too, each with "has $X", its
-  Remaining) and "Amount to add" (above zero), added on top of the envelope's
-  Assigned (`assignFromAvailable`; refused beyond Available to Assign). When
+  banner is a button that opens "Assign money" (a dialog): "Amount to add" (above
+  zero; first and ready to type in since v0.70.3, as in the transaction form),
+  then an envelope picker (every envelope, unused and payment envelopes too,
+  each with "has $X", its Remaining). The amount is added on top of the
+  envelope's Assigned (`assignFromAvailable`; refused beyond Available to
+  Assign). When
   over assigned it is "Take back from an envelope" with "Amount to take back"
   (starting at the amount over; at most the envelope's Remaining), which
   returns money to Available to Assign. This month's income is on the desktop
@@ -855,10 +857,11 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
 - Moving money out of an envelope (v0.31.0): what is left on the right of a
   row (the Remaining column on a desktop) is a button ("Move money from
   ⟨name⟩: $X remaining") when some can be moved, and opens "Move money" (a
-  dialog): "Move from ⟨name⟩", how much can be moved, a "Move to" picker
-  (Available to Assign first, then every other envelope, payment envelopes
-  included, each with "has $X") and "Amount to move" (starting at all that
-  can be moved). Moving lowers this envelope's Assigned and raises the other
+  dialog): "Move from ⟨name⟩", how much can be moved, "Amount to move"
+  (starting at all that can be moved; first and selected, so typing replaces
+  it, since v0.70.3), then a "Move to" picker (Available to Assign first, then
+  every other envelope, payment envelopes included, each with "has $X").
+  Moving lowers this envelope's Assigned and raises the other
   envelope's (`move_between_envelopes`), or returns the money to Available to
   Assign. At most `movableFrom` (`budgetMath.ts`): Remaining, so it stays
   at $0.00 or more ("You can move at most $X."). Refunds (v0.38.0) and
