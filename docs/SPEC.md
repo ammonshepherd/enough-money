@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.70.1.
+Version described: 0.70.2.
 
 ## 1. Purpose
 
@@ -606,7 +606,8 @@ and for any member. A sheet ("Set up your budget"; on a phone it hangs from
 the top, on a desktop up to 46rem wide) with "Step N of 4", a title, what to
 do, the step, and a bar along the bottom with Back on the left (not on step
 
-1. and Next on the right (Finish on step 4), off while the step is empty
+1. and Next on the right (Finish on step 4; a field typed in stays above
+   the bar and each step opens at its top, v0.70.2), off while the step is empty
    (`screenReady`). Escape does nothing. Each change saves as it is made, so
    Back shows it filled in. In today's month:
 
@@ -764,7 +765,8 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   debt cell on line 2 (v0.42.2), negative like all debt (v0.42.3).
 - Pay card (v0.64.0, `src/models/payCard.ts`): in the current month, on an
   open card that owes something, when its payment envelope holds money, the
-  row has a "Pay card" button on line 2 (its own last column on a desktop,
+  row has a "Pay card" button on line 2 (beside Remaining debt, clear of the
+  floating round + since v0.70.2; its own last column on a desktop,
   after Remaining debt) and its Available to pay is a button too; the
   envelope sheet has Pay card under "Extra paid". Each opens the
   transaction form titled "Pay card" (a dialog on a phone, over the sheet

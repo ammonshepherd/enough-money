@@ -87,13 +87,15 @@ export function Sheet({
       fit();
       requestAnimationFrame(() => {
         const field = document.activeElement;
-        if (!(field instanceof HTMLElement) || field === element || !element.contains(field)) {
-          return;
-        }
+        // Only a field typed in: a focused button (Next) opens no keyboard.
+        if (!field?.matches("input, textarea, select") || !element.contains(field)) return;
         // Scroll the sheet alone (scrollIntoView also moved it when the
         // field already showed), leaving room for what follows the field.
+        // A sheet with a bar pinned along its bottom (the setup overlay) says
+        // how much it covers with scroll-padding ("auto" otherwise).
+        const covered = parseFloat(getComputedStyle(element).scrollPaddingBottom) || 0;
         const below = field.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom;
-        const room = 48;
+        const room = Math.max(48, covered + 12);
         if (below > -room) element.scrollTop += below + room;
       });
     };
