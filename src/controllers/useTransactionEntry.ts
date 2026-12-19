@@ -481,7 +481,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
         form.category === TRANSFER
           ? { kind: "transfer", input: toTransfer(form).input }
           : { kind: "transaction", input: toInput(form) };
-      const { plan, covered } = nextCover(data, save, [], !form.id);
+      const { plan, covered } = nextCover(data, save, []);
       if (plan) return { kind: "cover", plan };
       await saveCovered(save, covered);
       return { kind: "saved" };
@@ -497,12 +497,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
      */
     coverAndSave: async (plan: CoverPlan, choice: CoverChoice): Promise<PrepareResult> => {
       const cover = coverFor(plan, choice);
-      const { plan: next, covered } = nextCover(
-        data,
-        plan.save,
-        [...plan.covered, cover],
-        plan.isNew,
-      );
+      const { plan: next, covered } = nextCover(data, plan.save, [...plan.covered, cover]);
       if (next) return { kind: "cover", plan: next };
       await saveCovered(plan.save, covered);
       return { kind: "saved" };
