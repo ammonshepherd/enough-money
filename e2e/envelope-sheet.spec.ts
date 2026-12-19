@@ -227,20 +227,25 @@ test("the cover prompt uses Available to Assign before Saved", async ({ page }) 
   await expect(envelope(page, "Gifts")).toContainText("Saved $30.00");
   await expect(available(page)).toContainText("$920.00");
 
-  // Editing keeps the older order: Saved first, no Available to Assign choice.
+  // Editing offers the same: Available to Assign first, Saved still there to choose.
   await openAllAccounts(page);
   await editActivityRow(page, "Wrapping");
   const form = page.getByRole("form", { name: "Edit transaction" });
   await form.getByLabel("Amount").first().fill("30");
   await form.getByRole("button", { name: "Save changes" }).click();
   cover = page.getByRole("alertdialog");
-  await expect(cover).toContainText("Release $10.00 from Gifts’s Saved.");
-  await expect(cover.getByLabel(/cover .* from/i)).toHaveCount(0);
+  await expect(cover).not.toContainText("Release $10.00");
+  const from = cover.getByLabel("Cover $10.00 from");
+  await expect(from).toHaveValue("Available to Assign");
+  const choices = await pickerChoices(from);
+  await expect(choices.nth(0)).toContainText("Available to Assign");
+  await expect(choices.nth(1)).toContainText("Release from Saved");
+  await chooseEnvelope(from, "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
   await goTo(page, "Budget");
-  await expect(envelope(page, "Gifts")).toContainText("Saved $20.00");
-  await expect(available(page)).toContainText("$920.00");
+  await expect(envelope(page, "Gifts")).toContainText("Saved $30.00");
+  await expect(available(page)).toContainText("$910.00");
 });
 
 test("moving next month's spending into this month can undo next month's release", async ({

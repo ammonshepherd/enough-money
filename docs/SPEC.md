@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.70.2.
+Version described: 0.71.0.
 
 ## 1. Purpose
 
@@ -334,25 +334,25 @@ These are implemented in `budgetMath.ts` and the controllers:
   and only when above $0.00 or set.
 - **Cover prompt** (spending into an envelope, or a card payment from its payment
   envelope, that would make Remaining negative): title "⟨Envelope⟩ would be $X
-  short in ⟨Month⟩". After the undo above (when offered), a new
-  transaction's "Cover $X from" picker lists Available to Assign first
-  whenever `assignable` allows (v0.42.0), and chooses it. When it can cover
-  the whole shortfall, choosing it assigns all of it and leaves Saved alone;
-  the picker then also offers "Release from Saved" when Saved alone covers
-  it. Editing a transaction keeps the older order. A card payment whose
-  payment envelope's own Saved covers what Remaining lacks gets no prompt
-  (v0.64.0, `quietRelease`): the Saved is released and the payment saved,
-  since that money was set aside for the card and its row shows Saved only
-  inside Available to pay. When Saved covers only part (`savedFirst`), the
-  prompt releases it first as below and lists Available to Assign last.
-  Otherwise (or when
-  another envelope is chosen) this
-  envelope's Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"),
-  and the picker ("Then cover $X from") covers the rest from other
-  envelopes with enough to give this month (moved; never a card's payment
-  envelope, v0.68.3, `coverSources`: that money is set aside to pay the
-  card, so taking it would only add card debt) or Available to Assign
-  (assigned), shown last and disabled when it cannot. If neither can cover it, saving is blocked with an explanation (card
+  short in ⟨Month⟩". After the undo above (when offered), the "Cover $X
+  from" picker lists Available to Assign first whenever `assignable` allows,
+  and chooses it (v0.42.0; edited transactions too, so also imported ones
+  given an envelope, since v0.71.0). When it can cover the whole shortfall,
+  choosing it assigns all of it and leaves Saved alone; the picker then also
+  offers "Release from Saved" when Saved alone covers it. When it can cover
+  only what Saved leaves, or another envelope is chosen, this envelope's
+  Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"), and the
+  picker ("Then cover $X from") covers the rest from Available to Assign
+  (assigned) or another envelope with enough to give this month (moved;
+  never a card's payment envelope, v0.68.3, `coverSources`: that money is
+  set aside to pay the card, so taking it would only add card debt).
+  Available to Assign is listed last, disabled, when it cannot cover. A card
+  payment always uses its payment envelope's own Saved first, since that
+  money was set aside for the card and its row shows Saved only inside
+  Available to pay: Saved that covers what Remaining lacks is released with
+  no prompt (v0.64.0, `quietRelease`); Saved that covers only part is
+  released and the prompt covers the rest, Available to Assign first.
+  If neither can cover it, saving is blocked with an explanation (card
   payments never suggest Uncategorized). Cover actions happen in the
   transaction's month.
 - **Covering a split:** each envelope the split would overdraw gets its own

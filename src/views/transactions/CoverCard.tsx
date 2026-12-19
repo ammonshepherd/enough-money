@@ -23,9 +23,9 @@ const monthList = (months: string[]) =>
 /**
  * The cover prompt: the transaction would leave its envelope short. An undo
  * of later months' releases from Saved, when offered, comes first (it uses
- * no money). For a new transaction, Available to Assign comes next when it
- * has enough, and covering it all leaves Saved alone. Otherwise release
- * Saved, then move from another envelope or Available to Assign. A card's
+ * no money). Available to Assign comes next whenever it has enough, for new
+ * and edited transactions alike (v0.71.0), and covering it all leaves Saved
+ * alone. Otherwise release Saved, then move from another envelope. A card's
  * payment envelope always releases its own Saved first (v0.64.0).
  */
 export function CoverCard({
@@ -49,23 +49,16 @@ export function CoverCard({
   const undoLabel = onlyCut
     ? `Undo ${formatCents(onlyCut.amount)} of ${cutMonths}’s release from Saved`
     : `Undo releases from Saved in ${cutMonths}`;
-  // A card's payment envelope releases its own Saved first (v0.64.0).
-  const availableFirst =
-    !plan.savedFirst && plan.isNew && (plan.availableCoversAll || plan.canUseAvailable);
+  // First whenever it can cover what is left to cover; else last, disabled.
+  const availableFirst = plan.availableCoversAll || plan.canUseAvailable;
   const [choice, setChoice] = useState<CoverChoice>(() =>
     cuts
       ? { releaseCuts: cuts }
-      : plan.savedFirst && plan.stillShort === 0
-        ? SAVED
-        : availableFirst
-          ? AVAILABLE
-          : plan.stillShort === 0
-            ? null
-            : plan.sources[0]
-              ? { fromEnvelopeId: plan.sources[0].id }
-              : plan.canUseAvailable
-                ? AVAILABLE
-                : null,
+      : availableFirst
+        ? AVAILABLE
+        : plan.stillShort > 0 && plan.sources[0]
+          ? { fromEnvelopeId: plan.sources[0].id }
+          : null,
   );
   const cover = useAsyncAction(entry.coverAndSave);
   const noWayToCover =
@@ -84,7 +77,7 @@ export function CoverCard({
     value: AVAILABLE,
     label: "Available to Assign",
     detail: `${formatCents(plan.available)} free`,
-    disabled: !(plan.availableCoversAll || plan.canUseAvailable),
+    disabled: !availableFirst,
   };
   const options = [
     ...(cuts
