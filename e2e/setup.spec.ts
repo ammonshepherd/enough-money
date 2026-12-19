@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   available,
   cancelSetup,
@@ -163,6 +163,31 @@ test("the field being typed in stays above Back and Next when the keyboard opens
   // The next step starts at its top.
   await next(page).click();
   await expect(setup.getByText("Step 3 of 4")).toBeInViewport({ ratio: 1 });
+});
+
+test("every setup field shows the app's gold ring while typed in", async ({ page }) => {
+  await signInWithHousehold(page, { setup: true });
+  const setup = setupOverlay(page);
+  const ring = (field: Locator) =>
+    field.evaluate((el) => {
+      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el);
+      return [outlineStyle, outlineWidth, outlineColor].join(" ");
+    });
+  // Step 1's field is an ordinary one, so the others must match it.
+  const income = setup.getByLabel(/^Expected income for/);
+  await income.fill("3000.00");
+  const gold = await ring(income);
+  expect(gold).toBe("solid 3px rgb(210, 154, 59)");
+  await next(page).click();
+  for (const name of ["Envelope name: Phone", "New envelope in Monthly", "New group"]) {
+    const field = setup.getByRole("textbox", { name });
+    await field.click();
+    expect(await ring(field), name).toBe(gold);
+  }
+  await next(page).click();
+  const planned = setup.getByRole("textbox").first();
+  await planned.click();
+  expect(await ring(planned), "Planned").toBe(gold);
 });
 
 test("Cancel setup leaves a budget as any new month starts", async ({ page }) => {
