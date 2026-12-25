@@ -86,7 +86,7 @@ all in Cloudflare): the landing page (`landing/`) at the root and the app at `/a
 push to `main` runs `wrangler deploy`, which uploads `dist/` as a Worker that only serves
 files (`wrangler.jsonc`). `npm run build` puts the app in `dist/app/`, copies `landing/`
 to `dist/` and writes `dist/_headers`, which Cloudflare sends as security headers for
-the whole site. `npx wrangler@4.148.0 dev` serves the built site locally.
+the whole site. `npx wrangler@4.177.0 dev` serves the built site locally.
 
 One-time setup:
 

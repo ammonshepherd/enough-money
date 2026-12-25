@@ -40,7 +40,7 @@ jobs:
       # wrangler's version is pinned like the actions above.
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: npx --yes wrangler@4.148.0 deploy
+        run: npx --yes wrangler@4.177.0 deploy
         env:
           # A Cloudflare API token (secret) with the "Edit Cloudflare Workers"
           # permissions, and the account ID (variable). See README → Deployment.
