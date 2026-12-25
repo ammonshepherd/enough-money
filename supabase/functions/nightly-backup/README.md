@@ -75,6 +75,36 @@ keeps it in Supabase Vault.
       'https://<project ref>.supabase.co/functions/v1/nightly-backup');
     ```
 
+## Before a merge
+
+After `npm run backup`, save a copy to R2 as well (decided 2026-12-25). In
+production's SQL editor, start a run:
+
+```sql
+select private.start_nightly_backup(
+  'https://lkaurrcarzzkbqdwqfge.supabase.co/functions/v1/nightly-backup');
+```
+
+About 15 seconds later, read its answer (kept for about 6 hours):
+
+```sql
+select status_code, content, created from net._http_response
+order by id desc limit 1;
+```
+
+Merge only when `status_code` is 200, `saved` is the number of households
+and `problems` is empty. The files join that day's `daily/` folder, with the
+time (UTC) in their names, and are deleted after 35 days like the others.
+
+## If the public key is lost
+
+It can be worked out from the private key, so no new pair is needed. In the
+repo folder on a Mac, in a terminal of your own, as one line:
+
+```bash
+read -s "K?Private key: " && echo && printf %s "$K" | node --input-type=module -e 'import { identityToRecipient as r } from "age-encryption"; let k = ""; for await (const c of process.stdin) k += c; console.log(await r(k.trim()))'; unset K
+```
+
 ## Restore a household
 
 1. Cloudflare → R2 → the bucket → `daily/` or `monthly/`: download the file.
