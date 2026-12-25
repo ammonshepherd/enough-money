@@ -1,7 +1,8 @@
 # Proposal: nightly encrypted backups to Cloudflare R2
 
-Status: **R2 chosen 2026-12-25; this plan is waiting for the owner's
-approval. Nothing is built.** Written against v0.72.0.
+Status: **approved 2026-12-25, built, not yet turned on in production.**
+Written against v0.72.0. Setup steps:
+`supabase/functions/nightly-backup/README.md`.
 
 ## The request
 
@@ -42,7 +43,8 @@ MB](https://supabase.com/docs/guides/functions/limits), plenty at today's size.
 
 ## Keeping and deleting
 
-- **Daily copies:** deleted after 31 days, so 30 are always there.
+- **Daily copies:** deleted after 35 days, so at least 30 are always there
+  and the monthly email can count the whole month before.
 - **Monthly copies:** deleted after 366 days, so 12 are always there.
 - **Bucket lock:** for its first 30 days no copy can be
   [overwritten or deleted](https://developers.cloudflare.com/r2/buckets/bucket-locks/),
@@ -86,9 +88,9 @@ unreadable. Keep it in a password manager, with a second copy somewhere else.
 - A migration: turns on `pg_cron` and `pg_net`, and adds a SQL function that
   exports every household and that only the project's secret key may call.
   It changes no existing rows. The timer is set separately on each project.
-- A random start password, kept in Supabase Vault and as a function secret.
-  It can only start a backup, so the project's secret key is never put in the
-  timer.
+- A random start password, made and kept in Supabase Vault, where the database
+  checks it. It can only start a backup, so the project's secret key is never
+  put in the timer.
 - `npm run backup:key` (makes the key pair) and `npm run backup:open`.
 - CLAUDE.md, SPEC.md and `docs/testing.md` updates.
 
@@ -109,4 +111,4 @@ note. `npm run backup` before each merge stays as it is.
 6. **Owner and Claude:** open one real copy and restore it into an empty test
    budget. Until that works, the backups aren't proven.
 
-Exact clicks for steps 2 to 4 come with the finished code.
+The exact steps are in `supabase/functions/nightly-backup/README.md`.

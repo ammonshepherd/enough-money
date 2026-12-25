@@ -81,7 +81,8 @@ npm run test:ui:db                      # UI test signed in as user A
   or through any SQL function that writes. Each side first adds a tag,
   goal, statement, invite, income rule and month plan (taken away after),
   and its household must then read exactly as before. A new table or
-  write function is added to this file.
+  write function is added to this file. It also checks that a user can't
+  run the nightly backup's export.
 - `integration/supabaseStore.test.ts` runs the app's real data store as user A.
 - `integration/storeRules.test.ts` runs the shared rule tests
   (`src/models/storeRules.shared.ts`) against the database as user A; the

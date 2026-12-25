@@ -86,6 +86,12 @@ always describes the app as of that version (including §9, not built yet).
   calls Bird. `invite-household-member` (v0.60.0, deployed by hand, README
   there) uses the project's own secret key, which Supabase gives every
   function; it never reaches the browser.
+- Nightly backups (after v0.72.0, `docs/proposals/nightly-backups.md`): the
+  `nightly-backup` Edge Function (deployed by hand, README there), started
+  by the database's timer, saves every household to a private Cloudflare
+  R2 bucket, encrypted before it leaves Supabase. Only the owner has the
+  private key that opens the files: never ask for it, print it or store
+  it. They don't replace `npm run backup` before a merge.
 
 ## Architecture: keep MVC
 
@@ -760,7 +766,7 @@ writes go through SQL functions (`create_household`, `save_transaction`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transaction`, `delete_transactions`,
 `move_transactions`, `redate_transactions`, `remove_setup_account`, `set_transactions_envelope`, `set_transactions_payee`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
-`export_backup`, `restore_backup`, and the household people functions
+`export_backup`, `restore_backup`, `nightly_backup_export` (service role only), and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,
 `my_household_invites`, `accept_household_invite`,
 `decline_household_invite`, `remove_household_member`, `leave_household`,

@@ -730,6 +730,13 @@ export type Database = {
           invited_by_email: string
         }[]
       }
+      nightly_backup_export: {
+        Args: { p_secret: string }
+        Returns: {
+          backup: Json
+          household_id: string
+        }[]
+      }
       redate_transactions: {
         Args: { p_date: string; p_ids: string[] }
         Returns: number
