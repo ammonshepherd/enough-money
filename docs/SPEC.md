@@ -1847,13 +1847,13 @@ Decided or wanted, but not in the app:
   is not offered.
 - Reports: nothing built. What they will need is gathered in
   `docs/proposals/reports.md`.
-- Tithing/fast-offering rules.
 - Assign up to Planned: one tap that assigns each envelope its Planned
   amount from Available to Assign. It changes how assigning works, so it
   needs the owner's approval as a feature version (wanted 2026-12-15,
   `docs/proposals/onboarding.md`).
 - First-time setup (`docs/proposals/onboarding.md`; built in v0.70.0
-  except): short videos on the help page (screenshots only for now).
+  except): short videos on the help page (screenshots only for now), and
+  steps there for the first bank CSV import.
 - Security: Supabase leaked-password protection (a paid plan).
 - Maintenance: dependency updates (minor releases of React, supabase-js,
   Vite, Vitest, Playwright, ESLint; TypeScript 7 is a major upgrade for its
@@ -1874,17 +1874,6 @@ Decided or wanted, but not in the app:
   desktop (Collapse all groups, Go to this month and Edit groups are phone
   only); more page menu options (show unused envelopes, start or upload a
   plan at any time).
-- Starting from scratch: adding the first envelopes from the Budget page
-  when none exist yet (today groups and envelopes are made in Manage →
-  Envelopes, then filled with each group's + button).
-- Installing on a phone: an install option shown until the app is
-  installed, or always available in Manage. Today the header shows Install
-  only when the browser offers it (`useInstallPrompt`, Chrome's
-  `beforeinstallprompt`); iOS Safari never does, so it would need written
-  steps (Share → Add to Home Screen).
-- Landing page: instructions for setting EnoughMoney up from scratch
-  (signing in, a household, accounts, envelopes, the first import and
-  plan).
 - Payees: rules that turn a bank description into a payee at import
   (e.g. "POS WALMART #1234" → "Walmart", like income rules); adding a
   payee in Manage without a transaction. Decided against for now

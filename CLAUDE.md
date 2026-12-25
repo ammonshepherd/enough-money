@@ -745,8 +745,8 @@ locking reconciled rows or closing a budget month (statement
 reconciliation shipped in v0.66.0),
 bulk actions on selected rows beyond reconciling, tagging, Envelope,
 Payee, Change date, Move and Delete
-(`docs/proposals/bulk-actions.md`), tithing/fast-offering rules. See
-`docs/SPEC.md` §9 for everything not built yet.
+(`docs/proposals/bulk-actions.md`). See `docs/SPEC.md` §9 for everything
+not built yet.
 
 ## Supabase state
 

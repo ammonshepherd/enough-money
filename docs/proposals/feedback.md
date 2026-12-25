@@ -149,7 +149,9 @@ deploy send-feedback --project-ref …`) or from `deploy.yml` (needs a
   needs sign-off — but it adds an outside service, a new kind of server
   code and (with C) a table, so pick the option before any code.
 
-## Open questions for the owner
+## Questions asked before it was built
+
+All settled: it was built in v0.47.0 as the update at the top describes.
 
 1. A only, B, or B + C?
 2. Which email service (Resend suggested), and which address receives it?
