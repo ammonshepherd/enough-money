@@ -65,14 +65,14 @@ asks for confirmation first.
 
 ### Per action, from easiest to hardest
 
-| Action                  | Difficulty              | What gets in the way                                                                                                            |
-| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Mark as Income          | Trivial                 | `store.markIncome(ids)` already takes a list; it only needs a button.                                                           |
-| Delete                  | Easy                    | Problems 1–3 below.                                                                                                             |
-| Assign to one envelope  | **Built (v0.67.0)**     | No cover prompt: refused while short (problem 4); mixed selections are listed with a reason (problem 5).                        |
-| Clear                   | Needs a database change | There's no stored cleared status, only the reconciled mark. A separate cleared status needs a column and a migration (SPEC §9). |
-| Reconcile               | **Built (v0.27.0)**     | Mark reconciled / unreconciled on the selected rows. A statement-balance check and locking are not built (SPEC §9).             |
-| Move to another account | Hard and risky          | Problem 6 below.                                                                                                                |
+| Action                  | Difficulty           | What gets in the way                                                                                                      |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Mark as Income          | Trivial              | `store.markIncome(ids)` already takes a list; it only needs a button.                                                     |
+| Delete                  | **Built (v0.54.0)**  | Problems 1–3 below.                                                                                                       |
+| Assign to one envelope  | **Built (v0.67.0)**  | No cover prompt: refused while short (problem 4); mixed selections are listed with a reason (problem 5).                  |
+| Clear                   | Dropped (2026-12-10) | One mark, reconciled or not, is enough.                                                                                   |
+| Reconcile               | **Built (v0.27.0)**  | Mark reconciled / unreconciled on the selected rows. Matching a statement was built in v0.66.0; locking is not (SPEC §9). |
+| Move to another account | **Built (v0.54.0)**  | Typed-in transactions only, to an account of the same kind (problem 6 below).                                             |
 
 ## Problems to expect
 
@@ -164,24 +164,24 @@ asks for confirmation first.
 ## Decisions for the owner
 
 - ~~Clear and Reconcile~~: decided in v0.27.0. Reconciled is a stored mark
-  only. Still open: whether a separate cleared status is wanted at all.
+  only. A separate cleared status was dropped (2026-12-10).
 - ~~**Bulk assign:**~~ decided in v0.67.0: blocked whenever it would
   overdraw an envelope, with "Deselect the N rows causing this" (no
   multi-month cover prompt).
-- **Move to account:** limit it to typed-in transactions that aren't
-  transfers, or drop it?
+- ~~**Move to account:**~~ built in v0.54.0 for typed-in transactions that
+  aren't transfers or splits, to an open account of the same kind.
 - ~~**Deleting imported rows:**~~ voided since v0.72.0, so they can't come
   back on the next import.
 
 ## Suggested order
 
 1. ~~Select mode and the action bar~~ (built in v0.27.0 as checkboxes and
-   the selection bar). Next: Delete and Mark as Income on selected rows (no
-   change to the budget math), and selecting in To review.
+   the selection bar). ~~Delete~~ (built in v0.54.0). Next: Mark as Income on
+   selected rows (no change to the budget math), and selecting in To review.
 2. ~~Assign to an envelope~~ (built in v0.67.0, refused while short, no cover prompt).
-3. A stored cleared status and Clear.
-4. ~~Reconciliation~~ (the mark is built; statement balances are in SPEC §9).
-5. Move to account, if still wanted.
+3. ~~A stored cleared status and Clear~~ (dropped 2026-12-10).
+4. ~~Reconciliation~~ (the mark in v0.27.0, matching a statement in v0.66.0).
+5. ~~Move to account~~ (built in v0.54.0).
 
 Problem 1 (a deleted imported row comes back on the next import) was fixed in
 v0.72.0 by voiding imported rows instead of deleting them, and problem 3 for

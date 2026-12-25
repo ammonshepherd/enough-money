@@ -255,9 +255,9 @@ assignment or imported row for the month, spending that month, or money still in
 Everything decided but not built yet is listed in [`docs/SPEC.md`](docs/SPEC.md) §9.
 The main ones:
 
-1. Bulk actions on ticked transactions (delete, mark as Income, assign an envelope);
-   see [`docs/proposals/bulk-actions.md`](docs/proposals/bulk-actions.md).
-2. Statement reconciliation (a statement balance to match), beyond the reconciled mark.
-3. Search and sort on All accounts.
-4. Tithing/fast-offering rules.
-5. Inviting a second household member.
+1. Reports; what they will need is gathered in
+   [`docs/proposals/reports.md`](docs/proposals/reports.md).
+2. Assign up to Planned: one tap that assigns each envelope its Planned amount.
+3. Mark as Income on selected transactions, and selecting in To review; see
+   [`docs/proposals/bulk-actions.md`](docs/proposals/bulk-actions.md).
+4. Searching and sorting by account on All accounts.
