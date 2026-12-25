@@ -71,6 +71,6 @@ landing page's own sections listed in it (`#why`, `#how-it-works`,
 
 ## Previewing
 
-`npm run build`, then `npx wrangler@4.148.0 dev` serves `dist/` the way
+`npm run build`, then `npx wrangler@4.177.0 dev` serves `dist/` the way
 Cloudflare will (with `_headers`) at <http://localhost:8787/>. `npm run dev`
 serves only the app, at <http://localhost:5173/app/>.
