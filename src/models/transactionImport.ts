@@ -467,10 +467,11 @@ export function previewTransactionImport(
   format: ImportFormat,
   separate: ReadonlySet<number> = new Set(),
 ): TransactionImportPreview {
-  const existing = new Set(
+  // Voided rows count too: deleted or merged away, they are not added again.
+  const existing = new Map(
     data.transactions
       .filter((tx) => tx.accountId === account.id && tx.importKey)
-      .map((tx) => tx.importKey!),
+      .map((tx) => [tx.importKey!, tx] as const),
   );
   const seenKeys = new Map<string, number>();
   const fingerprints = new Map<string, number>();
@@ -543,8 +544,10 @@ export function previewTransactionImport(
       continue;
     }
     seenKeys.set(importKey, row.line);
-    if (existing.has(importKey)) {
-      preview.duplicates.push({ ...skipped, reason: "Already imported" });
+    const known = existing.get(importKey);
+    if (known) {
+      const reason = known.voided ? "Deleted or merged before" : "Already imported";
+      preview.duplicates.push({ ...skipped, reason });
       continue;
     }
     if (date < account.openingDate) {

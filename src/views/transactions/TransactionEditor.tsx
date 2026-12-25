@@ -26,7 +26,7 @@ export function TransactionEditor({
   onSaved,
   onNeedsCover,
   onCancel,
-  onDelete,
+  canDelete = false,
   focusAmount = false,
 }: {
   entry: Entry;
@@ -38,12 +38,13 @@ export function TransactionEditor({
   onSaved: () => void;
   onNeedsCover: (plan: CoverPlan) => void;
   onCancel: () => void;
-  onDelete?: () => Promise<void>;
+  /** Editing: shows Delete at the bottom. */
+  canDelete?: boolean;
   /** Mark Amount to take the focus when the form opens (`focusMarked`). */
   focusAmount?: boolean;
 }) {
   const save = useAsyncAction(entry.prepare);
-  const remove = useAsyncAction(async () => onDelete?.());
+  const remove = useAsyncAction(entry.prepareDelete);
   const transfer = form.category === TRANSFER;
   // A tracking account stands alone: no envelope, Income or transfer.
   const tracking = entry.isTrackingForm(form);
@@ -70,15 +71,18 @@ export function TransactionEditor({
     update({ split: form.split.map((line, i) => (i === index ? { ...line, ...change } : line)) });
   const left = entry.leftToSplit(form);
 
+  /** After saving or deleting: the cover prompt when it needs one, else done. */
+  const finish = (result: Awaited<ReturnType<typeof save.run>>) => {
+    if (!result.ok) return;
+    if (result.value.kind === "cover") onNeedsCover(result.value.plan);
+    else onSaved();
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     // A change a finished bank statement depends on asks first (warn, never lock).
     const warning = entry.statementWarning(form);
     if (warning && !window.confirm(warning)) return;
-    const result = await save.run(form);
-    if (!result.ok) return;
-    if (result.value.kind === "cover") onNeedsCover(result.value.plan);
-    else onSaved();
+    finish(await save.run(form));
   };
 
   return (
@@ -285,17 +289,22 @@ export function TransactionEditor({
           Cancel
         </button>
       </div>
-      {onDelete && (
+      {canDelete && (
         <button
           className="text-button danger sheet-delete"
           type="button"
           disabled={remove.pending}
-          onClick={() => {
-            const question = entry.isTransfer(form)
+          onClick={async () => {
+            let question = entry.isTransfer(form)
               ? "Delete this transfer? Its other side goes too (an imported bank row is kept, as Uncategorized)."
               : "Delete this transaction?";
+            if (entry.isImported(form)) {
+              question +=
+                " It came from a bank file. Importing that file again won’t bring it back.";
+            }
             const note = entry.deleteStatementNote(form);
-            if (window.confirm(note ? `${note}\n\n${question}` : question)) void remove.run();
+            if (!window.confirm(note ? `${note}\n\n${question}` : question)) return;
+            finish(await remove.run(form));
           }}
         >
           {entry.isTransfer(form) ? "Delete transfer" : "Delete transaction"}

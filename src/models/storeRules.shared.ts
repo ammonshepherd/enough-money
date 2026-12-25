@@ -321,7 +321,66 @@ export function storeRuleTests(makeStore: StoreFactory) {
 
     // Delete: imported rows too.
     expect(await store.deleteTransactions([plain!, imported!])).toBe(2);
-    expect((await mine()).map((t) => t.id)).not.toContain(imported);
+    const left = await mine();
+    expect(left.map((t) => t.id)).not.toContain(plain);
+    expect(left.find((t) => t.id === imported)).toMatchObject({ voided: true });
+    // Gone for good: neither can be changed again.
+    await rejects(store.deleteTransactions([imported!]), /Select them again/);
+  });
+
+  it("keeps a deleted bank row's import key, so importing again does not bring it back", async () => {
+    const { store, householdId, ids, save, side, prefix } = await setUp(makeStore);
+    const bankRow = (amount: number, n: number) => ({
+      date: "2026-10-07",
+      amount,
+      payee: prefix,
+      memo: "",
+      importKey: `fp:${prefix}|${n}`,
+      isIncome: false,
+      matchId: null,
+    });
+    const rows = [bankRow(-1_500, 0), bankRow(-2_500, 1)];
+    expect(await store.importTransactions(ids.checking, BATCH_FORMAT, rows)).toBe(2);
+    await save(ids.checking, -3_500, [[ids.a, -3_500]]);
+    const all = async () =>
+      (await store.load())!.transactions.filter((t) =>
+        [ids.checking, ids.visa].includes(t.accountId),
+      );
+    const by = async (amount: number) => (await all()).find((t) => t.amount === amount);
+    const bought = (await by(-1_500))!;
+    const paid = (await by(-2_500))!;
+    const edited = {
+      id: bought.id,
+      accountId: ids.checking,
+      date: bought.date,
+      amount: bought.amount,
+      payee: prefix,
+      memo: "",
+      isIncome: false,
+      allocations: [{ envelopeId: ids.a, amount: bought.amount }],
+    };
+    await store.saveTransaction(householdId, edited);
+    // The other bank row is a card payment, its card side typed in.
+    await store.saveTransfer({
+      transferId: null,
+      sides: [{ ...side(ids.checking, -2_500), id: paid.id }, side(ids.visa, 2_500)],
+    });
+
+    await store.deleteTransaction(bought.id);
+    await store.deleteTransaction(paid.id);
+    await store.deleteTransaction((await by(-3_500))!.id);
+    // The bank rows are voided with nothing given; what was typed in is gone.
+    const gone = await all();
+    expect(gone).toHaveLength(2);
+    for (const tx of gone) {
+      expect(tx).toMatchObject({ voided: true, allocations: [], isTransfer: false });
+      expect(tx.importKey).not.toBeNull();
+    }
+
+    expect(await store.importTransactions(ids.checking, BATCH_FORMAT, rows)).toBe(0);
+    // Deleted meanwhile, it cannot be saved again.
+    await rejects(store.saveTransaction(householdId, edited), /not found/);
+    expect((await all()).every((t) => t.voided)).toBe(true);
   });
 
   it("gives ticked transactions one envelope or one payee, all or nothing", async () => {

@@ -3,6 +3,7 @@ import {
   activityRow,
   available,
   closeImportCsv,
+  editActivityRow,
   goTo,
   openActivityMonth,
   openImportCsv,
@@ -178,4 +179,35 @@ test("bank rows match transactions typed in before the import", async ({ page })
   await expect(activityRow(page, "Withdrawal ACH CARD PAYMENT")).toHaveCount(1);
   await goTo(page, "Accounts");
   await expect(accountRow(page, "Checking")).toContainText("$1,181.38");
+});
+
+test("a deleted bank row stays deleted when the file is imported again", async ({ page }) => {
+  const questions: string[] = [];
+  page.on("dialog", (dialog) => {
+    questions.push(dialog.message());
+    void dialog.accept();
+  });
+  await signInWithHousehold(page);
+  await newAccount(page, "Checking", "1300.00");
+  let card = await openImportCsv(page, "Checking");
+  await card.getByLabel("Bank CSV file").setInputFiles(file("CHECKING.csv", CHECKING));
+  await card.getByRole("button", { name: "Import 3 transactions" }).click();
+  await expect(card.getByRole("status")).toContainText("Imported 3 transactions");
+  await closeImportCsv(page);
+
+  const hardware = activityRow(page, "Withdrawal Debit Card HARDWARE STORE");
+  await editActivityRow(page, "Withdrawal Debit Card HARDWARE STORE");
+  await page.getByRole("button", { name: "Delete transaction" }).click();
+  await expect(hardware).toHaveCount(0);
+  expect(questions).toEqual([
+    "Delete this transaction? It came from a bank file. Importing that file again won’t bring it back.",
+  ]);
+
+  card = await openImportCsv(page, "Checking");
+  await card.getByLabel("Bank CSV file").setInputFiles(file("CHECKING.csv", CHECKING));
+  await expect(card.getByRole("status")).toContainText("3 duplicates skipped");
+  await card.getByText("Duplicates skipped (3)").click();
+  await expect(card.getByRole("list", { name: "Duplicates skipped" })).toContainText(
+    "Deleted or merged before",
+  );
 });

@@ -216,8 +216,10 @@ non-card budget balances − all envelope money (P included)`.
   an open card's P always shows on the Budget page; P is named after its card and
   renamed only with it, and stays in its group (database triggers). Card purchases filling P do not
   count in the month's Spent total.
-- Only money taken out can need covering: spending in an envelope, or a card
-  payment from P. Refunds and card credits never prompt.
+- Only money taken out can need covering: spending in an envelope, a card
+  payment from P, or a change that takes back money already used (Rules,
+  v0.72.0; for P, deleting or changing a purchase already paid off). Adding a
+  refund or card credit never prompts.
 
 ## Rules
 
@@ -240,6 +242,13 @@ non-card budget balances − all envelope money (P included)`.
      `src/models/coverPlan.ts`, where the prompt's whole order is planned
      and unit-tested); when it covers only part, the prompt covers the rest,
      Available to Assign first.
+- The same prompt runs when changing or deleting one transaction takes back
+  money it gave an envelope (decided in v0.72.0, `takenBackShortfalls` in
+  `budgetMath.ts`): a refund deleted, lowered, redated, moved to another
+  envelope, or made Income or Uncategorized, or a card purchase already paid
+  off (its card's payment envelope loses the money). It asks only for what
+  leaves the envelope further below $0.00 than before, in that month or a
+  later one. Deleting Income never prompts (it shows as Over Assigned).
 - No later month's Saved may go negative either (v0.40.1): a change in a past
   month (spending, moving, taking back) may use only what that month leaves
   over beyond what later months already released (`givable` /
@@ -554,8 +563,10 @@ non-card budget balances − all envelope money (P included)`.
   rows", never skipped quietly; a batch never prompts to cover, and is refused while it would
   leave an envelope or Available to Assign further short in any month
   (`batchShortfalls` in `budgetMath.ts`), offering to deselect the rows
-  causing it. Delete takes imported rows, warning they come back on the
-  next import. Merge (decided in v0.63.0, `src/models/transactionMerge.ts`,
+  causing it. Delete takes imported rows too. A deleted imported
+  transaction, alone or in a batch, is voided and keeps its import key
+  (decided in v0.72.0), so the next import never brings it back; a typed one
+  is removed. Merge (decided in v0.63.0, `src/models/transactionMerge.ts`,
   from two selected rows) makes duplicates one: same account, exactly the
   same amount, at most one transfer, and rows given an envelope, Income or
   card debt must agree. A transfer, else an imported row, else a typed one
@@ -747,7 +758,7 @@ transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, p
 writes go through SQL functions (`create_household`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
-`set_reconciled`, `tag_transactions`, `delete_transactions`,
+`set_reconciled`, `tag_transactions`, `delete_transaction`, `delete_transactions`,
 `move_transactions`, `redate_transactions`, `remove_setup_account`, `set_transactions_envelope`, `set_transactions_payee`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
 `export_backup`, `restore_backup`, and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,

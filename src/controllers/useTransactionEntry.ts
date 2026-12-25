@@ -40,7 +40,7 @@ import type { Account, BudgetData, Transaction } from "../models/types";
 import { requireCents } from "./input";
 import type { Budget } from "./useBudget";
 import { addNamedTag } from "./useTags";
-import { transactionNotice, transferNotice } from "../models/notices";
+import { deletedNotice, transactionNotice, transferNotice } from "../models/notices";
 
 /** The category choice for a transfer: it is neither spending nor income. */
 export const TRANSFER = "transfer";
@@ -294,17 +294,29 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       await store(save)(s);
     });
     budget.notify(
-      save.kind === "transfer"
-        ? transferNotice(save.input, data, save.input.transferId !== null)
-        : transactionNotice(save.input, data, save.input.id !== undefined),
+      save.kind === "delete"
+        ? deletedNotice(save.tx)
+        : save.kind === "transfer"
+          ? transferNotice(save.input, data, save.input.transferId !== null)
+          : transactionNotice(save.input, data, save.input.id !== undefined),
     );
   };
 
-  /** Saves a pending transaction or transfer with the given store. */
+  /** Saves a pending transaction or transfer, or deletes one, with the given store. */
   const store = (save: PendingSave) => (s: DataStore) =>
     save.kind === "transaction"
       ? s.saveTransaction(householdId, save.input)
-      : s.saveTransfer(save.input);
+      : save.kind === "transfer"
+        ? s.saveTransfer(save.input)
+        : s.deleteTransaction(save.tx.id);
+
+  /** Saves with nothing to cover, or returns the cover prompt. */
+  const saveOrCover = async (save: PendingSave): Promise<PrepareResult> => {
+    const { plan, covered } = nextCover(data, save, []);
+    if (plan) return { kind: "cover", plan };
+    await saveCovered(save, covered);
+    return { kind: "saved" };
+  };
 
   return {
     openAccounts,
@@ -475,17 +487,27 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       }))
       .filter((g) => g.envelopes.length > 0),
 
-    /** Saves the transaction, or returns a cover plan if its envelope would go negative. */
+    /** Saves the transaction, or returns a cover plan if an envelope would go negative. */
     prepare: async (form: TransactionForm): Promise<PrepareResult> => {
       const save: PendingSave =
         form.category === TRANSFER
           ? { kind: "transfer", input: toTransfer(form).input }
           : { kind: "transaction", input: toInput(form) };
-      const { plan, covered } = nextCover(data, save, []);
-      if (plan) return { kind: "cover", plan };
-      await saveCovered(save, covered);
-      return { kind: "saved" };
+      return saveOrCover(save);
     },
+
+    /**
+     * Deletes the transaction being edited (as saved, not as typed), or
+     * returns a cover plan when an envelope has already used money it gave.
+     */
+    prepareDelete: async (form: TransactionForm): Promise<PrepareResult> => {
+      const tx = data.transactions.find((t) => t.id === form.id);
+      if (!tx) throw new UserFacingError("Transaction not found");
+      return saveOrCover({ kind: "delete", tx });
+    },
+    /** Whether it came from a bank file, so deleting it keeps it away on the next import. */
+    isImported: (form: TransactionForm): boolean =>
+      Boolean(data.transactions.find((t) => t.id === form.id)?.importKey),
 
     /**
      * Covers the shortfall in CLAUDE.md order: Available to Assign when it

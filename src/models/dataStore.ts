@@ -290,12 +290,18 @@ export interface DataStore {
     format: ImportFormat,
     rows: ImportedTransaction[],
   ): Promise<number>;
+  /**
+   * Deletes one transaction of any kind (a transfer's other side goes too, or
+   * stays Uncategorized when imported). One from a bank file is voided: it is
+   * no longer listed or counted, but keeps its import key, so the next import
+   * does not add it again.
+   */
   deleteTransaction(transactionId: string): Promise<void>;
   /**
    * The ticked-rows actions (batchEdits.ts), each all or nothing, resolving
    * to how many changed. Only basic transactions: in an open account, not a
    * transfer and not a split; a list naming any other (or one not found)
-   * changes nothing. Imported rows can be deleted (their import key goes).
+   * changes nothing. Deleted imported rows are voided (see deleteTransaction).
    */
   deleteTransactions(transactionIds: string[]): Promise<number>;
   /**

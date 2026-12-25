@@ -15,8 +15,8 @@ import { CoverCard } from "./transactions/CoverCard";
 import { TransactionEditor } from "./transactions/TransactionEditor";
 
 /**
- * The transaction form, then the cover prompt if its envelope would go
- * negative. Shown in TransactionDialog, for adding and for editing.
+ * The transaction form, then the cover prompt if saving or deleting would
+ * leave an envelope negative. Shown in TransactionDialog, for adding and for editing.
  */
 export function TransactionEntry({
   budget,
@@ -25,7 +25,7 @@ export function TransactionEntry({
   heading,
   onDone,
   onCancel,
-  onDelete,
+  canDelete = false,
   focusAmount = false,
 }: {
   budget: Budget;
@@ -34,8 +34,8 @@ export function TransactionEntry({
   heading: string;
   onDone: () => void;
   onCancel: () => void;
-  /** Set when editing: shows a Delete button. */
-  onDelete?: () => Promise<void>;
+  /** Set when editing: shows a Delete button. Deleting calls onDone too. */
+  canDelete?: boolean;
   /** Adding: Amount takes the focus when the form opens. */
   focusAmount?: boolean;
 }) {
@@ -57,7 +57,7 @@ export function TransactionEntry({
   return plan ? (
     <CoverCard
       // A new card per short envelope, so its choice starts fresh.
-      key={plan.envelopeId}
+      key={`${plan.envelopeId}-${plan.covered.length}`}
       entry={entry}
       plan={plan}
       onNext={setPlan}
@@ -74,7 +74,7 @@ export function TransactionEntry({
       onSaved={onDone}
       onNeedsCover={setPlan}
       onCancel={onCancel}
-      onDelete={onDelete}
+      canDelete={canDelete}
       focusAmount={focusAmount}
     />
   );
@@ -91,7 +91,7 @@ export function TransactionDialog({
   heading,
   initial,
   onClose,
-  onDelete,
+  canDelete = false,
 }: {
   budget: Budget;
   data: BudgetData;
@@ -99,7 +99,8 @@ export function TransactionDialog({
   heading: string;
   initial: () => TransactionForm;
   onClose: () => void;
-  onDelete?: () => Promise<void>;
+  /** Set when editing: shows a Delete button. */
+  canDelete?: boolean;
 }) {
   return (
     <Sheet open={open} label={heading} onClose={onClose}>
@@ -111,14 +112,8 @@ export function TransactionDialog({
           heading={heading}
           onDone={onClose}
           onCancel={onClose}
-          focusAmount={!onDelete}
-          onDelete={
-            onDelete &&
-            (async () => {
-              await onDelete();
-              onClose();
-            })
-          }
+          focusAmount={!canDelete}
+          canDelete={canDelete}
         />
       )}
     </Sheet>

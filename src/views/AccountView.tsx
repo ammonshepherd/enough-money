@@ -473,10 +473,7 @@ export function AccountView({
           heading="Edit transaction"
           onDone={() => setEditing(null)}
           onCancel={() => setEditing(null)}
-          onDelete={async () => {
-            await view.deleteTransaction(editing.id);
-            setEditing(null);
-          }}
+          canDelete
         />
       </PanelBack>
     );
@@ -568,9 +565,7 @@ export function AccountView({
             heading="Edit transaction"
             initial={() => formFromTransaction(editing!, data)}
             onClose={() => setEditing(null)}
-            onDelete={async () => {
-              if (editing) await view.deleteTransaction(editing.id);
-            }}
+            canDelete
           />
           <Sheet
             open={tool === "edit" && editable !== null}

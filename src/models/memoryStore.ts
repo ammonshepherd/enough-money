@@ -134,6 +134,13 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     tx.isTransfer = false;
     others.forEach(release);
   };
+  /** Like the SQL remove_transactions: rows from a bank file are voided (keeping their import key), the rest go. */
+  const removeTransactions = (ids: ReadonlySet<string>) => {
+    const b = budget();
+    b.transactions = b.transactions.flatMap((t) =>
+      !ids.has(t.id) ? [t] : t.importKey === null ? [] : [voidedCopy(t)],
+    );
+  };
   /** Like the SQL set_transaction_tags: undefined keeps `current`; else at most 20 known tags. */
   const tagIdsFor = (wanted: string[] | undefined, current: string[]): string[] => {
     if (wanted === undefined) return [...current];
@@ -182,7 +189,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     if (transactionIds.length > MAX_BATCH) throw new UserFacingError(BATCH_MESSAGES.tooMany);
     const b = budget();
     const unique = new Set(transactionIds);
-    const txs = b.transactions.filter((t) => unique.has(t.id));
+    const txs = b.transactions.filter((t) => unique.has(t.id) && !t.voided);
     if (txs.length !== unique.size) throw new UserFacingError(BATCH_MESSAGES.notFound);
     if (txs.some((t) => t.isTransfer || t.allocations.length > 1)) {
       throw new UserFacingError(BATCH_MESSAGES.notBasic);
@@ -650,6 +657,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
         );
       }
       const previous = b.transactions.find((t) => t.id === input.id);
+      if (previous?.voided) throw new UserFacingError("Transaction not found");
       const tagIds = tagIdsFor(input.tagIds, previous?.tagIds ?? []);
       if (input.id) releaseTransfer(input.id);
       const tx = {
@@ -893,6 +901,9 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       );
       const transferId = input.transferId ?? id();
       const ids = input.sides.map((side) => side.id).filter(Boolean);
+      if (b.transactions.some((t) => ids.includes(t.id) && t.voided)) {
+        throw new UserFacingError("Transaction not found");
+      }
       if (
         b.transactions.some(
           (t) => ids.includes(t.id) && t.transferId && t.transferId !== transferId,
@@ -934,13 +945,11 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     },
     async deleteTransaction(transactionId) {
       releaseTransfer(transactionId);
-      const b = budget();
-      b.transactions = b.transactions.filter((t) => t.id !== transactionId);
+      removeTransactions(new Set([transactionId]));
     },
     async deleteTransactions(transactionIds) {
       const doomed = new Set(batchOf(transactionIds).map((t) => t.id));
-      const b = budget();
-      b.transactions = b.transactions.filter((t) => !doomed.has(t.id));
+      removeTransactions(doomed);
       return doomed.size;
     },
     async moveTransactions(transactionIds, accountId) {

@@ -529,6 +529,7 @@ describe.skipIf(!!skipReason)("Row Level Security between test households", () =
             "tag_transactions (their tag)",
             me.db.rpc("tag_transactions", { p_ids: ids, p_on: false, p_tag_id: them.tagId }),
           ],
+          ["delete_transaction", me.db.rpc("delete_transaction", { p_id: ids[0]! })],
           ["delete_transactions", me.db.rpc("delete_transactions", { p_ids: ids })],
           [
             "move_transactions",

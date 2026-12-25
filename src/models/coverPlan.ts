@@ -9,6 +9,7 @@ import {
   buildBudgetMonth,
   coverSources,
   givable,
+  takenBackShortfalls,
   transactionShortfalls,
   type EnvelopeMonthChange,
   type PendingTransaction,
@@ -18,12 +19,14 @@ import {
 import { UserFacingError, type TransactionInput } from "./dataStore";
 import type { Month } from "./month";
 import type { Cents } from "./money";
-import type { TransferInput } from "./transfers";
-import type { BudgetData } from "./types";
+import { transferPartner, type TransferInput } from "./transfers";
+import type { BudgetData, Transaction } from "./types";
 
-/** What saving will do: one transaction, or both sides of a transfer. */
+/** What saving will do: one transaction, both sides of a transfer, or deleting one (v0.72.0). */
 export type PendingSave =
-  { kind: "transaction"; input: TransactionInput } | { kind: "transfer"; input: TransferInput };
+  | { kind: "transaction"; input: TransactionInput }
+  | { kind: "transfer"; input: TransferInput }
+  | { kind: "delete"; tx: Transaction };
 
 /**
  * How to cover the shortfall: Available to Assign (the whole shortfall when
@@ -45,7 +48,9 @@ export interface Cover {
 }
 
 /**
- * The cover prompt shown when a transaction would overdraw an envelope. A
+ * The cover prompt shown when a transaction would overdraw an envelope, or
+ * when changing or deleting one takes money back from an envelope that has
+ * already used it (`takesBack`). A
  * split can overdraw several: they are covered one at a time, and nothing
  * is saved until the last one is covered.
  */
@@ -55,6 +60,8 @@ export interface CoverPlan extends TransactionShortfall {
   covered: Cover[];
   /** How many more envelopes still need covering after this one. */
   moreShort: number;
+  /** The change takes back money the transaction gave the envelope (see takenBackShortfalls). */
+  takesBack: boolean;
   /** A card's payment envelope: a payment it cannot cover is never Uncategorized. */
   isCardPayment: boolean;
   /** A purchase on a credit card: one nothing can cover can be put on card debt. */
@@ -76,6 +83,7 @@ export interface CoverPlan extends TransactionShortfall {
 
 /** What saving adds or changes, as the budget math sees it. */
 export function pendingOf(save: PendingSave): PendingTransaction[] {
+  if (save.kind === "delete") return [];
   return save.kind === "transaction"
     ? [{ ...save.input, isTransfer: false }]
     : save.input.sides.map((side) => ({
@@ -84,6 +92,25 @@ export function pendingOf(save: PendingSave): PendingTransaction[] {
         isTransfer: true,
         isIncome: false,
       }));
+}
+
+/**
+ * Transactions the save takes out of the budget: the one deleted, and the
+ * other side of a transfer it undoes. An imported other side stays as an
+ * Uncategorized row, which gives no envelope anything, so it is left out too.
+ */
+export function removedBy(data: BudgetData, save: PendingSave): string[] {
+  if (save.kind === "transfer") {
+    const { transferId, sides } = save.input;
+    if (transferId === null) return [];
+    return data.transactions
+      .filter((t) => t.transferId === transferId && !sides.some((side) => side.id === t.id))
+      .map((t) => t.id);
+  }
+  const tx =
+    save.kind === "delete" ? save.tx : data.transactions.find((t) => t.id === save.input.id);
+  const partner = tx && transferPartner(data, tx);
+  return [...(save.kind === "delete" ? [save.tx.id] : []), ...(partner ? [partner.id] : [])];
 }
 
 /** Month changes that make the given covers, in the order they are saved. */
@@ -115,9 +142,17 @@ export function coverChanges(covers: readonly Cover[]): EnvelopeMonthChange[] {
 export function planCover(data: BudgetData, save: PendingSave, covered: Cover[]): CoverPlan | null {
   const pending = pendingOf(save);
   const changes = coverChanges(covered);
-  const [short, ...rest] = transactionShortfalls(budgetWith(data, [], changes), pending);
+  const removed = removedBy(data, save);
+  const after = budgetWith(data, pending, changes, removed);
+  const spending = transactionShortfalls(budgetWith(data, [], changes, removed), pending);
+  const changed = new Set([...removed, ...pending.flatMap((p) => p.id ?? [])]);
+  // An envelope short both ways is asked about again once its spending is covered.
+  const takenBack = takenBackShortfalls(data, after, changed).filter(
+    (t) => !spending.some((s) => s.envelopeId === t.envelopeId),
+  );
+  const [short, ...rest] = [...spending, ...takenBack];
   if (!short) return null;
-  const view = buildBudgetMonth(budgetWith(data, pending, changes), short.month);
+  const view = buildBudgetMonth(after, short.month);
   const envelope = data.envelopes.find((e) => e.id === short.envelopeId);
   const isCardPayment = Boolean(envelope?.cardAccountId);
   const ownSavedFirst = isCardPayment && short.fromSaved > 0;
@@ -126,6 +161,7 @@ export function planCover(data: BudgetData, save: PendingSave, covered: Cover[])
     save,
     covered,
     moreShort: rest.length,
+    takesBack: spending.length === 0,
     isCardPayment,
     isCardPurchase:
       save.kind === "transaction" &&

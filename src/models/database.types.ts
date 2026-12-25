@@ -669,6 +669,7 @@ export type Database = {
         Args: { p_invite_id: string }
         Returns: undefined
       }
+      delete_transaction: { Args: { p_id: string }; Returns: undefined }
       delete_transactions: { Args: { p_ids: string[] }; Returns: number }
       export_backup: { Args: { p_household_id: string }; Returns: Json }
       finish_statement: {

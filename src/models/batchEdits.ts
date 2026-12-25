@@ -140,7 +140,7 @@ export function batchChange(tx: Transaction, action: BatchAction): BatchChange {
   }
 }
 
-/** Deleted imported rows: their import key goes too, so the next bank file can add them again. */
+/** How many came from a bank file: deleted, they stay away on the next import (v0.72.0). */
 export function importedCount(transactions: readonly Transaction[]): number {
   return transactions.filter((tx) => tx.importKey !== null).length;
 }

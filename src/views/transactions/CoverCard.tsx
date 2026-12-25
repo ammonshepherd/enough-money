@@ -21,7 +21,8 @@ const monthList = (months: string[]) =>
   months.length < 2 ? months.join("") : `${months.slice(0, -1).join(", ")} and ${months.at(-1)}`;
 
 /**
- * The cover prompt: the transaction would leave its envelope short. An undo
+ * The cover prompt: the transaction would leave its envelope short, or
+ * changing or deleting it takes back money an envelope has used. An undo
  * of later months' releases from Saved, when offered, comes first (it uses
  * no money). Available to Assign comes next whenever it has enough, for new
  * and edited transactions alike (v0.71.0), and covering it all leaves Saved
@@ -107,6 +108,7 @@ export function CoverCard({
     })),
     ...(availableFirst ? [] : [availableOption]),
   ];
+  const deleting = plan.save.kind === "delete";
   const step = plan.covered.length + 1;
   const steps = step + plan.moreShort;
 
@@ -157,7 +159,12 @@ export function CoverCard({
         )}
       </ol>
       {noWayToCover &&
-        (plan.isCardPayment ? (
+        (plan.takesBack ? (
+          <p className="error-message">
+            There isn’t enough money to cover this yet. Assign more to {plan.envelopeName} or add
+            income first.
+          </p>
+        ) : plan.isCardPayment ? (
           // Saving a payment as Uncategorized would hide the cash it spent.
           <p className="error-message">
             There isn’t enough money to cover this payment yet. Assign more to {plan.envelopeName}{" "}
@@ -186,7 +193,7 @@ export function CoverCard({
             else onDone();
           }}
         >
-          {plan.moreShort > 0 ? "Cover and continue" : "Cover and save"}
+          {plan.moreShort > 0 ? "Cover and continue" : `Cover and ${deleting ? "delete" : "save"}`}
         </button>
         <button className="secondary-button" type="button" onClick={onBack}>
           Back

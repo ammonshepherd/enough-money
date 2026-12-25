@@ -16,7 +16,7 @@ ones to an open account of the same kind). Rows that are not basic are
 listed in the confirmation with "Deselect these N rows"; a batch that would
 leave an envelope or Available to Assign short is refused with "Deselect the
 N rows causing this" (no multi-month cover prompt). Delete takes imported
-rows and warns that they come back on the next import (problem 1 stays).
+rows too (they came back on the next import until v0.72.0, problem 1).
 
 Built in v0.67.0, in an open account: Envelope (one envelope for every
 selected row) and Payee (one payee name for every selected row). Decided then:
@@ -170,8 +170,8 @@ asks for confirmation first.
   multi-month cover prompt).
 - **Move to account:** limit it to typed-in transactions that aren't
   transfers, or drop it?
-- **Deleting imported rows:** delete them for real, or void them so they
-  can't come back on the next import?
+- ~~**Deleting imported rows:**~~ voided since v0.72.0, so they can't come
+  back on the next import.
 
 ## Suggested order
 
@@ -183,5 +183,6 @@ asks for confirmation first.
 4. ~~Reconciliation~~ (the mark is built; statement balances are in SPEC §9).
 5. Move to account, if still wanted.
 
-Problem 1 (a deleted imported row comes back on the next import) is still
-true at v0.28.2 and is listed in SPEC §9.
+Problem 1 (a deleted imported row comes back on the next import) was fixed in
+v0.72.0 by voiding imported rows instead of deleting them, and problem 3 for
+single edits and deletes by the cover prompt (`takenBackShortfalls`).

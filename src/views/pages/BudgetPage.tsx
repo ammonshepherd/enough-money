@@ -319,10 +319,7 @@ export function BudgetPage({
                     heading="Edit transaction"
                     onDone={stopEditing}
                     onCancel={stopEditing}
-                    onDelete={async () => {
-                      await page.deleteTransaction(editing.id);
-                      stopEditing();
-                    }}
+                    canDelete
                   />
                 </div>
               ) : detail ? (
@@ -373,9 +370,7 @@ export function BudgetPage({
         heading="Edit transaction"
         initial={() => formFromTransaction(editing!, data)}
         onClose={() => setEditingId(null)}
-        onDelete={async () => {
-          if (editing) await page.deleteTransaction(editing.id);
-        }}
+        canDelete
       />
 
       {/* Pay card: opens over the envelope sheet when tapped there. */}

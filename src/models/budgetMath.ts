@@ -188,15 +188,21 @@ export function laterReleaseCuts(
   month: Month,
   amount: Cents,
 ): ReleaseCut[] | null {
-  const cuts: ReleaseCut[] = [];
-  for (const row of history) {
-    if (row.month <= month) continue;
-    const cut = amount - Math.max(0, row.saved);
-    if (cut <= 0) continue;
-    if (cut > row.released || cut > row.remaining) return null;
-    cuts.push({ month: row.month, amount: cut });
-  }
-  return cuts.length > 0 ? cuts : null;
+  return cutReleases(
+    history
+      .filter((row) => row.month > month)
+      .map((row) => ({ row, short: amount - Math.max(0, row.saved) })),
+  );
+}
+
+/**
+ * Each short month releasing that much less; null when one did not release
+ * that much, or has spent it, or when no month is short.
+ */
+function cutReleases(months: readonly { row: EnvelopeMonth; short: Cents }[]): ReleaseCut[] | null {
+  const short = months.filter((m) => m.short > 0);
+  if (short.some((m) => m.short > m.row.released || m.short > m.row.remaining)) return null;
+  return short.length > 0 ? short.map((m) => ({ month: m.row.month, amount: m.short })) : null;
 }
 
 /** Totals needed for Available to Assign, each counted through the end of a month. */
@@ -899,6 +905,7 @@ export interface TransactionShortfall extends SpendCheck {
  * - spending in an envelope (each line of a split) draws on that envelope;
  * - a card payment (a Transfer into the card) draws on its payment envelope.
  * A refund in an envelope only adds to it, and a card credit touches no envelope.
+ * Money an edit takes back from an envelope is takenBackShortfalls' part.
  */
 export function transactionShortfalls(
   data: BudgetData,
@@ -934,6 +941,70 @@ export function transactionShortfalls(
   return shortfalls;
 }
 
+/**
+ * What changing or deleting transactions would leave short by taking back
+ * money they gave an envelope (decided in v0.72.0): a refund deleted,
+ * lowered, redated, moved to another envelope or marked Income, or a card
+ * purchase that no longer fills its card's payment envelope. `after` is the
+ * budget with the change (and any covers) made, `ids` the transactions that
+ * change. An envelope is short only by what it ends up further below $0.00
+ * than in `before`: its Remaining that month, or its Saved in a later one.
+ * New spending is transactionShortfalls' part.
+ */
+export function takenBackShortfalls(
+  before: BudgetData,
+  after: BudgetData,
+  ids: ReadonlySet<string>,
+): TransactionShortfall[] {
+  const net = (data: BudgetData) => {
+    const totals = new Map<string, { envelopeId: string; month: Month; amount: Cents }>();
+    for (const tx of data.transactions) {
+      if (!ids.has(tx.id)) continue;
+      for (const { envelopeId, month, amount } of transactionEffects(data, tx)) {
+        if (envelopeId === null) continue;
+        const key = `${envelopeId}|${month}`;
+        const sum = (totals.get(key)?.amount ?? 0) + amount;
+        totals.set(key, { envelopeId, month, amount: sum });
+      }
+    }
+    return totals;
+  };
+  const kept = net(after);
+  const oldHistories = envelopeHistories(before);
+  const newHistories = envelopeHistories(after);
+  const shortfalls: TransactionShortfall[] = [];
+  for (const [key, { envelopeId, month, amount }] of net(before)) {
+    if (amount <= 0 || (kept.get(key)?.amount ?? 0) >= amount) continue;
+    const oldRows = oldHistories.get(envelopeId) ?? [];
+    const newRows = newHistories.get(envelopeId) ?? [];
+    const further = (now: Cents, was: Cents) => Math.max(0, Math.max(0, -now) - Math.max(0, -was));
+    const row = envelopeAsOf(newRows, month);
+    const ownShort = further(row.remaining, envelopeAsOf(oldRows, month).remaining);
+    const later = newRows
+      .filter((r) => r.month > month)
+      .map((r) => ({ row: r, short: further(r.saved, envelopeAsOf(oldRows, r.month).saved) }));
+    const worst = later.reduce<(typeof later)[number] | null>(
+      (most, l) => (l.short > (most?.short ?? 0) ? l : most),
+      null,
+    );
+    const laterShort = worst?.short ?? 0;
+    const fromSaved = Math.min(ownShort, Math.max(0, row.saved));
+    const stillShort = Math.max(ownShort - fromSaved, laterShort);
+    if (fromSaved + stillShort === 0) continue;
+    shortfalls.push({
+      envelopeId,
+      month,
+      remainingAfter: row.remaining,
+      shortfall: fromSaved + stillShort,
+      fromSaved,
+      stillShort,
+      heldBy: laterShort > ownShort - fromSaved ? worst!.row.month : null,
+      releaseCuts: ownShort === fromSaved ? cutReleases(later) : null,
+    });
+  }
+  return shortfalls;
+}
+
 /** The budget with `month`'s Expected income set (null clears it), for showing a save at once. */
 export function withExpectedIncome(
   data: BudgetData,
@@ -957,15 +1028,16 @@ export interface EnvelopeMonthChange {
 
 /**
  * The budget as it would be after saving pending transactions (replacing
- * any with the same id) and changing envelope months. Used to plan covers
+ * any with the same id), deleting those in `removed` and changing envelope months. Used to plan covers
  * before anything is saved; the real save then makes the same changes.
  */
 export function budgetWith(
   data: BudgetData,
   pending: readonly PendingTransaction[],
   changes: readonly EnvelopeMonthChange[] = [],
+  removed: readonly string[] = [],
 ): BudgetData {
-  const ids = new Set(pending.map((p) => p.id));
+  const ids = new Set([...pending.map((p) => p.id), ...removed]);
   const added: Transaction[] = pending.map((p, index) => ({
     id: p.id ?? `pending-${index}`,
     accountId: p.accountId,
