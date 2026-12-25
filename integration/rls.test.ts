@@ -583,6 +583,14 @@ describe.skipIf(!!skipReason)("Row Level Security between test households", () =
         for (const [name, call] of calls) expectRefused(name, await call);
       });
 
+      it("cannot run the nightly backup's export of every household", async () => {
+        const { data, error } = await pick().me.db.rpc("nightly_backup_export", {
+          p_secret: "a guess",
+        });
+        expect(data).toBeNull();
+        expect(error?.code).toBe("42501"); // no permission, whatever the password
+      });
+
       it(`leaves household ${themName} exactly as it was`, async () => {
         const { them } = pick();
         const now = await snapshot(them);

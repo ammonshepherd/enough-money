@@ -35,7 +35,7 @@ src/styles/       all styling: index.css imports one file per area (tokens, base
                   layout, controls, sheets, then each page), in order
 public/icons/     app icons (see CLAUDE.md "App icons")
 supabase/migrations/  every schema change, applied in order
-supabase/functions/   Edge Functions (send-feedback, v0.47.0; invite-household-member, v0.60.0)
+supabase/functions/   Edge Functions (send-feedback, v0.47.0; invite-household-member, v0.60.0; nightly-backup)
 docs/mockups/     static design mockups (reference only, not shipped)
 videos/           tutorial video list, transcripts and captions (not shipped;
                   videos/README.md)
@@ -147,6 +147,18 @@ function, run as that household's owner through the Supabase CLI login, no
 password; one file per household since v0.51.1, named with the start of its
 id) in `.backups/` (ignored by git), keeping the files of the 5 newest runs.
 Run before every merge.
+
+Nightly backups (after v0.72.0, `supabase/functions/nightly-backup/`, whose
+README has the setup and restore steps): at 07:00 UTC the database's timer
+(`pg_cron`, set by `private.schedule_nightly_backup`) starts an Edge
+Function that exports every household with `nightly_backup_export`, encrypts
+each file with [age](https://age-encryption.org) and uploads it to a private
+Cloudflare R2 bucket: every night under `daily/`, and each household's first
+copy of a month under `monthly/`. The owner is emailed when something goes
+wrong and once a month. `npm run backup:key` makes the key pair and
+`npm run backup:open <file>` opens a downloaded copy with the private key,
+which only the owner has. On each project it runs only once its secrets and
+timer are set.
 UI tests build with the memory store into `dist-e2e/` and run against
 `vite preview` on port 4173: every spec at phone width (Pixel 7), and
 `*.desktop.spec.ts` at 1280×800 (the desktop layout). New budgets in UI
@@ -228,6 +240,7 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `merge_payees(payees, name)`                                          | Merges 2–500 saved payees into one named as given; every transaction whose payee is one of their names (ignoring case and outer spaces) takes it. Another payee already named so joins in. The one kept has the name, else is the first listed. Returns its id.                                                                                                                                                                               |
 | `rename_payee(payee, name)`                                           | Renames a saved payee and every transaction whose payee is its name (ignoring case and outer spaces). A name another payee has (ignoring case) merges them: that one stays, spelled as typed, and both payees' transactions take the spelling. Returns the id left.                                                                                                                                                                           |
 | `restore_backup(household, backup)`                                   | Loads a backup into a household with no accounts, transactions, income rules, tags or payees, first deleting its envelopes, groups and Expected incomes (v0.70.0), all or nothing (cards inserted closed so the trigger-made payment envelopes can be swapped for the exported ones); renames the household.                                                                                                                                  |
+| `nightly_backup_export(secret)`                                       | Every household's `export_backup`, for the nightly backup's Edge Function only: just the service role may call it, and only with the start password kept in Supabase Vault.                                                                                                                                                                                                                                                                   |
 | `invite_household_member(household, email)`                           | The owner records an invite (v0.60.0): a valid email not already a member or invited; at most 5 people counting invites. Called by the `invite-household-member` Edge Function, which then sends the email. Returns the invite's id.                                                                                                                                                                                                          |
 | `cancel_household_invite(invite)`                                     | The owner takes an invite back.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `household_people(household)`                                         | The household's members with their emails and roles, owner first (members only).                                                                                                                                                                                                                                                                                                                                                              |

@@ -19,6 +19,8 @@
     "test:ui:db": "playwright test --config playwright.db.config.ts",
     "db:seed:test": "node scripts/seed-test-db.ts",
     "backup": "node scripts/backup-database.ts",
+    "backup:key": "node scripts/backup-key.ts",
+    "backup:open": "node scripts/backup-open.ts",
     "help:screenshots": "playwright test --config playwright.help.config.ts && node scripts/landing-images.ts help-screenshots/out public/help",
     "landing:screenshots": "npm run db:seed:test && playwright test --config playwright.landing.config.ts && node scripts/landing-images.ts"
   },
@@ -37,6 +39,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "age-encryption": "0.4.0",
     "eslint": "^10.12.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
