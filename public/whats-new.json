@@ -1,4 +1,5 @@
 {
+  "0.72.0": "Deleted bank transactions stay deleted when you import again, and undoing a refund an envelope already used asks you to cover it.",
   "0.71.2": "Assigning or moving money now asks for the amount first, then the envelope. Setup fields show a gold outline while you type.",
   "0.71.1": "On a computer, an account’s Import CSV and Reconcile buttons are now in the side panel, and its balances share one line.",
   "0.71.0": "Editing a transaction now offers Available to Assign first to cover a short envelope. Card payments still use the card’s Saved first.",

@@ -245,3 +245,27 @@ test("tools that don't fit on the bar's line wait under More", async ({ page }) 
   await expect(bar(page).getByRole("button", { name: "Delete" })).toBeVisible();
   await expect(more).toHaveCount(0);
 });
+
+test("asks to cover a refund the envelope already spent before deleting it alone", async ({
+  page,
+}) => {
+  page.on("dialog", (dialog) => dialog.accept());
+  const edit = page.getByRole("dialog", { name: "Edit transaction" });
+  const cover = edit.getByRole("alertdialog");
+  await editActivityRow(page, "Refund");
+  await edit.getByRole("button", { name: "Delete transaction" }).click();
+  await expect(cover).toContainText("Groceries would be $5.00 short in January 2030");
+
+  // Back leaves it as it was.
+  await cover.getByRole("button", { name: "Back" }).click();
+  await edit.getByRole("button", { name: "Cancel" }).click();
+  await expect(activityRow(page, "Refund")).toBeVisible();
+
+  await editActivityRow(page, "Refund");
+  await edit.getByRole("button", { name: "Delete transaction" }).click();
+  await cover.getByRole("button", { name: "Cover and delete" }).click();
+  await expect(edit).toBeHidden();
+  await expect(activityRow(page, "Refund")).toHaveCount(0);
+  await page.goto("./#budget/2030-01");
+  await expect(page.getByRole("region", { name: "Available to Assign" })).toContainText("$495.00");
+});

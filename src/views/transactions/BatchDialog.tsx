@@ -192,9 +192,8 @@ export function BatchDialog({
             : plan.imported === count
               ? "They came"
               : `${plan.imported} of them came`}{" "}
-          from a bank file. The next import covering{" "}
-          {plan.imported === 1 ? "its date" : "their dates"} will add{" "}
-          {plan.imported === 1 ? "it" : "them"} again.
+          from a bank file. Importing that file again won’t bring{" "}
+          {plan.imported === 1 ? "it" : "them"} back.
         </p>
       )}
       {plan && !blocked && plan.statementNote && (

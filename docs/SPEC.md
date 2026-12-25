@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.71.2.
+Version described: 0.72.0.
 
 ## 1. Purpose
 
@@ -214,7 +214,8 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `import_envelope_plan(household, month, rows)`                        | Creates missing groups/envelopes (names match ignoring case) and sets Planned for the month (≤ 500 rows).                                                                                                                                                                                                                                                                                                                                     |
 | `mark_income(ids)`                                                    | Marks plain Uncategorized inflows (not on cards or tracking accounts) as Income; returns the count.                                                                                                                                                                                                                                                                                                                                           |
 | `tag_transactions(ids, tag, on)`                                      | Adds a tag to (or takes it off) up to 2000 transactions; rows already so, or already at 20 tags, are left alone; returns how many changed.                                                                                                                                                                                                                                                                                                    |
-| `delete_transactions(ids)`                                            | Deletes up to 2000 basic transactions (in an open account, not a transfer, not a split), imported ones too; all or nothing; returns how many.                                                                                                                                                                                                                                                                                                 |
+| `delete_transaction(id)`                                              | Deletes one transaction of any kind (v0.72.0), releasing a transfer's other side. One with an `import_key` is voided instead (nothing given, key kept), so the next import does not add it again.                                                                                                                                                                                                                                             |
+| `delete_transactions(ids)`                                            | Deletes up to 2000 basic transactions (in an open account, not a transfer, not a split), voiding imported ones as `delete_transaction` does; all or nothing; returns how many.                                                                                                                                                                                                                                                                |
 | `move_transactions(ids, account)`                                     | Moves up to 2000 basic, typed-in (no import key) transactions to another open account of the same type and `on_budget`, none dated before it opened; all or nothing; returns how many changed.                                                                                                                                                                                                                                                |
 | `redate_transactions(ids, date)`                                      | Gives up to 2000 basic transactions one date, never before their account opened; all or nothing; returns how many changed.                                                                                                                                                                                                                                                                                                                    |
 | `merge_transactions(ids)`                                             | Merges 2–2000 duplicates in one open account, all with the same amount and at most one transfer (v0.63.0, `transactionMerge.ts`): keeps one (a transfer, else imported, else typed; latest date, then smallest id), which takes the envelope or split, Income or card debt mark the others agree on, a typed row's payee and memo, every tag and the reconciled mark; voids the others (nothing given, import key kept). Returns the kept id. |
@@ -355,6 +356,21 @@ These are implemented in `budgetMath.ts` and the controllers:
   If neither can cover it, saving is blocked with an explanation (card
   payments never suggest Uncategorized). Cover actions happen in the
   transaction's month.
+- **Money taken back** (decided in v0.72.0, `takenBackShortfalls` in
+  `budgetMath.ts`): the same prompt runs when changing or deleting one
+  transaction takes back money it gave an envelope and that leaves the
+  envelope further below $0.00 than it was, in that month (Remaining) or a
+  later one (Saved). That is a refund deleted, lowered, redated, moved to
+  another envelope, or made Income or Uncategorized; and, for a card's payment
+  envelope, a purchase (or cash advance) already paid off that is deleted,
+  lowered, made Uncategorized, moved off the card or put on card debt. It asks
+  only for the part further short, with the same choices in the same order,
+  the undo of later releases included, worked out as the budget would be after
+  the change (so a refund made Income can itself cover it). Deleting asks
+  "Delete this transaction?" first and then ends in "Cover and delete"; Back
+  leaves the transaction as it was. When nothing can cover it, it says to
+  assign more to the envelope or add income first. Deleting or unmarking
+  Income never prompts: it shows as Over Assigned.
 - **Covering a split:** each envelope the split would overdraw gets its own
   prompt, one at a time ("Envelope 1 of 2 to cover", "Cover and continue", then
   "Cover and save"). Choices are worked out as the budget would be after the
@@ -1243,8 +1259,7 @@ picker it shows is gone).
   would be $12.40 short in October 2026") with "Deselect the N rows causing
   this" (the rows taking money from it in that month or earlier).
   Confirming is possible only once nothing is listed. Delete takes imported
-  rows and warns that the next import covering their dates adds them
-  again. Each saves in one all-or-nothing step (`delete_transactions`,
+  rows too and says importing that file again won't bring them back (v0.72.0). Each saves in one all-or-nothing step (`delete_transactions`,
   `move_transactions`, `redate_transactions`, `set_transactions_envelope`,
   `set_transactions_payee`), clears the selection and shows a notice ("3 rows
   put in Groceries", "Payee set to Corner Market on 3 rows").
@@ -1321,7 +1336,8 @@ new transaction starts in the open account, else the first open budget
 account. Editing, it lists only tracking accounts for a tracking account's
 transaction and only budget accounts otherwise, so a saved transaction never
 moves between the two. Then Save (adding) / Save
-changes, Cancel, and (editing) Delete transaction / Delete transfer.
+changes, Cancel, and (editing) Delete transaction / Delete transfer (for one from a
+bank file, the question adds that importing that file again won't bring it back).
 
 Payee (v0.45.0, `PayeePicker`): free text (≤ 200 characters) whose saved
 payees drop down under it (a combobox, "Suggestions") once something is
@@ -1688,6 +1704,9 @@ fitid, transactionnumber, id`
 5. **Duplicates:** key `id:⟨bank ID⟩`, or without one
    `fp:⟨date⟩|⟨cents⟩|⟨description lowercased⟩|⟨n⟩` (n counts identical rows in
    the file). Keys already in the account, or repeated bank IDs, are skipped.
+   So are the keys of transactions deleted or merged away (`voided`; v0.72.0
+   for deleted ones), listed as "Deleted or merged before". One deleted by
+   mistake is typed in again.
 6. **Matching typed transactions** (`findImportMatches`): a new row matches a
    transaction typed into the same account (no import key, not voided; transfer
    sides and splits too) with the same amount, dated within
@@ -1804,11 +1823,9 @@ Decided or wanted, but not in the app:
   `docs/proposals/undo.md`); skipping one
   row in the import preview. Suggesting duplicates by themselves was
   dropped (2026-12-10): duplicates are merged by hand (v0.63.0).
-- Deleting an imported transaction removes its import key, so the next CSV
-  that covers its date adds it again (a card payment comes back as a card
-  credit). Options: void instead of delete (`transactions.voided` is set
-  only by Merge since v0.63.0), or a per-row skip in the preview
-  (`docs/proposals/bulk-actions.md`, problem 1).
+- Bringing back a deleted imported transaction (since v0.72.0 it is voided and
+  stays away on the next import; until then it is typed in again).
+
 - Tags: tags per split line (a split shares the transaction's), totals or
   reports by tag, tags set by import or income-style rules, tags in the CSV
   import preview, merging two tags.
@@ -1826,13 +1843,8 @@ Decided or wanted, but not in the app:
   undoing an older statement, a list of every past statement, and closing
   a budget month ("October is done"). A separate cleared status was
   dropped (2026-12-10): one mark, reconciled or not, is enough.
-- Later months' Saved, beyond spending: only spending and card payments are
-  checked against later months (`laterReserve`, v0.40.1; undoing later
-  releases, v0.41.0). Deleting a refund, moving a refund to another envelope, or
-  marking a past refund as Income can still lower a later month's Saved
-  below $0.00 without a prompt. A fix would run the same later-month check
-  (and offer the undo) for those changes. A cover that mixes the undo with
-  another envelope is not offered either.
+- A cover that mixes undoing a later month's release with another envelope
+  is not offered.
 - Reports: nothing built. What they will need is gathered in
   `docs/proposals/reports.md`.
 - Tithing/fast-offering rules.

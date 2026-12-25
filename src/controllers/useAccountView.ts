@@ -29,7 +29,7 @@ import { inflowsMatchingRules } from "../models/incomeRules";
 import type { PickerOption } from "../models/envelopeSearch";
 import { addMonths, formatMonth, monthOf, todayIso, type Month } from "../models/month";
 import { formatCents, type Cents } from "../models/money";
-import { countOf, deletedNotice } from "../models/notices";
+import { countOf } from "../models/notices";
 import { payeeUseCounts, suggestPayees } from "../models/payees";
 import { accountsHref } from "../models/routes";
 import { changesStatement, statementNote, statementWarning } from "../models/statements";
@@ -77,7 +77,7 @@ export interface BatchPlan {
     /** The ready rows taking that money; unticking them fixes it. */
     transactionIds: string[];
   }[];
-  /** Delete: ready rows from a bank file, which the next import can add again. */
+  /** Delete: ready rows from a bank file, which the next import will not add again. */
   imported: number;
   /** Set when a finished bank statement covers some ready rows (statements.ts statementNote). */
   statementNote: string | null;
@@ -528,12 +528,6 @@ export function useAccountView(
         store.tagTransactions(ids, tagId, true),
       );
       budget.notify(`${name.trim()} added to ${countOf(selectedRows.length, "row")}`);
-    },
-
-    deleteTransaction: async (id: string) => {
-      const tx = data.transactions.find((t) => t.id === id);
-      await budget.change((store) => store.deleteTransaction(id));
-      budget.notify(tx ? deletedNotice(tx) : "Transaction deleted");
     },
 
     /** Marks these inflows as Income, so they count toward Available to Assign. */

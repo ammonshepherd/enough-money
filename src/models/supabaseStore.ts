@@ -882,7 +882,7 @@ export function createSupabaseStore(
     },
 
     async deleteTransaction(transactionId) {
-      check((await db().from("transactions").delete().eq("id", transactionId)).error);
+      check((await db().rpc("delete_transaction", { p_id: transactionId })).error);
     },
     async deleteTransactions(transactionIds) {
       const { data, error } = await db().rpc("delete_transactions", { p_ids: transactionIds });

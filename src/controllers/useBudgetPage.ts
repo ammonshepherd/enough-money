@@ -28,7 +28,7 @@ import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePla
 import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
-import { assignedNotice, countOf, deletedNotice } from "../models/notices";
+import { assignedNotice, countOf } from "../models/notices";
 import { activeGoal, checkGoalDetails } from "../models/goals";
 import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
 import { budgetHref } from "../models/routes";
@@ -476,11 +476,5 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
 
     /** A transaction tapped in an envelope sheet, to edit; undefined once it is gone. */
     transaction: (id: string) => data.transactions.find((tx) => tx.id === id),
-
-    deleteTransaction: async (id: string) => {
-      const tx = data.transactions.find((t) => t.id === id);
-      await budget.change((store) => store.deleteTransaction(id));
-      budget.notify(tx ? deletedNotice(tx) : "Transaction deleted");
-    },
   };
 }

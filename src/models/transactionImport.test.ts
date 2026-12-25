@@ -301,6 +301,11 @@ describe("previewTransactionImport", () => {
       [3, "Already imported"],
       [5, "Same bank ID as line 2"],
     ]);
+    // One deleted or merged away stays away, and says so.
+    const gone = { ...data, transactions: data.transactions.map((d) => ({ ...d, voided: true })) };
+    expect(
+      previewTransactionImport(gone, account(), t, detectFormat(t)).duplicates[0]?.reason,
+    ).toBe("Deleted or merged before");
     // Another account's keys do not count.
     const elsewhere = previewTransactionImport(
       data,
