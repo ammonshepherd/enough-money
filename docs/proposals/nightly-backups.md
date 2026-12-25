@@ -1,6 +1,6 @@
 # Proposal: nightly encrypted backups to Cloudflare R2
 
-Status: **approved 2026-12-25, built, not yet turned on in production.**
+Status: **approved 2026-12-25, on in production since that day.**
 Written against v0.72.0. Setup steps:
 `supabase/functions/nightly-backup/README.md`.
 
@@ -95,7 +95,9 @@ unreadable. Keep it in a password manager, with a second copy somewhere else.
 - CLAUDE.md, SPEC.md and `docs/testing.md` updates.
 
 The app itself doesn't change, so there is no version bump or what's new
-note. `npm run backup` before each merge stays as it is.
+note. `npm run backup` before each merge stays, and since
+2026-12-25 this function is also started by hand then, for a copy in R2 from
+just before the update.
 
 ## Steps, and who does them
 

@@ -91,7 +91,8 @@ always describes the app as of that version (including §9, not built yet).
   by the database's timer, saves every household to a private Cloudflare
   R2 bucket, encrypted before it leaves Supabase. Only the owner has the
   private key that opens the files: never ask for it, print it or store
-  it. They don't replace `npm run backup` before a merge.
+  it. On in production since 2026-12-25. They don't replace the backups
+  before a merge (Development process).
 
 ## Architecture: keep MVC
 
@@ -865,7 +866,11 @@ the version, changed files, tests run, remaining limitations, and the PR link.
 - Merge only when asked: run `npm run backup` first (each production
   household as a Manage → Backup JSON file in `.backups/`, ignored by git;
   it keeps the 5 newest runs and deletes older ones; it prints only counts),
-  wait for the PR's checks, merge with `--delete-branch`,
+  then start the nightly backup on production by hand, so R2 has a copy from
+  just before the update too, and go on only once it answers 200 with every
+  household saved and no problems (decided 2026-12-25; the SQL is in
+  `supabase/functions/nightly-backup/README.md` → Before a merge, and the
+  owner has approved running it before every merge), wait for the PR's checks, merge with `--delete-branch`,
   pull `main`, then confirm the Cloudflare deploy succeeded and the live bundle
   shows the new version.
 - Stacked PRs: before merging the lower PR, keep its branch, retarget the upper

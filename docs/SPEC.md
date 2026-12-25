@@ -146,7 +146,7 @@ production's households as the Manage → Backup JSON (the `export_backup`
 function, run as that household's owner through the Supabase CLI login, no
 password; one file per household since v0.51.1, named with the start of its
 id) in `.backups/` (ignored by git), keeping the files of the 5 newest runs.
-Run before every merge.
+Run before every merge, followed by a run of the nightly backup (below).
 
 Nightly backups (after v0.72.0, `supabase/functions/nightly-backup/`, whose
 README has the setup and restore steps): at 07:00 UTC the database's timer
