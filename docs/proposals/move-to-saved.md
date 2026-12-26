@@ -1,7 +1,7 @@
 # Proposal: moving Remaining into Saved at any time
 
-Status: **waiting for approval (2026-12-26), nothing built.** It changes a
-budget rule, so it would be a feature version (y).
+Status: **approved 2026-12-26, not built yet.** It changes a budget rule, so
+it is a feature version (y).
 
 ## The request
 
@@ -13,7 +13,7 @@ whenever you like, instead of waiting for the month to end.
 Money goes from Remaining to Saved only when a month ends. The other
 direction (Release from Saved) works at any time.
 
-## Proposed
+## Decided
 
 - **The math:** the formulas stay as they are. What changes is one limit:
   Released from Saved, kept per envelope and month, may go below $0.00.
@@ -60,7 +60,7 @@ direction (Release from Saved) works at any time.
 - **Money flow this month:** a line "Moved to Saved −$50.00".
 - **Notice:** "Moved $50.00 to Saved".
 
-## Recommended answers, to confirm
+## Decided details
 
 1. **Both places** (the Saved panel and Move money), not only the panel.
 2. **One net figure a month.** Releasing $30.00 and moving $50.00 into Saved
