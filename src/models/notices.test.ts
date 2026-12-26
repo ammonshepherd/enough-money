@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { TransactionInput } from "./dataStore";
 import {
   assignedNotice,
-  batchLeftLines,
+  batchEnvelopesLeft,
   countOf,
   deletedNotice,
-  leftLines,
+  envelopesLeft,
   noticeText,
+  spokenNotice,
   transactionNotice,
   transferEnvelopes,
   transferNotice,
@@ -203,36 +204,49 @@ const spent = (date: string, envelopeId: string, amount: number): Transaction =>
   allocations: [{ envelopeId, amount }],
 });
 
-describe("leftLines", () => {
+describe("envelopesLeft", () => {
   const data = household([spent("2026-12-05", "food", -4_520)]);
 
-  it("says what each envelope has left, once each", () => {
-    expect(leftLines(data, "2026-12", ["food", "gas", "food"], "2026-12")).toEqual([
-      "$154.80 left in Groceries",
-      "$60.00 left in Gas",
-    ]);
-    expect(leftLines(data, "2026-12", [], "2026-12")).toEqual([]);
+  it("gives what each envelope has left, once each, and nothing for none", () => {
+    expect(envelopesLeft(data, "2026-12", ["food", "gas", "food"], "2026-12")).toEqual({
+      rows: [
+        { id: "food", name: "Groceries", left: 15_480, card: false },
+        { id: "gas", name: "Gas", left: 6_000, card: false },
+      ],
+      more: 0,
+      month: null,
+    });
+    expect(envelopesLeft(data, "2026-12", [], "2026-12")).toBeNull();
+    expect(envelopesLeft(data, "2026-12", ["gone"], "2026-12")).toBeNull();
   });
 
-  it("says what a card's payment envelope has available to pay", () => {
-    expect(leftLines(data, "2026-12", ["pay"], "2026-12")).toEqual([
-      "$300.00 available to pay Rewards Visa",
+  it("gives what a card's payment envelope has available to pay", () => {
+    expect(envelopesLeft(data, "2026-12", ["pay"], "2026-12")?.rows).toEqual([
+      { id: "pay", name: "Rewards Visa payment", left: 30_000, card: true },
     ]);
   });
 
   it("names the month when it is not the current one", () => {
-    expect(leftLines(data, "2026-12", ["food"], "2027-01")).toEqual([
-      "$154.80 left in Groceries for December 2026",
-    ]);
+    expect(envelopesLeft(data, "2026-12", ["food"], "2027-01")?.month).toBe("December 2026");
   });
 
-  it("names three envelopes and counts the rest, leaving out deleted ones", () => {
-    expect(leftLines(data, "2026-12", ["gone", "food", "gas", "fun", "pets"], "2026-12")).toEqual([
-      "$154.80 left in Groceries",
-      "$60.00 left in Gas",
-      "$0.00 left in Fun",
-      "and 1 more envelope",
-    ]);
+  it("names three envelopes and counts the rest", () => {
+    const left = envelopesLeft(data, "2026-12", ["food", "gas", "fun", "pets"], "2026-12");
+    expect(left?.rows.map((r) => r.name)).toEqual(["Groceries", "Gas", "Fun"]);
+    expect(left?.more).toBe(1);
+  });
+});
+
+describe("spokenNotice", () => {
+  it("adds the month, each envelope and how many more", () => {
+    expect(spokenNotice("Added Gas", null)).toBe("Added Gas");
+    const rows = [
+      { id: "food", name: "Groceries", left: 15_480, card: false },
+      { id: "pay", name: "Rewards Visa payment", left: 30_000, card: true },
+    ];
+    expect(spokenNotice("Saved", { rows, more: 2, month: "November 2026" })).toBe(
+      "Saved. November 2026. Groceries $154.80 remaining. Rewards Visa payment $300.00 available to pay. and 2 more envelopes",
+    );
   });
 });
 
@@ -249,13 +263,15 @@ describe("transferEnvelopes", () => {
   });
 });
 
-describe("batchLeftLines", () => {
+describe("batchEnvelopesLeft", () => {
   it("starts with the envelope chosen, and says nothing when the rows span months", () => {
     const rows = [spent("2026-12-05", "food", -1_000), spent("2026-12-06", "food", -500)];
-    const lines = batchLeftLines(household(), rows, "gas");
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain("$60.00 left in Gas");
-    expect(lines[1]).toContain("$200.00 left in Groceries");
-    expect(batchLeftLines(household(), [...rows, spent("2026-11-06", "food", -500)])).toEqual([]);
+    const left = batchEnvelopesLeft(household(), rows, "gas");
+    expect(left?.rows.map((r) => [r.name, r.left])).toEqual([
+      ["Gas", 6_000],
+      ["Groceries", 20_000],
+    ]);
+    const spanning = [...rows, spent("2026-11-06", "food", -500)];
+    expect(batchEnvelopesLeft(household(), spanning)).toBeNull();
   });
 });

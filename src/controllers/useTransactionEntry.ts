@@ -42,7 +42,7 @@ import type { Budget } from "./useBudget";
 import { addNamedTag } from "./useTags";
 import {
   deletedNotice,
-  leftLines,
+  envelopesLeft,
   transactionNotice,
   transferEnvelopes,
   transferNotice,
@@ -305,7 +305,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
         : save.kind === "transfer"
           ? transferNotice(save.input, data, save.input.transferId !== null)
           : transactionNotice(save.input, data, save.input.id !== undefined),
-      after ? leftLines(after, monthOf(saveDate(save)), touchedEnvelopes(save, covered)) : [],
+      after ? envelopesLeft(after, monthOf(saveDate(save)), touchedEnvelopes(save, covered)) : null,
     );
   };
 

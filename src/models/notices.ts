@@ -108,33 +108,62 @@ export function deletedNotice(tx: {
   return `Deleted ${formatSignedCents(tx.amount)}${payee ? `, ${payee}` : ""}`;
 }
 
+/** What envelopes have left after an action, shown under its notice (`envelopesLeft`). */
+export interface NoticeLeft {
+  /** At most three, each with what is left as its row on the Budget page shows it. */
+  rows: { id: string; name: string; left: Cents; card: boolean }[];
+  /** How many more envelopes there are than `rows` names. */
+  more: number;
+  /** "November 2026" when the amounts are not the current month's; null otherwise. */
+  month: string | null;
+}
+
 /**
- * What the envelopes an action touched have left after it (v0.72.1), one
- * line each: "$154.80 left in Groceries", or for a card's payment envelope
- * "$300.00 available to pay Rewards Visa". `data` is the budget after the
- * action and the amounts are what the Budget page shows for `month`, which
- * is named unless it is the current one. Past three envelopes the rest are
- * only counted; an envelope no longer in the budget is left out.
+ * What the envelopes an action touched have left after it (v0.72.1), or null
+ * when it touched none. `data` is the budget after the action and the amounts
+ * are what the Budget page shows for `month`: Remaining, or a card's payment
+ * envelope's Available to pay. An envelope no longer in the budget is left out.
  */
-export function leftLines(
+export function envelopesLeft(
   data: BudgetData,
   month: Month,
   envelopeIds: readonly string[],
   current: Month = currentMonth(),
-): string[] {
-  const rows = buildBudgetMonth(data, month).groups.flatMap((g) => g.envelopes);
-  const touched = [...new Set(envelopeIds)].flatMap((id) => rows.find((r) => r.id === id) ?? []);
-  const when = month === current ? "" : ` for ${formatMonth(month)}`;
-  const lines = touched.slice(0, MAX_LEFT).map((row) => {
-    const left = formatCents(envelopeLeft(row));
-    const card = data.accounts.find((a) => a.id === row.card?.accountId);
-    return card
-      ? `${left} available to pay ${card.name}${when}`
-      : `${left} left in ${row.name}${when}`;
-  });
-  const more = touched.length - lines.length;
-  return more > 0 ? [...lines, `and ${countOf(more, "more envelope")}`] : lines;
+): NoticeLeft | null {
+  const all = buildBudgetMonth(data, month).groups.flatMap((g) => g.envelopes);
+  const touched = [...new Set(envelopeIds)].flatMap((id) => all.find((r) => r.id === id) ?? []);
+  if (touched.length === 0) return null;
+  const rows = touched.slice(0, MAX_LEFT).map((row) => ({
+    id: row.id,
+    name: row.name,
+    left: envelopeLeft(row),
+    card: row.card !== null,
+  }));
+  return {
+    rows,
+    more: touched.length - rows.length,
+    month: month === current ? null : formatMonth(month),
+  };
 }
+
+/**
+ * A notice as a screen reader says it: "−$45.20 from Groceries. Groceries
+ * $154.80 remaining", with the words the Budget page's rows use.
+ */
+export function spokenNotice(text: string, left: NoticeLeft | null): string {
+  if (!left) return text;
+  return [
+    text,
+    ...(left.month ? [left.month] : []),
+    ...left.rows.map(
+      (r) => `${r.name} ${formatCents(r.left)} ${r.card ? "available to pay" : "remaining"}`,
+    ),
+    ...(left.more > 0 ? [moreEnvelopes(left.more)] : []),
+  ].join(". ");
+}
+
+/** "and 2 more envelopes". */
+export const moreEnvelopes = (count: number): string => `and ${countOf(count, "more envelope")}`;
 
 /** The payment envelopes of the credit cards a transfer pays or takes cash from. */
 export function transferEnvelopes(
@@ -148,18 +177,18 @@ export function transferEnvelopes(
 }
 
 /**
- * `leftLines` after a change to several transactions at once: `envelopeId`
- * (the one they were put in, if any), then those they were in before. Empty
+ * `envelopesLeft` after a change to several transactions at once: `envelopeId`
+ * (the one they were put in, if any), then those they were in before. Null
  * when the transactions span months, since no one month's amount fits then.
  */
-export function batchLeftLines(
+export function batchEnvelopesLeft(
   data: BudgetData,
   before: readonly Pick<Transaction, "date" | "allocations">[],
   envelopeId?: string,
-): string[] {
+): NoticeLeft | null {
   const months = new Set(before.map((tx) => monthOf(tx.date)));
   const [month] = months;
-  if (!month || months.size > 1) return [];
+  if (!month || months.size > 1) return null;
   const ids = before.flatMap((tx) => tx.allocations.map((a) => a.envelopeId));
-  return leftLines(data, month, envelopeId ? [envelopeId, ...ids] : ids);
+  return envelopesLeft(data, month, envelopeId ? [envelopeId, ...ids] : ids);
 }

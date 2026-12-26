@@ -28,7 +28,7 @@ import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePla
 import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
-import { assignedNotice, countOf, leftLines } from "../models/notices";
+import { assignedNotice, countOf, envelopesLeft } from "../models/notices";
 import { activeGoal, checkGoalDetails } from "../models/goals";
 import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
 import { budgetHref } from "../models/routes";
@@ -104,7 +104,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
 
   /** What these envelopes have left this month after a change, for its notice. */
   const leftIn = (after: BudgetData | null, ...envelopeIds: string[]) =>
-    after ? leftLines(after, month, envelopeIds) : [];
+    after ? envelopesLeft(after, month, envelopeIds) : null;
 
   /** Adds to an envelope's Assigned (negative takes back), within what is available and left. */
   const assignBy = async (envelopeId: string, amount: Cents) => {

@@ -39,19 +39,15 @@ test("a notice says what the envelopes it touched have left", async ({ page }) =
   await addGroupWithEnvelopes(page, "Frequent", ["Groceries", "Gas"]);
 
   await editCell(page, "Groceries", "assigned", "200");
-  await expect(pill(page).locator("span")).toHaveText([
-    "$200.00 assigned to Groceries",
-    "$200.00 left in Groceries",
-  ]);
+  await expect(pill(page).locator(".notice-text")).toHaveText("$200.00 assigned to Groceries");
+  await expect(pill(page).locator(".notice-envelope")).toHaveText(["Groceries$200.00"]);
 
   await addTransaction(page, { amount: "45.20", payee: "Corner shop", envelope: "Groceries" });
-  await expect(pill(page).locator("span")).toHaveText([
-    "−$45.20 from Groceries",
-    "$154.80 left in Groceries",
-  ]);
+  await expect(pill(page).locator(".notice-text")).toHaveText("−$45.20 from Groceries");
+  await expect(pill(page).locator(".notice-envelope")).toHaveText(["Groceries$154.80"]);
   await expect(
     page.getByRole("status").filter({
-      hasText: "−$45.20 from Groceries. $154.80 left in Groceries",
+      hasText: "−$45.20 from Groceries. Groceries $154.80 remaining",
     }),
   ).toHaveCount(1);
 });

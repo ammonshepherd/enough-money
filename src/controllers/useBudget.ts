@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DataStore } from "../models/dataStore";
+import type { NoticeLeft } from "../models/notices";
 import type { BudgetData } from "../models/types";
 import { messageOf } from "./errors";
 import { requireName } from "./input";
@@ -10,7 +11,7 @@ export type BudgetState =
   | { status: "noHousehold" }
   | { status: "ready"; data: BudgetData };
 
-type Notify = (text: string, left?: string[]) => void;
+type Notify = (text: string, left?: NoticeLeft | null) => void;
 
 export interface Budget {
   state: BudgetState;
@@ -42,7 +43,7 @@ export interface Budget {
   /**
    * Shows the brief notice saying what an action did ("Transaction saved");
    * call it once the action succeeded. `left` adds what the envelopes it
-   * touched have left (`leftLines` in notices.ts).
+   * touched have left (`envelopesLeft` in notices.ts).
    */
   notify: Notify;
 }
