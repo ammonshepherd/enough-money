@@ -443,7 +443,18 @@ These are implemented in `budgetMath.ts` and the controllers:
   tick and a few words ("−$45.20 from Groceries", "$50.00 assigned to
   Groceries", "3 rows reconciled", "Renamed to Gas") shows at the top of
   the screen over everything, open dialogs and sheets included (a popover
-  in the browser's top layer), for 2.5 seconds, then fades. A new one
+  in the browser's top layer), for 2.5 seconds, then fades. When the action
+  moved money in or out of envelopes, the lines under it say what each has
+  left after it (v0.72.1, `leftLines`): "$154.80 left in Groceries", or for
+  a card's payment envelope "$300.00 available to pay Rewards Visa"; it then
+  stays 4 seconds. Those are the envelopes a transaction is in, was in
+  before an edit or delete, or was covered from (a card purchase leaves its
+  card's payment envelope out; a card payment names it), and those assigned
+  to, moved between or released from Saved. The amounts are the
+  transaction's month's (the page's month on Budget), named unless it is the
+  current one ("… for November 2026"); at most three envelopes, then "and 2
+  more envelopes". For selected rows, Envelope and Delete show it when the
+  rows are all in one month. A new one
   replaces it; tapping it takes it away; screen readers hear it (a live
   region). Controllers call `budget.notify` after the change. A
   transaction says its signed amount and where it went

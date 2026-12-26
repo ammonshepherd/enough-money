@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { TransactionInput } from "./dataStore";
 import {
   assignedNotice,
+  batchLeftLines,
   countOf,
   deletedNotice,
+  leftLines,
   noticeText,
   transactionNotice,
+  transferEnvelopes,
   transferNotice,
 } from "./notices";
+import type { TransferInput } from "./transfers";
+import type { BudgetData, Transaction } from "./types";
 
 describe("countOf", () => {
   it("uses the singular for one and the plural otherwise", () => {
@@ -123,5 +128,134 @@ describe("deletedNotice", () => {
     expect(deletedNotice({ amount: 20000, payee: "", transferId: "t1" })).toBe(
       "Deleted transfer of $200.00",
     );
+  });
+});
+
+/** December 2026: Groceries has $200.00 assigned, Gas $60.00, the Visa's payment envelope $300.00. */
+const household = (transactions: BudgetData["transactions"] = []): BudgetData => {
+  const account = {
+    openingDate: "2026-12-01",
+    onBudget: true,
+    closedAt: null,
+    importFormat: null,
+  };
+  const inGroup = { groupId: "g", cardAccountId: null, due: null };
+  const month = { month: "2026-12", released: 0, planned: 0 };
+  return {
+    household: { id: "h", name: "Home", setupStep: "done" },
+    accounts: [
+      { ...account, id: "chk", name: "Checking", type: "checking", openingBalance: 100_000 },
+      {
+        ...account,
+        id: "visa",
+        name: "Rewards Visa",
+        type: "credit_card",
+        openingBalance: -50_000,
+      },
+    ],
+    groups: [
+      { id: "cards", name: "Credit card payments", position: 0 },
+      { id: "g", name: "Frequent", position: 1 },
+    ],
+    envelopes: [
+      {
+        ...inGroup,
+        id: "pay",
+        groupId: "cards",
+        name: "Rewards Visa payment",
+        position: 0,
+        cardAccountId: "visa",
+      },
+      { ...inGroup, id: "food", name: "Groceries", position: 0 },
+      { ...inGroup, id: "gas", name: "Gas", position: 1 },
+      { ...inGroup, id: "fun", name: "Fun", position: 2 },
+      { ...inGroup, id: "pets", name: "Pets", position: 3 },
+    ],
+    envelopeMonths: [
+      { ...month, envelopeId: "food", assigned: 20_000 },
+      { ...month, envelopeId: "gas", assigned: 6_000 },
+      { ...month, envelopeId: "pay", assigned: 30_000 },
+    ],
+    monthPlans: [],
+    transactions,
+    incomeRules: [],
+    tags: [],
+    goals: [],
+    payees: [],
+    statements: [],
+  };
+};
+const spent = (date: string, envelopeId: string, amount: number): Transaction => ({
+  id: `${date}-${envelopeId}`,
+  accountId: "chk",
+  date,
+  amount,
+  payee: "Shop",
+  memo: "",
+  voided: false,
+  isTransfer: false,
+  isIncome: false,
+  onCardDebt: false,
+  reconciled: false,
+  transferId: null,
+  importKey: null,
+  tagIds: [],
+  allocations: [{ envelopeId, amount }],
+});
+
+describe("leftLines", () => {
+  const data = household([spent("2026-12-05", "food", -4_520)]);
+
+  it("says what each envelope has left, once each", () => {
+    expect(leftLines(data, "2026-12", ["food", "gas", "food"], "2026-12")).toEqual([
+      "$154.80 left in Groceries",
+      "$60.00 left in Gas",
+    ]);
+    expect(leftLines(data, "2026-12", [], "2026-12")).toEqual([]);
+  });
+
+  it("says what a card's payment envelope has available to pay", () => {
+    expect(leftLines(data, "2026-12", ["pay"], "2026-12")).toEqual([
+      "$300.00 available to pay Rewards Visa",
+    ]);
+  });
+
+  it("names the month when it is not the current one", () => {
+    expect(leftLines(data, "2026-12", ["food"], "2027-01")).toEqual([
+      "$154.80 left in Groceries for December 2026",
+    ]);
+  });
+
+  it("names three envelopes and counts the rest, leaving out deleted ones", () => {
+    expect(leftLines(data, "2026-12", ["gone", "food", "gas", "fun", "pets"], "2026-12")).toEqual([
+      "$154.80 left in Groceries",
+      "$60.00 left in Gas",
+      "$0.00 left in Fun",
+      "and 1 more envelope",
+    ]);
+  });
+});
+
+describe("transferEnvelopes", () => {
+  it("finds the payment envelope of a card in the transfer, and none without a card", () => {
+    const side = (accountId: string, amount: number) => ({
+      ...{ accountId, amount, date: "2026-12-05", payee: "", memo: "" },
+    });
+    const { envelopes } = household();
+    const pay = { transferId: null, sides: [side("chk", -5_000), side("visa", 5_000)] };
+    expect(transferEnvelopes(pay as TransferInput, envelopes)).toEqual(["pay"]);
+    const move = { transferId: null, sides: [side("chk", -5_000), side("sav", 5_000)] };
+    expect(transferEnvelopes(move as TransferInput, envelopes)).toEqual([]);
+  });
+});
+
+describe("batchLeftLines", () => {
+  it("starts with the envelope chosen, and says nothing when the rows span months", () => {
+    const rows = [spent("2026-12-05", "food", -1_000), spent("2026-12-06", "food", -500)];
+    const lines = batchLeftLines(household(), rows, "gas");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("$60.00 left in Gas");
+    expect(lines[1]).toContain("$200.00 left in Groceries");
+    expect(batchLeftLines(household(), [...rows, spent("2026-11-06", "food", -500)])).toEqual([]);
   });
 });

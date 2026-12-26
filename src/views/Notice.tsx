@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import type { NoticeState } from "../controllers/useNotice";
-import { NOTICE_MS } from "../models/notices";
 
 /**
  * The brief notice after an action ("Transaction saved"): a pill at the top
@@ -31,7 +30,7 @@ export function Notice({
   return (
     <>
       <p className="visually-hidden" role="status">
-        {notice?.text}
+        {notice && [notice.text, ...notice.left].join(". ")}
       </p>
       <div
         ref={ref}
@@ -40,7 +39,10 @@ export function Notice({
         className={notice ? "notice-toast open" : "notice-toast"}
         popover="manual"
         aria-hidden="true"
-        style={{ animationDuration: `160ms, 300ms`, animationDelay: `0ms, ${NOTICE_MS - 300}ms` }}
+        style={{
+          animationDuration: `160ms, 300ms`,
+          animationDelay: `0ms, ${(notice?.duration ?? 0) - 300}ms`,
+        }}
         onClick={onDismiss}
       >
         {notice && (
@@ -48,7 +50,14 @@ export function Notice({
             <svg className="notice-check" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span>{notice.text}</span>
+            <div className="notice-lines">
+              <span>{notice.text}</span>
+              {notice.left.map((line) => (
+                <span key={line} className="notice-left">
+                  {line}
+                </span>
+              ))}
+            </div>
           </>
         )}
       </div>

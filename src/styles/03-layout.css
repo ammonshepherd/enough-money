@@ -882,11 +882,13 @@
   display: none;
   align-items: center;
   gap: 0.5rem;
+  /* Its own width: from left: 50% it would otherwise get only half the screen. */
+  inline-size: max-content;
   max-inline-size: min(calc(100% - 2rem), 26rem);
   margin: 0;
   padding: 0.6rem 1.05rem 0.6rem 0.85rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 1.4rem;
   overflow: visible;
   color: var(--surface);
   background: var(--ink);
@@ -905,10 +907,21 @@
   display: flex;
 }
 
+.notice-lines {
+  display: grid;
+  min-inline-size: 0;
+}
+
 .notice-toast span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* What the envelopes it touched have left (v0.72.1), under what happened. */
+.notice-toast .notice-left {
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .notice-check {

@@ -40,7 +40,13 @@ import type { Account, BudgetData, Transaction } from "../models/types";
 import { requireCents } from "./input";
 import type { Budget } from "./useBudget";
 import { addNamedTag } from "./useTags";
-import { deletedNotice, transactionNotice, transferNotice } from "../models/notices";
+import {
+  deletedNotice,
+  leftLines,
+  transactionNotice,
+  transferEnvelopes,
+  transferNotice,
+} from "../models/notices";
 
 /** The category choice for a transfer: it is neither spending nor income. */
 export const TRANSFER = "transfer";
@@ -266,7 +272,7 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
 
   /** Makes every cover, then saves the transaction, as one change. */
   const saveCovered = async (save: PendingSave, covered: Cover[]) => {
-    await budget.change(async (s) => {
+    const after = await budget.change(async (s) => {
       for (const cover of covered) {
         if (cover.fromSaved > 0) {
           await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
@@ -299,7 +305,44 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
         : save.kind === "transfer"
           ? transferNotice(save.input, data, save.input.transferId !== null)
           : transactionNotice(save.input, data, save.input.id !== undefined),
+      after ? leftLines(after, monthOf(saveDate(save)), touchedEnvelopes(save, covered)) : [],
     );
+  };
+
+  /** The date that decides which month's amounts the notice shows. */
+  const saveDate = (save: PendingSave): string =>
+    save.kind === "delete"
+      ? save.tx.date
+      : save.kind === "transfer"
+        ? save.input.sides[0].date
+        : save.input.date;
+
+  /**
+   * The envelopes a save gave money to or took it from, for its notice: those
+   * the transaction is in now, those it was in before, then those that
+   * covered it. A card purchase also fills its card's payment envelope, which
+   * is left out; that envelope is named only for a transfer to or from the card.
+   */
+  const touchedEnvelopes = (save: PendingSave, covered: Cover[]): string[] => {
+    const inEnvelopes = (allocations: readonly { envelopeId: string }[] = []) =>
+      allocations.map((a) => a.envelopeId);
+    const before = (id: string | undefined) =>
+      inEnvelopes(data.transactions.find((t) => t.id === id)?.allocations);
+    const moved =
+      save.kind === "delete"
+        ? inEnvelopes(save.tx.allocations)
+        : save.kind === "transfer"
+          ? [
+              ...transferEnvelopes(save.input, data.envelopes),
+              ...save.input.sides.flatMap((side) => before(side.id)),
+            ]
+          : [...inEnvelopes(save.input.allocations), ...before(save.input.id)];
+    const sources = covered.flatMap(({ choice }) =>
+      choice && typeof choice === "object" && "fromEnvelopeId" in choice
+        ? [choice.fromEnvelopeId]
+        : [],
+    );
+    return [...moved, ...sources];
   };
 
   /** Saves a pending transaction or transfer, or deletes one, with the given store. */

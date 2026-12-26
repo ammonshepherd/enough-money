@@ -178,7 +178,9 @@ test("puts ticked rows in one envelope, explaining the rows left out", async ({ 
   await expect(dialog).toContainText("Put 2 transactions, $0.00 in Phone.");
   await dialog.getByRole("button", { name: "Put 2 transactions in envelope" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("status")).toHaveText("2 rows put in Phone");
+  await expect(page.getByRole("status")).toHaveText(
+    "2 rows put in Phone. $0.00 left in Phone for January 2030. $0.00 left in Groceries for January 2030",
+  );
   await expect(activityRow(page, "Shop")).toContainText("Phone");
   await expect(activityRow(page, "Refund")).toContainText("Phone");
 });

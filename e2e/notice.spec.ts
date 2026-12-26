@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addAccount, addTransaction, signInWithHousehold } from "./helpers";
+import {
+  addAccount,
+  addGroupWithEnvelopes,
+  addTransaction,
+  editCell,
+  signInWithHousehold,
+} from "./helpers";
 
 /** The pill (hidden from screen readers, which hear the live region instead). */
 const pill = (page: Page) => page.locator(".notice-toast");
@@ -25,4 +31,27 @@ test("a brief notice says what an action did, over everything, then goes", async
   await expect(pill(page)).toHaveText("−$5.00 from Checking, to review");
   await pill(page).click();
   await expect(pill(page)).toBeHidden();
+});
+
+test("a notice says what the envelopes it touched have left", async ({ page }) => {
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "500" });
+  await addGroupWithEnvelopes(page, "Frequent", ["Groceries", "Gas"]);
+
+  await editCell(page, "Groceries", "assigned", "200");
+  await expect(pill(page).locator("span")).toHaveText([
+    "$200.00 assigned to Groceries",
+    "$200.00 left in Groceries",
+  ]);
+
+  await addTransaction(page, { amount: "45.20", payee: "Corner shop", envelope: "Groceries" });
+  await expect(pill(page).locator("span")).toHaveText([
+    "−$45.20 from Groceries",
+    "$154.80 left in Groceries",
+  ]);
+  await expect(
+    page.getByRole("status").filter({
+      hasText: "−$45.20 from Groceries. $154.80 left in Groceries",
+    }),
+  ).toHaveCount(1);
 });
