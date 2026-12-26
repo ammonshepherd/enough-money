@@ -92,7 +92,8 @@ always describes the app as of that version (including §9, not built yet).
   R2 bucket, encrypted before it leaves Supabase. Only the owner has the
   private key that opens the files: never ask for it, print it or store
   it. On in production since 2026-12-25. They don't replace the backups
-  before a merge (Development process).
+  before a merge (Development process). When the owner asks how to check or
+  restore a backup, give the full steps from `docs/backups.md` in chat.
 
 ## Architecture: keep MVC
 
