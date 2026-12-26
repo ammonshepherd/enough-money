@@ -147,9 +147,10 @@ function, run as that household's owner through the Supabase CLI login, no
 password; one file per household since v0.51.1, named with the start of its
 id) in `.backups/` (ignored by git), keeping the files of the 5 newest runs.
 Run before every merge, followed by a run of the nightly backup (below).
+How the owner checks and restores a file, step by step: `docs/backups.md`.
 
 Nightly backups (after v0.72.0, `supabase/functions/nightly-backup/`, whose
-README has the setup and restore steps): at 07:00 UTC the database's timer
+README has the setup steps): at 07:00 UTC the database's timer
 (`pg_cron`, set by `private.schedule_nightly_backup`) starts an Edge
 Function that exports every household with `nightly_backup_export`, encrypts
 each file with [age](https://age-encryption.org) and uploads it to a private

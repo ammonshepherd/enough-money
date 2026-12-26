@@ -105,13 +105,6 @@ repo folder on a Mac, in a terminal of your own, as one line:
 read -s "K?Private key: " && echo && printf %s "$K" | node --input-type=module -e 'import { identityToRecipient as r } from "age-encryption"; let k = ""; for await (const c of process.stdin) k += c; console.log(await r(k.trim()))'; unset K
 ```
 
-## Restore a household
+## Check or restore a backup
 
-1. Cloudflare → R2 → the bucket → `daily/` or `monthly/`: download the file.
-   Its name ends with the start of the household's id.
-2. `npm run backup:open <file>` and paste the private key. It writes
-   `.backups/opened-….json`.
-3. In an empty budget: Manage → Restore from Backup, choosing that file.
-4. Delete the opened file: it is not encrypted.
-
-Not in the files: sign-ins, display names, household members and invites.
+Step by step, from the download to the restored budget: `docs/backups.md`.
