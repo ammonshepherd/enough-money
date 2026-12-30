@@ -61,8 +61,8 @@ test("import a bank CSV, skipping invalid, early and duplicate rows", async ({ p
   await expect(page.getByRole("heading", { level: 2, name: "Checking" })).toBeVisible();
   const hardware = activityRow(page, "Withdrawal Debit Card HARDWARE STORE");
   await expect(hardware).toContainText("Uncategorized");
-  // Importing does not reconcile: that is ticking rows off against the bank.
-  await expect(hardware.getByRole("img", { name: "Not reconciled" })).toBeVisible();
+  // The bank lists them, so they arrive reconciled.
+  await expect(hardware.getByRole("img", { name: "Reconciled", exact: true })).toBeVisible();
   await page.goto("./#budget/2030-01");
   await expect(available(page)).toContainText("$1,300.00");
   await expect(
@@ -175,6 +175,9 @@ test("bank rows match transactions typed in before the import", async ({ page })
   await openActivityMonth(page, "2030-01");
   await expect(activityRow(page, "Hardware")).toHaveCount(1);
   await expect(activityRow(page, "Withdrawal Debit Card HARDWARE STORE")).toHaveCount(0);
+  await expect(
+    activityRow(page, "Hardware").getByRole("img", { name: "Reconciled", exact: true }),
+  ).toBeVisible();
   await expect(activityRow(page, "Visa payment")).toHaveCount(1);
   await expect(activityRow(page, "Withdrawal ACH CARD PAYMENT")).toHaveCount(1);
   await goTo(page, "Accounts");

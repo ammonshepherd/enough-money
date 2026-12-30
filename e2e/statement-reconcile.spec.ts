@@ -113,7 +113,7 @@ test("suggests rows that explain the difference", async ({ page }) => {
   await form.getByLabel("Statement end date").fill("2030-01-31");
   const hints = form.getByRole("region", { name: "Why it may not match" });
   await expect(hints).toContainText(
-    "1 reconciled transaction after Jan 31 (−$5.00) isn’t counted in this statement.",
+    "1 reconciled transaction after Jan 31 (−$5.00) belongs to a later statement, so it isn’t counted in this one.",
   );
   await hints.getByText("Show it").click();
   await hints.getByRole("button", { name: "Mark it unreconciled" }).click();

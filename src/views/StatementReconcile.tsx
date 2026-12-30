@@ -236,8 +236,9 @@ function StatementHintsBox({
         <div className="statement-hint">
           <p>
             {countOf(later.rows.length, "reconciled transaction")} after {formatShortDay(endDate)} (
-            {formatSignedCents(later.total)}) {later.rows.length === 1 ? "isn’t" : "aren’t"} counted
-            in this statement.
+            {formatSignedCents(later.total)}) {later.rows.length === 1 ? "belongs" : "belong"} to a
+            later statement, so {later.rows.length === 1 ? "it isn’t" : "they aren’t"} counted in
+            this one.
           </p>
           <details>
             <summary>Show {later.rows.length === 1 ? "it" : "them"}</summary>

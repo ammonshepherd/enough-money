@@ -856,6 +856,49 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect((await load()).transactions.find((t) => t.id === tx.id)!.reconciled).toBe(true);
   });
 
+  it("marks imported and matched transactions reconciled, leaving dates a statement covers alone", async () => {
+    const { store, ids, save, prefix } = await setUp(makeStore);
+    const mine = async () =>
+      (await store.load())!.transactions.filter((t) => t.accountId === ids.checking);
+    const bankRow = (date: string, amount: number, matchId: string | null = null) => ({
+      date,
+      amount,
+      payee: prefix,
+      memo: "",
+      importKey: `fp:${prefix}|${date}|${amount}`,
+      isIncome: false,
+      matchId,
+    });
+    const marks = async () =>
+      Object.fromEntries((await mine()).map((t) => [t.amount, t.reconciled]));
+
+    // No statement yet: new and matched rows are both marked.
+    await save(ids.checking, -1_000, []); // typed, 2026-10-05
+    const typed = (await mine())[0]!;
+    await store.importTransactions(ids.checking, BATCH_FORMAT, [
+      bankRow("2026-10-06", -1_000, typed.id),
+      bankRow("2026-10-07", -2_000),
+    ]);
+    expect(await marks()).toEqual({ [-1_000]: true, [-2_000]: true });
+
+    // A statement through October 31 matched without the next ones.
+    await store.finishStatement(ids.checking, "2026-10-31", 97_000, []);
+    await save(ids.checking, -3_000, []);
+    const late = (await mine()).find((t) => t.amount === -3_000)!;
+    await store.importTransactions(ids.checking, BATCH_FORMAT, [
+      bankRow("2026-11-02", -3_000, late.id), // posted later, but keeps its own date
+      bankRow("2026-10-31", -4_000),
+      bankRow("2026-11-01", -5_000),
+    ]);
+    expect(await marks()).toEqual({
+      [-1_000]: true,
+      [-2_000]: true,
+      [-3_000]: false,
+      [-4_000]: false,
+      [-5_000]: true,
+    });
+  });
+
   it("puts only a card purchase without an envelope on card debt", async () => {
     const { store, householdId, ids, side, prefix } = await setUp(makeStore);
     const input = {

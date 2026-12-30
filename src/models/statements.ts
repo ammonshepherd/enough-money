@@ -67,6 +67,22 @@ export function latestStatement(
   return statementsOf(data, accountId).at(-1) ?? null;
 }
 
+/**
+ * Whether a CSV import marks a transaction dated `date` reconciled (decided
+ * in v0.73.1), like the import_transactions SQL function: yes, since it is on
+ * the bank's list, unless the account's latest statement already covers that
+ * date. Marking it then would break a statement that matched without it; it
+ * waits for the next one instead.
+ */
+export function reconciledByImport(
+  data: Pick<BudgetData, "statements">,
+  accountId: string,
+  date: IsoDate,
+): boolean {
+  const latest = latestStatement(data, accountId);
+  return latest === null || date > latest.endDate;
+}
+
 export interface StatementStatus {
   statement: AccountStatement;
   /** Whether the reconciled balance on its date still equals its balance. */
