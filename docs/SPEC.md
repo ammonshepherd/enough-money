@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.72.1.
+Version described: 0.73.0.
 
 ## 1. Purpose
 
@@ -193,7 +193,7 @@ visitors get nothing.
 | `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.                                                                                                                                                                                                    |
 | `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `categories` (envelopes)  | group, name, `position`, `card_account_id` (set on a card's payment envelope; unique per card), `due_day` (1–31 or null, v0.57.0; display only), and since v0.69.0 `due_repeat`, `due_every`, `due_day2`, `due_on` (how a due date repeats; a `due_day` alone is monthly; `categories_due_rule` checks each kind has exactly its columns). Deletable only with no transactions; deleting removes its months (their Assigned returns to Available to Assign). |
-| `category_months`         | (envelope, `YYYY-MM`) → `assigned` (may be negative after moves), `released` (≥ 0), `planned` (≥ 0).                                                                                                                                                                                                                                                                                                                                                         |
+| `category_months`         | (envelope, `YYYY-MM`) → `assigned` (may be negative after moves), `released` (negative when more was moved into Saved than released, v0.73.0), `planned` (≥ 0).                                                                                                                                                                                                                                                                                              |
 | `transactions`            | account, date, amount (≠ 0), payee (≤ 200), memo (≤ 500), `is_transfer`, `transfer_id`, `is_income`, `voided`, `source` (`manual`/`csv`), `import_key` (unique per account), `reconciled` (a mark only), `on_card_debt` (v0.61.0: a card purchase in no envelope carried as card debt, not to review; cleared when it stops being a card outflow).                                                                                                           |
 | `transaction_allocations` | transaction, envelope, amount. One row per envelope (several = a split), each envelope at most once, each with the transaction's sign. Must sum to the transaction amount (checked at commit). None for transfers, income or card credits; never to a payment envelope.                                                                                                                                                                                      |
 | `income_rules`            | `pattern` (2–100 chars), `account_id` (null = any account).                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -219,7 +219,7 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | Function                                                              | Does                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `create_household(name)`                                              | Creates a household and makes the caller its owner (refuses a second one), with the starter envelopes and `setup_step` 'setup' (v0.70.0): groups Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General).                                                                                                                                                                                                            |
-| `adjust_category_month(envelope, month, Δassigned, Δreleased)`        | Adds to (never overwrites) a month's Assigned/Released, creating the row.                                                                                                                                                                                                                                                                                                                                                                     |
+| `adjust_category_month(envelope, month, Δassigned, Δreleased)`        | Adds to (never overwrites) a month's Assigned/Released, creating the row. Either may end up negative (Released since v0.73.0).                                                                                                                                                                                                                                                                                                                |
 | `move_between_envelopes(from, to, month, amount)`                     | Moves Assigned between envelopes in one step.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `save_transaction(…, allocations, tag_ids, reconciled, on_card_debt)` | Creates/updates one non-transfer transaction and its allocations (≤ 50 lines of `{category_id, amount}`; empty = Uncategorized); turning a transfer side into an ordinary transaction releases the other side. `tag_ids` replaces its tags (null = keep). `reconciled` sets its mark (null = keep; new: off). `on_card_debt` (default false) only on a card purchase with no lines.                                                           |
 | `save_transfer(transfer_id, legs)`                                    | Saves both sides of a transfer (new rows or existing ones, e.g. an imported row being linked); sides the transfer no longer has are released. A side with `reconciled` (true or false) gets that mark, a side without it keeps its own (new: off). A side with `tag_ids` gets those tags; a side without keeps its own.                                                                                                                       |
@@ -328,6 +328,13 @@ These are implemented in `budgetMath.ts` and the controllers:
   `laterReleaseCuts`): each such month releases what it is short of less, so its Saved stays at $0.00 and
   its Remaining drops by the same; no money moves between envelopes.
 - **Release from Saved:** amount above 0 and at most Saved.
+- **Move to Saved** (v0.73.0, `savableFrom` in `budgetMath.ts`,
+  `docs/proposals/move-to-saved.md`): Remaining into the envelope's own
+  Saved, as a negative release. Above 0 and at most Remaining ("You can move
+  at most $X."), whatever later months released, since the envelope keeps the
+  money. Only in this month and later, never on a card's payment envelope.
+  Assigned can then go no lower than what was spent plus what was moved
+  ("Some is already spent or moved to Saved: …").
 - **Planned:** 0 or more; input only, except for the Expected income limit
   below.
 - **Expected income** (decided in v0.55.0, `planLeft`, `monthPlanView`
@@ -848,7 +855,8 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
     (`EditableTitle` in `src/views/components.tsx`);
   - "Remaining this month" (large), plus Short if overspent;
   - "Money flow this month" (v0.40.0, a bordered list): Assigned & moved,
-    Released from Saved, Refunded, Spent, then Remaining in bold under a
+    Released from Saved (or, when more went the other way, Moved to Saved
+    with a minus, v0.73.0), Refunded, Spent, then Remaining in bold under a
     line; each amount signed ("+$300.00", "−$187.06") in the text colour,
     so money moved out does not look like an error; released and refunded
     only when used. "Assigned & moved" because moves between envelopes are
@@ -871,9 +879,11 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
     screen, Sunday first, with its due days filled in and today ringed.
     Every pick is saved at once; picking a kind fills it in from what was
     there or from today (`startRule`). See §4 Envelope due dates;
-  - Saved: purple with sparkles and "Move some into Remaining…" (opens "Amount
-    to move into Remaining" + Move, i.e. Release from Saved); at $0.00 a quiet
-    "Nothing saved yet" panel;
+  - Saved: purple with sparkles, "Move some into Saved…" (v0.73.0, while
+    something is left, this month or later) and "Move some into Remaining…"
+    (Release from Saved). Each opens an amount and Move in its place, and
+    closes once moved. At $0.00 a quiet "Nothing saved yet" panel with only
+    the first;
   - the goal (v0.44.0, not on a card's payment envelope; see §4 Envelope
     goals): "Set a goal…" opens Goal amount and "Reach it by" (a date, today
     or later) with Save goal and Cancel. Once set: a ring filled to the
@@ -905,7 +915,8 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   ⟨name⟩: $X remaining") when some can be moved, and opens "Move money" (a
   dialog): "Move from ⟨name⟩", how much can be moved, "Amount to move"
   (starting at all that can be moved; first and selected, so typing replaces
-  it, since v0.71.2), then a "Move to" picker (Available to Assign first, then
+  it, since v0.71.2), then a "Move to" picker ("Saved, in ⟨name⟩" first, v0.73.0, which leaves
+  Assigned as it is; then Available to Assign, then
   every other envelope, payment envelopes included, each with "has $X").
   Moving lowers this envelope's Assigned and raises the other
   envelope's (`move_between_envelopes`), or returns the money to Available to

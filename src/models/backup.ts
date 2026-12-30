@@ -284,7 +284,7 @@ export function validateBackup(value: unknown): Backup {
     category_id: id,
     month: (v) => typeof v === "string" && isMonth(v),
     assigned: amount,
-    released: notNegative,
+    released: amount,
     planned: notNegative,
   });
   const transactions = rows<BackupTransaction>(value, "transactions", {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
-import { TO_AVAILABLE, type BudgetPageState as Page } from "../controllers/useBudgetPage";
+import { TO_AVAILABLE, TO_SAVED, type BudgetPageState as Page } from "../controllers/useBudgetPage";
 import type { EnvelopeRow } from "../models/budgetMath";
 import { centsToInput, formatCents } from "../models/money";
 import { ErrorMessage, Money } from "./components";
@@ -9,8 +9,9 @@ import { AmountInput } from "./AmountInput";
 
 /**
  * Opened by tapping what is left in an envelope row: moves some of it to
- * another envelope, or back to Available to Assign. The envelope's
- * Assigned goes down by the amount and the other envelope's goes up. The
+ * its own Saved (v0.73.0; Assigned stays as it is), to another envelope, or
+ * back to Available to Assign. For those two the envelope's Assigned goes
+ * down by the amount, and the other envelope's goes up. The
  * amount comes first, as in the transaction form (v0.71.2).
  */
 export function MoveFromEnvelope({
@@ -25,8 +26,14 @@ export function MoveFromEnvelope({
   const most = page.movable(from.id);
   const [toId, setToId] = useState("");
   const [amount, setAmount] = useState(() => centsToInput(most));
+  const toSaved = toId === TO_SAVED;
   const save = useAsyncAction(page.moveFromEnvelope);
   const options: PickerOption[] = [
+    {
+      value: TO_SAVED,
+      label: `Saved, in ${from.name}`,
+      detail: `has ${formatCents(from.saved)}`,
+    },
     {
       value: TO_AVAILABLE,
       label: "Available to Assign",
@@ -52,7 +59,10 @@ export function MoveFromEnvelope({
         <h2>Move from {from.name}</h2>
       </div>
       <p className="assign-form-note">
-        <Money cents={most} /> can be moved. Its Assigned goes down by the amount.
+        <Money cents={toSaved ? page.savable(from.id) : most} /> can be moved.{" "}
+        {toSaved
+          ? "It stays in this envelope, and its Assigned stays the same."
+          : "Its Assigned goes down by the amount."}
       </p>
       <label className="field">
         Amount to move

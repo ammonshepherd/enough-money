@@ -175,6 +175,14 @@ test("the panel shows the month, then the chosen envelope", async ({ page }) => 
   await assigned.press("Enter");
   await expect(envelope(page, "Groceries").locator(".envelope-left")).toContainText("$200.00");
 
+  // Some of what is left moves into Saved from the panel (v0.73.0).
+  const saved = panel(page).getByRole("region", { name: "Saved" });
+  await saved.getByRole("button", { name: "Move some into Saved…" }).click();
+  await saved.getByLabel("Amount to move into Saved").fill("80");
+  await saved.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(saved.locator(".saved-panel-amount")).toHaveText("$80.00");
+  await expect(envelope(page, "Groceries").locator(".envelope-left")).toContainText("$120.00");
+
   // A watch-list entry opens its envelope; × goes back to the summary.
   await panel(page).getByRole("button", { name: "Close" }).click();
   await expect(panel(page)).toContainText("This month at a glance");

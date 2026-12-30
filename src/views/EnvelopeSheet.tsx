@@ -19,7 +19,7 @@ const STAR = "M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z";
 /**
  * Everything about one envelope this month, in a sheet at the bottom of the
  * screen: its group (to move it) and name (to rename), what is left and its money flow, the plan, Planned and Assigned to
- * edit, its due day, Saved with "Move some into Remaining…", its goal, and its transactions (tap one
+ * edit, its due day, Saved with "Move some into Saved…" and "Move some into Remaining…", its goal, and its transactions (tap one
  * to edit it).
  */
 export function EnvelopeSheet({
@@ -142,7 +142,7 @@ export function EnvelopeSheet({
             today={todayIso()}
             onSave={(due) => page.setDue(row.id, due)}
           />
-          <SavedPanel saved={row.saved} onMove={(text) => page.release(row.id, text)} />
+          <SavedPanel saved={row.saved} onRelease={(text) => page.release(row.id, text)} />
           <p className="empty-state">
             Card purchases move money in here from their envelopes; payments to the card (a Transfer
             on both accounts) take it out. Assign here to pay down the remaining debt.
@@ -213,7 +213,12 @@ export function EnvelopeSheet({
             onSave={(due) => page.setDue(row.id, due)}
           />
 
-          <SavedPanel saved={row.saved} onMove={(text) => page.release(row.id, text)} />
+          <SavedPanel
+            saved={row.saved}
+            onRelease={(text) => page.release(row.id, text)}
+            savable={page.savable(row.id)}
+            onSave={(text) => page.moveToSaved(row.id, text)}
+          />
 
           <GoalPanel
             envelopeName={row.name}
@@ -287,6 +292,7 @@ const FLOW_LABELS: Record<RemainingPart["label"], string> = {
   // Moves between envelopes are stored in Assigned too, so the name says both.
   assigned: "Assigned & moved",
   released: "Released from Saved",
+  saved: "Moved to Saved",
   refunded: "Refunded",
   spent: "Spent",
 };
@@ -408,57 +414,90 @@ function AmountField({
   );
 }
 
-/** Saved: purple with sparkles once above $0.00, with "Move some into Remaining…". */
-function SavedPanel({ saved, onMove }: { saved: number; onMove: (text: string) => Promise<void> }) {
-  const [moving, setMoving] = useState(false);
-  if (saved <= 0) {
-    return (
-      <section className="saved-panel empty" aria-label="Saved">
-        <span className="saved-panel-label">Saved</span>
-        <strong className="saved-panel-amount">
-          <Money cents={saved} />
-        </strong>
-        <p>Nothing saved yet. Whatever is left at the end of a month is saved here.</p>
-      </section>
-    );
-  }
+/**
+ * Saved: purple with sparkles once above $0.00. "Move some into Saved…" shows
+ * while there is something left to move in (`savable`; never on a card's
+ * payment envelope), "Move some into Remaining…" while something is saved.
+ */
+function SavedPanel({
+  saved,
+  onRelease,
+  savable = 0,
+  onSave,
+}: {
+  saved: number;
+  onRelease: (text: string) => Promise<void>;
+  savable?: number;
+  onSave?: (text: string) => Promise<void>;
+}) {
+  // Which way money is being moved: the open form takes its button's place.
+  const [moving, setMoving] = useState<"in" | "out" | null>(null);
+  /** Moves the amount, then closes the form; a refused amount keeps it open. */
+  const move = async (action: (text: string) => Promise<void>, text: string) => {
+    await action(text);
+    setMoving(null);
+  };
+  const empty = saved <= 0;
+  const canSave = onSave !== undefined && savable > 0;
   return (
-    <section className="saved-panel" aria-label="Saved">
-      <svg
-        className="saved-panel-star"
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path className="sparkle-gold" d={STAR} />
-      </svg>
-      <svg
-        className="saved-panel-star small"
-        width="10"
-        height="10"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path className="sparkle-lilac" d={STAR} />
-      </svg>
+    <section className={empty ? "saved-panel empty" : "saved-panel"} aria-label="Saved">
+      {!empty && (
+        <>
+          <svg
+            className="saved-panel-star"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path className="sparkle-gold" d={STAR} />
+          </svg>
+          <svg
+            className="saved-panel-star small"
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path className="sparkle-lilac" d={STAR} />
+          </svg>
+        </>
+      )}
       <span className="saved-panel-label">Saved</span>
       <strong className="saved-panel-amount">
         <Money cents={saved} />
       </strong>
-      <p>Left over from earlier months. It keeps growing until you choose to use it.</p>
-      {moving ? (
-        <SingleFieldForm
-          label="Amount to move into Remaining"
-          button="Move"
-          placeholder="0.00"
-          onSubmit={onMove}
-        />
-      ) : (
-        <button className="saved-panel-move" type="button" onClick={() => setMoving(true)}>
-          Move some into Remaining…
-        </button>
-      )}
+      <p>
+        {empty
+          ? `Nothing saved yet. Whatever is left at the end of a month is saved here${canSave ? ", or move some in now" : ""}.`
+          : "Set aside in this envelope. It keeps growing until you choose to use it."}
+      </p>
+      {canSave &&
+        (moving === "in" ? (
+          <SingleFieldForm
+            label="Amount to move into Saved"
+            button="Move"
+            placeholder="0.00"
+            onSubmit={(text) => move(onSave, text)}
+          />
+        ) : (
+          <button className="saved-panel-move" type="button" onClick={() => setMoving("in")}>
+            Move some into Saved…
+          </button>
+        ))}
+      {!empty &&
+        (moving === "out" ? (
+          <SingleFieldForm
+            label="Amount to move into Remaining"
+            button="Move"
+            placeholder="0.00"
+            onSubmit={(text) => move(onRelease, text)}
+          />
+        ) : (
+          <button className="saved-panel-move" type="button" onClick={() => setMoving("out")}>
+            Move some into Remaining…
+          </button>
+        ))}
     </section>
   );
 }

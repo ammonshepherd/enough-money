@@ -171,7 +171,10 @@ export interface DataStore {
   /** Saves a new order. The list names every envelope of the group once, top first. */
   reorderEnvelopes(groupId: string, envelopeIds: string[]): Promise<void>;
 
-  /** Adds to (not replaces) an envelope's Assigned and Released for a month. */
+  /**
+   * Adds to (not replaces) an envelope's Assigned and Released for a month.
+   * Either may end up negative: Released does when money is moved into Saved.
+   */
   adjustEnvelopeMonth(
     envelopeId: string,
     month: Month,

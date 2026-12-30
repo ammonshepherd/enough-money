@@ -26,11 +26,12 @@ export function planCheck(row: EnvelopeRow): PlanCheck {
 /**
  * The amounts that make up Remaining, in order, as the sheet spells it out
  * ("$300.00 assigned + $20.00 released − $187.06 spent"). Assigned and Spent
- * always show; Released and Refunded only when used.
- * Their signed sum is Remaining: Assigned + Released + Refunded − Spent.
+ * always show; Released and Refunded only when used, and "saved" in place of
+ * Released when more was moved into Saved than released this month (v0.73.0).
+ * Their signed sum is Remaining: Assigned + Released − Saved + Refunded − Spent.
  */
 export interface RemainingPart {
-  label: "assigned" | "released" | "refunded" | "spent";
+  label: "assigned" | "released" | "saved" | "refunded" | "spent";
   amount: Cents;
   /** Whether the part takes away from Remaining. */
   subtract: boolean;
@@ -39,6 +40,7 @@ export interface RemainingPart {
 export function remainingParts(row: EnvelopeRow): RemainingPart[] {
   const parts: RemainingPart[] = [{ label: "assigned", amount: row.assigned, subtract: false }];
   if (row.released > 0) parts.push({ label: "released", amount: row.released, subtract: false });
+  if (row.released < 0) parts.push({ label: "saved", amount: -row.released, subtract: true });
   if (row.refunded > 0) parts.push({ label: "refunded", amount: row.refunded, subtract: false });
   parts.push({ label: "spent", amount: row.outflow, subtract: true });
   return parts;
