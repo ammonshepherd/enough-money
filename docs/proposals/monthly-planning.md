@@ -23,7 +23,7 @@ Three layouts were compared: one long page in place of the Budget page,
 three steps in an overlay, and extra figures on the Budget page itself. The
 owner chose the three steps.
 
-## What happens today (v0.73.0)
+## What happens today (v0.73.1)
 
 A month that opens with every Planned at $0.00 shows a "No plan for ⟨month⟩
 yet" card on the Budget page (`PlanStart` in
