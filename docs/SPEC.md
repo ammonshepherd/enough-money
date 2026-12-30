@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.72.0.
+Version described: 0.72.1.
 
 ## 1. Purpose
 
@@ -443,7 +443,18 @@ These are implemented in `budgetMath.ts` and the controllers:
   tick and a few words ("−$45.20 from Groceries", "$50.00 assigned to
   Groceries", "3 rows reconciled", "Renamed to Gas") shows at the top of
   the screen over everything, open dialogs and sheets included (a popover
-  in the browser's top layer), for 2.5 seconds, then fades. A new one
+  in the browser's top layer), for 2.5 seconds, then fades. When the action
+  moved money in or out of envelopes, it is a wider box with a row for each
+  under what happened (v0.72.1, `envelopesLeft`), like the Budget page's:
+  the envelope icon, its name and what it has left after the action (a
+  card's payment envelope: Available to pay); it then stays 4 seconds.
+  Those are the envelopes a transaction is in, was in before an edit or
+  delete, or was covered from (a card purchase leaves its card's payment
+  envelope out; a card payment shows it), and those assigned to, moved
+  between or released from Saved. The amounts are the transaction's month's
+  (the page's month on Budget), named above them unless it is the current
+  one; at most three envelopes, then "and 2 more envelopes". For selected rows, Envelope and Delete show it when the
+  rows are all in one month. A new one
   replaces it; tapping it takes it away; screen readers hear it (a live
   region). Controllers call `budget.notify` after the change. A
   transaction says its signed amount and where it went

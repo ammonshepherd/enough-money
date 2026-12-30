@@ -28,7 +28,7 @@ import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePla
 import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
-import { assignedNotice, countOf } from "../models/notices";
+import { assignedNotice, countOf, envelopesLeft } from "../models/notices";
 import { activeGoal, checkGoalDetails } from "../models/goals";
 import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
 import { budgetHref } from "../models/routes";
@@ -102,6 +102,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     return row;
   };
 
+  /** What these envelopes have left this month after a change, for its notice. */
+  const leftIn = (after: BudgetData | null, ...envelopeIds: string[]) =>
+    after ? envelopesLeft(after, month, envelopeIds) : null;
+
   /** Adds to an envelope's Assigned (negative takes back), within what is available and left. */
   const assignBy = async (envelopeId: string, amount: Cents) => {
     if (amount > view.assignable) {
@@ -113,11 +117,11 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     if (-amount > remaining) {
       throw new UserFacingError(`You can take back at most ${formatCents(remaining)}.`);
     }
-    await budget.change(
+    const after = await budget.change(
       (store) => store.adjustEnvelopeMonth(envelopeId, month, { assigned: amount }),
       (current) => withEnvelopeMonth(current, envelopeId, month, { assigned: amount }),
     );
-    budget.notify(assignedNotice(envelope(envelopeId).name, amount));
+    budget.notify(assignedNotice(envelope(envelopeId).name, amount), leftIn(after, envelopeId));
   };
 
   /**
@@ -373,15 +377,15 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
         throw new UserFacingError(`You can move at most ${formatCents(most)}.`);
       }
       if (toId === TO_AVAILABLE) {
-        await budget.change(
+        const after = await budget.change(
           (store) => store.adjustEnvelopeMonth(fromId, month, { assigned: -amount }),
           (current) => withEnvelopeMonth(current, fromId, month, { assigned: -amount }),
         );
-        budget.notify(`Moved ${formatCents(amount)} to Available to Assign`);
+        budget.notify(`Moved ${formatCents(amount)} to Available to Assign`, leftIn(after, fromId));
         return;
       }
       envelope(toId);
-      await budget.change(
+      const after = await budget.change(
         (store) => store.moveBetweenEnvelopes(fromId, toId, month, amount),
         (current) =>
           withEnvelopeMonth(
@@ -391,7 +395,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
             { assigned: amount },
           ),
       );
-      budget.notify(`Moved ${formatCents(amount)} to ${envelope(toId).name}`);
+      budget.notify(
+        `Moved ${formatCents(amount)} to ${envelope(toId).name}`,
+        leftIn(after, fromId, toId),
+      );
     },
 
     /** Moves money from this envelope's Saved into Remaining. */
@@ -400,10 +407,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       const saved = Math.max(0, envelope(envelopeId).saved);
       if (amount <= 0) throw new UserFacingError("Enter an amount above zero to release.");
       if (amount > saved) throw new UserFacingError(`Only ${formatCents(saved)} is saved.`);
-      await budget.change((store) =>
+      const after = await budget.change((store) =>
         store.adjustEnvelopeMonth(envelopeId, month, { released: amount }),
       );
-      budget.notify(`Released ${formatCents(amount)} from Saved`);
+      budget.notify(`Released ${formatCents(amount)} from Saved`, leftIn(after, envelopeId));
     },
 
     /**
@@ -450,11 +457,11 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
             : "Some is already spent";
         throw new UserFacingError(`${reason}: Assigned can go no lower than ${lowest}.`);
       }
-      await budget.change(
+      const after = await budget.change(
         (store) => store.adjustEnvelopeMonth(envelopeId, month, { assigned: change }),
         (current) => withEnvelopeMonth(current, envelopeId, month, { assigned: change }),
       );
-      if (announce) budget.notify(assignedNotice(row.name, change));
+      if (announce) budget.notify(assignedNotice(row.name, change), leftIn(after, envelopeId));
     },
 
     addEnvelope: async (groupId: string, name: string) => {
