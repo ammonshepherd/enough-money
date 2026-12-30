@@ -284,7 +284,9 @@ export interface DataStore {
    * All or nothing: adds imported rows to an open account as Uncategorized,
    * skipping any whose import key the account already has, matches rows with
    * a `matchId` to that typed-in transaction (it takes the import key and
-   * keeps the rest), and saves the column mapping on the account. A match
+   * keeps the rest), and saves the column mapping on the account. Both kinds
+   * are marked reconciled, except ones dated on or before the account's latest
+   * statement, which keep the mark they had (`reconciledByImport`). A match
    * that no longer fits (edited, deleted or matched meanwhile) fails the
    * whole import. Resolves to how many rows were added or matched.
    */

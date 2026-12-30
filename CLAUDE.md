@@ -298,11 +298,15 @@ non-card budget balances − all envelope money (P included)`.
   month record, spending that month, or money in Saved/Remaining; never-used
   envelopes always show). Others sit behind a "show unused" toggle. Money is
   never hidden. Rule lives in `envelopeInUse` in `budgetMath.ts`.
-- Imported transactions arrive Uncategorized (to review), except card credits.
+- Imported transactions arrive Uncategorized (to review), except card credits,
+  and reconciled (decided in v0.73.1, `reconciledByImport` in
+  `statements.ts`): new rows and matched ones, since the bank lists them.
+  One dated on or before the account's latest statement keeps the mark it
+  had (a matched one goes by its own date), so that statement still matches.
 - A new bank row matching a transaction typed into the same account (same
   amount, within 10 days, `findImportMatches` in `transactionImport.ts`) is
   matched instead of added: the typed transaction takes the row's import key
-  (cleared) and keeps everything entered. The preview lists matches with a
+  (reconciled) and keeps everything entered. The preview lists matches with a
   Match checkbox (deselected = import as new).
 - The Budget page is for envelopes (layout decided in v0.16.0, revised in
   v0.24.0, `docs/mockups/budget-screen.html`): no page title or summary
@@ -549,8 +553,8 @@ non-card budget balances − all envelope money (P included)`.
   lock on edits, no budget math). It has two states on purpose (decided
   2026-12-10): reconciled, meaning on a bank statement, or not, meaning
   not on one yet or still pending. There is no separate "cleared" state
-  as other budgeting apps have; Finish in the Reconcile sheet sets the
-  mark. Statement reconciliation (decided in
+  as other budgeting apps have; a CSV import (v0.73.1) and Finish in the
+  Reconcile sheet set the mark. Statement reconciliation (decided in
   v0.66.0, `src/models/statements.ts`, display only, no budget math):
   an open account's Reconcile button opens one sheet with the
   statement's end date and ending balance (a card's as owed), its rows not

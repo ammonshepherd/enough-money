@@ -12,7 +12,10 @@
  * A bank row that matches a transaction the user typed into the account
  * (same amount, dated within IMPORT_MATCH_DAYS) is matched to it instead of
  * being added again: the typed transaction takes the row's import key, so it
- * counts as imported (cleared), and keeps everything the user entered.
+ * counts as imported, and keeps everything the user entered.
+ *
+ * Saving marks new and matched transactions reconciled (`reconciledByImport`
+ * in statements.ts, v0.73.1).
  */
 import { CsvError, type CsvRow } from "./csv";
 import { incomeRuleFor } from "./incomeRules";
