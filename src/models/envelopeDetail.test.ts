@@ -40,6 +40,14 @@ describe("remainingParts", () => {
     ).toEqual(["assigned", "released", "refunded", "spent"]);
   });
 
+  it("shows money moved into Saved as taken away", () => {
+    expect(remainingParts(row({ assigned: 30_000, released: -5_000, outflow: 12_000 }))).toEqual([
+      { label: "assigned", amount: 30_000, subtract: false },
+      { label: "saved", amount: 5_000, subtract: true },
+      { label: "spent", amount: 12_000, subtract: true },
+    ]);
+  });
+
   it("adds up to Remaining", () => {
     const data: BudgetData = {
       household: { id: "h", name: "Home", setupStep: "done" },

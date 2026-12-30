@@ -554,9 +554,6 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
 
     async adjustEnvelopeMonth(envelopeId, month, change) {
       const record = envelopeMonth(envelopeId, month);
-      if (record.released + (change.released ?? 0) < 0) {
-        throw new UserFacingError("Released from Saved can’t go below $0.00.");
-      }
       record.assigned += change.assigned ?? 0;
       record.released += change.released ?? 0;
     },

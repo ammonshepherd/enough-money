@@ -18,7 +18,11 @@ export interface EnvelopeMonthInput {
   month: Month;
   /** Money assigned from Available to Assign this month. */
   assigned: Cents;
-  /** Money moved from this envelope's Saved into Remaining this month. */
+  /**
+   * Money moved from this envelope's Saved into Remaining this month, less
+   * what was moved the other way. Below $0.00 (v0.73.0): more was moved into
+   * Saved than released.
+   */
   released: Cents;
   /** Money spent from the envelope this month, net of refunds (positive = spent). */
   spent: Cents;
@@ -80,9 +84,6 @@ export function computeEnvelopeMonth(
   assertCents(released, "released");
   assertCents(spent, "spent");
   assertCents(savedAtStart, "savedAtStart");
-  if (released < 0) {
-    throw new RangeError(`released must not be negative (got ${released}) in ${month}`);
-  }
 
   const remaining = assigned + released - spent;
   const saved = savedAtStart - released;
@@ -766,6 +767,16 @@ export function envelopeLeft(row: EnvelopeRow): Cents {
 export function movableFrom(row: EnvelopeRow): Cents {
   if (row.card) return 0;
   return givable(row);
+}
+
+/**
+ * How much of an envelope's Remaining can be moved into its own Saved
+ * without waiting for the month to end (v0.73.0): all of it. The envelope
+ * keeps the money, so unlike movableFrom no later month limits it. A card's
+ * payment envelope gives nothing: it shows Saved and Remaining as one amount.
+ */
+export function savableFrom(row: Pick<EnvelopeRow, "remaining" | "card">): Cents {
+  return row.card ? 0 : Math.max(0, row.remaining);
 }
 
 /**

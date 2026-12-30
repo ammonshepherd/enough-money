@@ -376,6 +376,11 @@ div.sheet-field .sheet-field-value {
   background: var(--brand-tint);
 }
 
+.saved-panel.empty .saved-panel-move {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
 .saved-panel.empty .saved-panel-label,
 .saved-panel.empty p {
   color: var(--saved-quiet);

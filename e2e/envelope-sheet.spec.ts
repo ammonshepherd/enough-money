@@ -348,6 +348,45 @@ test("Saved can be moved into Remaining from the sheet", async ({ page }) => {
   await expect(available(page)).toContainText("$950.00");
 });
 
+test("Remaining can be moved into Saved from the sheet, and back", async ({ page }) => {
+  await newAccount(page, "Checking", "1000");
+  await addGroupWithEnvelopes(page, "Often", ["Gifts"]);
+  let sheet = await openEnvelope(page, "Gifts");
+  const saved = sheet.getByRole("region", { name: "Saved" });
+  // Nothing left: nothing to move in.
+  await expect(saved.getByRole("button")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await editCell(page, "Gifts", "assigned", "50");
+  sheet = await openEnvelope(page, "Gifts");
+  await saved.getByRole("button", { name: "Move some into Saved…" }).click();
+  const amount = saved.getByLabel("Amount to move into Saved");
+  await amount.fill("60");
+  await saved.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(saved.getByRole("alert")).toHaveText("You can move at most $50.00.");
+  await amount.fill("20");
+  await saved.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.locator(".notice-text")).toHaveText("Moved $20.00 to Saved");
+  await expect(saved.locator(".saved-panel-amount")).toHaveText("$20.00");
+  await expect(sheet.locator(".sheet-hero-amount")).toHaveText("$30.00");
+  const flow = sheet.getByRole("region", { name: "Money flow this month" });
+  await expect(flow.locator(".money-flow-line")).toHaveText([
+    "Assigned & moved+$50.00",
+    "Moved to Saved−$20.00",
+    "Spent$0.00",
+    "Remaining$30.00",
+  ]);
+  await expect(available(page)).toContainText("$950.00");
+
+  // Back again: the month is as it was.
+  await saved.getByRole("button", { name: "Move some into Remaining…" }).click();
+  await saved.getByLabel("Amount to move into Remaining").fill("20");
+  await saved.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(saved).toContainText("Nothing saved yet");
+  await expect(sheet.locator(".sheet-hero-amount")).toHaveText("$50.00");
+  await expect(flow.locator(".money-flow-line")).toHaveCount(3);
+});
+
 test("an envelope is deleted from its sheet", async ({ page }) => {
   await newAccount(page, "Checking", "100");
   await addGroupWithEnvelopes(page, "Everyday", ["Old", "Keep"]);

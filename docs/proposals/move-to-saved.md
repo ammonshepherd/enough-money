@@ -1,7 +1,6 @@
 # Proposal: moving Remaining into Saved at any time
 
-Status: **approved 2026-12-26, not built yet.** It changes a budget rule, so
-it is a feature version (y).
+Status: **decided 2026-12-26, shipped in v0.73.0.**
 
 ## The request
 
