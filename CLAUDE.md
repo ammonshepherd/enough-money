@@ -131,6 +131,12 @@ Saved(M+1)   = Saved(M) − Released(M) + Remaining(M)              (accumulates
 Envelope money = Saved + Remaining
 ```
 
+- Released from Saved may be below $0.00 (decided in v0.73.0,
+  `docs/proposals/move-to-saved.md`): money moved from Remaining into the
+  envelope's own Saved without waiting for the month to end, in this month
+  or a later one, at most Remaining (`savableFrom` in `budgetMath.ts`),
+  never for a card's payment envelope. Envelope money, Available to Assign
+  and every later month stay the same. One net figure a month.
 - Saved is a reserve. It is only spendable after the user releases it into
   Remaining through a prompt.
 - Planned is user input only; it affects no other number. Since v0.55.0 a
@@ -355,8 +361,9 @@ non-card budget balances − all envelope money (P included)`.
   hint only: not overspending).
   Refunded (only when above $0.00) and Short (if overspent) sit on a line
   below. Tapping what is left (decided in v0.31.0) opens "Move money": an
-  amount goes to another envelope's Assigned or back to Available to
-  Assign, lowering this envelope's Assigned; at most Remaining
+  amount goes to this envelope's own Saved (v0.73.0; Assigned stays), or to
+  another envelope's Assigned or back to Available to Assign, lowering this
+  envelope's Assigned; at most Remaining
   (`movableFrom`; refunds, v0.38.0, and money released from Saved, v0.40.0,
   can be passed on even below $0.00 Assigned), only in
   this month and later (`canMoveIn`), never from a card's payment envelope
@@ -365,12 +372,12 @@ non-card budget balances − all envelope money (P included)`.
   on-screen keyboard leaves, v0.67.1, scrolling the field typed in into
   sight and never sideways or the page behind it, v0.69.1): group (a picker that moves the envelope to another group) and
   name (renamed with its pencil button), Remaining this month with "Money flow this month" (v0.40.0: Assigned &
-  moved, Released from Saved, Refunded when above $0.00, Spent, then
+  moved, Released from Saved (or Moved to Saved), Refunded when above $0.00, Spent, then
   Remaining, each signed; "Assigned & moved" because moves are stored in
   Assigned), the plan
   line (under/on/over Planned), Planned and Assigned fields (same rules as the
-  cells), Spent, the purple Saved panel with "Move some into Remaining…"
-  (Release from Saved), this month's transactions in the envelope (tapping
+  cells), Spent, the purple Saved panel with "Move some into Saved…"
+  (v0.73.0) and "Move some into Remaining…" (Release from Saved), this month's transactions in the envelope (tapping
   one opens the transaction edit dialog over the sheet), and Delete
   envelope. Spent shown = max(0, net spent); Refunded =
   refunds beyond the month's spending (`outflow` / `refunded` in

@@ -70,6 +70,30 @@ test("money can go back to Available to Assign", async ({ page }) => {
   await expect(available(page)).toContainText("$940.00");
 });
 
+test("money can move into the envelope's own Saved", async ({ page }) => {
+  await moveButton(page, "Groceries").click();
+  const dialog = page.getByRole("dialog", { name: "Move money" });
+  const picker = dialog.getByLabel("Move to");
+  await picker.click();
+  // Its own Saved comes first.
+  await expect(dialog.getByRole("option").first()).toHaveText("Saved, in Groceries has $0.00");
+  await dialog.getByRole("option").first().click();
+  await expect(dialog).toContainText("its Assigned stays the same");
+  await dialog.getByLabel("Amount to move").fill("40");
+  await dialog.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(envelope(page, "Groceries").locator(".envelope-remaining")).toHaveText("$60.00");
+  await expect(envelope(page, "Groceries")).toContainText("$40.00");
+  await expectAssigned(page, "Groceries", "$100.00");
+  await expect(available(page)).toContainText("$900.00");
+
+  // Next month starts with the whole $100 in Saved, as if nothing had moved.
+  await page.getByRole("link", { name: "Next month" }).click();
+  const sheet = await openEnvelope(page, "Groceries");
+  await expect(sheet.locator(".saved-panel-amount")).toHaveText("$100.00");
+});
+
 test("money released from Saved can move to another envelope", async ({ page }) => {
   // Next month, last month's $100 in Groceries is Saved and nothing is left yet.
   await page.getByRole("link", { name: "Next month" }).click();

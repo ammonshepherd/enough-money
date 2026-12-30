@@ -15,6 +15,7 @@ import {
   groupLeft,
   isMonth,
   movableFrom,
+  savableFrom,
   overAssigned,
   spentFromAmounts,
   buildBudgetMonth,
@@ -100,10 +101,27 @@ describe("computeEnvelopeMonth", () => {
     expect(m.envelopeMoney).toBe(100);
   });
 
-  it("rejects a negative release", () => {
-    expect(() =>
-      computeEnvelopeMonth({ month: "2026-10", assigned: 0, released: -1, spent: 0 }, 100),
-    ).toThrow(RangeError);
+  it("moves Remaining into Saved with a negative release, ending the month the same", () => {
+    const month = { month: "2026-10", assigned: 30_000, spent: 12_000 };
+    const waited = computeEnvelopeMonth({ ...month, released: 0 }, 1_000);
+    const moved = computeEnvelopeMonth({ ...month, released: -5_000 }, 1_000);
+    expect([waited.remaining, waited.saved]).toEqual([18_000, 1_000]);
+    expect([moved.remaining, moved.saved]).toEqual([13_000, 6_000]);
+    // The envelope holds the same money, and so does every later month.
+    expect(moved.envelopeMoney).toBe(waited.envelopeMoney);
+    expect(moved.savedNext).toBe(waited.savedNext);
+  });
+
+  it("covers later spending from money moved into Saved", () => {
+    const now = computeEnvelopeMonth(
+      { month: "2026-10", assigned: 10_000, released: -8_000, spent: 0 },
+      0,
+    );
+    expect(checkSpend(now, 5_000)).toMatchObject({
+      shortfall: 3_000,
+      fromSaved: 3_000,
+      stillShort: 0,
+    });
   });
 
   it("rejects amounts that are not whole cents", () => {
@@ -377,6 +395,15 @@ describe("envelopeLeft and groupLeft", () => {
     expect(movableFrom(row("partial", month(2_000, 0, 500)))).toBe(1_500);
   });
 
+  it("moves all of Remaining into Saved, whatever later months released", () => {
+    const later = { month: "2026-11", saved: 1_000 };
+    const food = row("food", { remaining: 4_000, later });
+    expect(movableFrom(food)).toBe(1_000);
+    expect(savableFrom(food)).toBe(4_000);
+    expect(savableFrom(row("short", { remaining: -500 }))).toBe(0);
+    expect(savableFrom(row("pay", { remaining: 5_000, card }))).toBe(0);
+  });
+
   it("allows moves only in this month and later", () => {
     expect(canMoveIn("2026-10", "2026-10")).toBe(true);
     expect(canMoveIn("2026-11", "2026-10")).toBe(true);
@@ -428,6 +455,17 @@ describe("laterReleaseCuts", () => {
       { month: "2026-11", amount: 1_000 },
       { month: "2026-12", amount: 5_000 },
     ]);
+  });
+
+  it("never undoes money a later month moved into Saved", () => {
+    // November moved $30 of its own $30 into Saved; October gives up $120.
+    const h = computeEnvelopeHistory([
+      { month: "2026-10", assigned: 10_000, released: 0, spent: 0 },
+      { month: "2026-11", assigned: 3_000, released: -3_000, spent: 0 },
+    ]);
+    // November's $130 in Saved can lose $120, but not $140.
+    expect(laterReleaseCuts(h, "2026-10", 12_000)).toBeNull();
+    expect(laterReleaseCuts(h, "2026-10", 14_000)).toBeNull();
   });
 
   it("is null when no later month needs it", () => {

@@ -11,6 +11,7 @@ import {
   incomeSuggestions,
   movableFrom,
   plannedRaiseAllowed,
+  savableFrom,
   visibleGroups,
   withEnvelopeMonth,
   withExpectedIncome,
@@ -60,6 +61,8 @@ function assignedTyped(text: string, current: Cents) {
 
 /** The move dialog's choice that sends money back to Available to Assign. */
 export const TO_AVAILABLE = "available-to-assign";
+/** The move dialog's choice that puts money in the envelope's own Saved. */
+export const TO_SAVED = "own-saved";
 
 /** The Budget page for one month: the numbers to show and what the user can do. */
 /** What the Budget page and its parts read and call. */
@@ -143,6 +146,25 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
   // Moves only in this month and later: a past move would change later months' Saved.
   const canMove = canMoveIn(month, currentMonth());
   const movable = (envelopeId: string) => (canMove ? movableFrom(envelope(envelopeId)) : 0);
+  const savable = (envelopeId: string) => (canMove ? savableFrom(envelope(envelopeId)) : 0);
+
+  /** Moves some of an envelope's Remaining into its own Saved (v0.73.0): a release the other way. */
+  const moveToSaved = async (envelopeId: string, text: string) => {
+    if (!canMove) {
+      throw new UserFacingError("Money can be moved only in this month or a later one.");
+    }
+    const amount = requireCents(text);
+    if (amount <= 0) throw new UserFacingError("Enter an amount above zero.");
+    const most = savable(envelopeId);
+    if (amount > most) {
+      throw new UserFacingError(`You can move at most ${formatCents(most)}.`);
+    }
+    const after = await budget.change((store) =>
+      store.adjustEnvelopeMonth(envelopeId, month, { released: -amount }),
+    );
+    budget.notify(`Moved ${formatCents(amount)} to Saved`, leftIn(after, envelopeId));
+  };
+
   /** What Pay card fills in for a card's payment envelope; 0 = no Pay card. */
   const payable = (envelopeId: string) =>
     cardPaymentAmount(envelope(envelopeId), month, currentMonth());
@@ -348,6 +370,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
      */
     movable,
 
+    /** How much can be moved into the envelope's own Saved; 0 in past months and for cards. */
+    savable,
+    moveToSaved,
+
     /**
      * Where money moved out of an envelope can go: Available to Assign, then
      * every other envelope (payment envelopes included), in group order.
@@ -361,14 +387,15 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
 
     /**
      * Moves an amount out of an envelope by lowering its Assigned, into
-     * another envelope's Assigned or back to Available to Assign. Never
-     * below $0.00 left or assigned.
+     * another envelope's Assigned or back to Available to Assign, or into
+     * its own Saved, which leaves Assigned as it is. Never below $0.00 left.
      */
     moveFromEnvelope: async (fromId: string, toId: string, text: string) => {
       if (!canMove) {
         throw new UserFacingError("Money can be moved only in this month or a later one.");
       }
       if (!toId) throw new UserFacingError("Choose where to move it.");
+      if (toId === TO_SAVED) return moveToSaved(fromId, text);
       if (toId === fromId) throw new UserFacingError("Choose a different envelope.");
       const amount = requireCents(text);
       if (amount <= 0) throw new UserFacingError("Enter an amount above zero.");
@@ -454,7 +481,9 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
         const reason =
           row.later && givable(row) < Math.max(0, row.remaining)
             ? `${formatMonth(row.later.month)} already released some of it from Saved`
-            : "Some is already spent";
+            : row.released < 0
+              ? "Some is already spent or moved to Saved"
+              : "Some is already spent";
         throw new UserFacingError(`${reason}: Assigned can go no lower than ${lowest}.`);
       }
       const after = await budget.change(

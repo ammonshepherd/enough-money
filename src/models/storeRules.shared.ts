@@ -564,7 +564,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
     await store.deleteEnvelope(ids.b);
   });
 
-  it("undoes a month's release from Saved, never below $0.00", async () => {
+  it("releases from Saved, undoes it, and moves Remaining into Saved (below $0.00)", async () => {
     const { store, ids } = await setUp(makeStore);
     const released = async (month: string) =>
       (await store.load())!.envelopeMonths.find((m) => m.envelopeId === ids.a && m.month === month)
@@ -575,10 +575,11 @@ export function storeRuleTests(makeStore: StoreFactory) {
     expect(await released("2026-12")).toBe(5_000);
     await store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -5_000 });
     expect(await released("2026-12")).toBe(0);
-    await rejects(store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -1 }), /can’t go below/);
-    // A month with no record yet has released nothing to take back.
-    await rejects(store.adjustEnvelopeMonth(ids.a, "2027-01", { released: -1 }), /can’t go below/);
-    expect(await released("2026-12")).toBe(0);
+    // Moving Remaining into Saved (v0.73.0) takes it below $0.00, a month with no record too.
+    await store.adjustEnvelopeMonth(ids.a, "2026-12", { released: -1_500 });
+    expect(await released("2026-12")).toBe(-1_500);
+    await store.adjustEnvelopeMonth(ids.a, "2027-01", { released: -200 });
+    expect(await released("2027-01")).toBe(-200);
   });
 
   it("refuses a reorder made from an out-of-date list", async () => {

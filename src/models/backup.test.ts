@@ -177,6 +177,12 @@ describe("validateBackup", () => {
     refuses((b) => (b.household.name = " "), "household name");
   });
 
+  it("takes a month with money moved into Saved (Released below $0.00)", () => {
+    const data = sample();
+    data.category_months[0]!.released = -5_000;
+    expect(validateBackup(data).category_months[0]!.released).toBe(-5_000);
+  });
+
   it("checks each field's type and limits", () => {
     refuses((b) => (b.transactions[0]!.amount = 0), "bad amount");
     refuses((b) => (b.transactions[0]!.amount = 1.5), "bad amount");

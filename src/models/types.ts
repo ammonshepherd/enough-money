@@ -71,6 +71,7 @@ export interface EnvelopeMonthRecord {
   envelopeId: string;
   month: string;
   assigned: Cents;
+  /** From Saved into Remaining; negative when more went into Saved (v0.73.0). */
   released: Cents;
   planned: Cents;
 }
