@@ -15,6 +15,10 @@ envelopes, usually last month's. Then, for each envelope, see what was spent
 last month and the 3-month average beside a field for the amount. A Save
 button makes it the month's plan. A month with no plan shows this screen.
 
+Added on 2026-12-30: when an envelope has a goal dated in that month or
+later, show it, and how much to plan this month to reach it when the same
+amount goes in every month until the goal's date.
+
 Three layouts were compared: one long page in place of the Budget page,
 three steps in an overlay, and extra figures on the Budget page itself. The
 owner chose the three steps.
@@ -73,7 +77,9 @@ saves as it is made.
   are left out, as they have no Planned.
 - Selected at the start: the envelopes with a Planned above $0.00 or any
   spending in the **last planned month**, which is the latest earlier month
-  that has a plan (normally last month). "Select all" selects the rest.
+  that has a plan (normally last month), and every envelope with a goal to
+  save for (below). "Select all" selects the rest.
+- An envelope with such a goal says so: "Goal by Jun 2027".
 - Leaving an envelope out affects only this month's plan. The envelope is not
   deleted, and the Budget page still shows it if it is in use that month
   (`envelopeInUse`: money is never hidden).
@@ -93,6 +99,11 @@ saves as it is made.
 - Amounts start from the last planned month's Planned. **Fill amounts from**
   replaces all of them: that month's plan, last month's spending, the 3-month
   average, or Blank. If an amount was typed by hand, it asks first.
+- **Goals:** an envelope with a goal to save for shows it under its figures:
+  "Goal $500.00 by May 2027" and "Plan $60.00 a month". Tapping the second
+  line puts that amount in the field. It gets a check mark once the amount is
+  at least that much. It is only a suggestion: nothing is filled in by
+  itself, and a plan below it can be saved.
 - **Save plan** needs at least one amount above $0.00 and is off while the
   plan is over the Expected income. Money may be left to plan. (First-time
   setup needs exactly $0.00 left; that does not change.)
@@ -118,6 +129,26 @@ Both figures are display only and are worked out in `budgetMath.ts`.
   example, a $540.00 car insurance bill with $450.00 released from Saved
   shows as $540.00 but fills in $90.00.
 
+### What a goal needs this month
+
+- **Which goals:** the envelope's active goal (`activeGoal`) when its date is
+  in the month being planned or later. A goal the envelope's money already
+  reaches says "Goal $500.00 reached", with no amount.
+- **The amount:** (goal − what the envelope is expected to hold when the month
+  begins) ÷ the months from this one through the goal's month, both included,
+  rounded up to the cent. For example, $500.00 by May with $200.00 already in
+  the envelope leaves $300.00 over January to May, so $60.00 a month.
+- **What it is expected to hold** starts from the envelope's money (Saved and
+  Remaining). When planning ahead, each month before the planned one that has
+  not finished counts its Planned if that is more than its Assigned.
+  Otherwise, money already planned for December would be asked for again in
+  January.
+- For today's month this is the same share the envelope sheet shows
+  (`thisMonth.share` in `goalProgress`, decided in v0.68.4), so the two never
+  disagree. It extends that rule to later months and does not change it.
+- The amount is what must stay in the envelope. If the envelope will also be
+  spent from that month, plan that spending on top.
+
 ### Saving
 
 - Save plan stores the Expected income, the Planned of every selected
@@ -137,7 +168,7 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 ## What does not change
 
 - **Budget math:** none. Planned and Expected income affect no other number,
-  and planning assigns no money.
+  and planning assigns no money. Goals stay display only.
 - **Database:** no migration. Saving uses `setPlannedAmounts` and
   `setExpectedIncome`, which exist.
 - **The limit on Planned** is the same (`plannedRaiseAllowed`). Today a copy
@@ -151,12 +182,13 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 - `src/models/monthPlanning.ts`: the draft (income, selected envelopes,
   amounts), what it starts with, each fill, and when each step is ready.
 - `src/models/budgetMath.ts`: last month's spending, the average and the part
-  from Saved, with unit tests.
+  from Saved, and what a goal needs in a later month, with unit tests.
 - `src/controllers/usePlanMonth.ts` and `src/views/PlanMonthOverlay.tsx`. The
   shell (heading, steps, bottom bar) is shared with `SetupOverlay`.
 - `PlanStart` becomes the short card; copying from it is removed.
 - Tests: unit tests for the figures (a bill partly from Saved, refunds, a
-  month still going on, a new budget, planning two months ahead) and the
+  month still going on, a new budget, planning two months ahead, a goal in the planned month, a
+  goal already reached, a goal in today's month matching the sheet) and the
   draft; UI tests on phone and desktop for the whole walk-through, Not now,
   a reopened draft and a plan over its income.
 - It is a feature version, with CLAUDE.md, SPEC.md and a what's new note
