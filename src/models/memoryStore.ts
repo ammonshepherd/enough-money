@@ -47,7 +47,7 @@ import {
 } from "./signInDetails";
 import { MAX_SPLIT_LINES } from "./splits";
 import { STARTER_ENVELOPES } from "./starterEnvelopes";
-import { finishProblem, STATEMENT_MESSAGES } from "./statements";
+import { finishProblem, reconciledByImport, STATEMENT_MESSAGES } from "./statements";
 import {
   MAX_TAGS_PER_TRANSACTION,
   checkTagNameFree,
@@ -706,6 +706,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       }
       for (const { tx, importKey } of matches) {
         tx.importKey = importKey;
+        // By its own date, which it keeps. One already reconciled stays so.
+        tx.reconciled ||= reconciledByImport(b, accountId, tx.date);
         keys.add(importKey);
       }
       let added = matches.length;
@@ -727,7 +729,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
           voided: false,
           allocations: [],
           importKey: row.importKey,
-          reconciled: false,
+          reconciled: reconciledByImport(b, accountId, row.date),
           tagIds: [],
         });
         added++;

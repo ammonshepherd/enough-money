@@ -183,6 +183,7 @@ describe("memory store import matching", () => {
     expect(data.transactions.find((t) => t.id === typed.id)).toEqual({
       ...typed,
       importKey: "id:1",
+      reconciled: true,
     });
 
     // A match that no longer fits (already matched, or gone) saves nothing.

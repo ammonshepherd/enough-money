@@ -375,7 +375,7 @@ function SkippedList({ label, rows }: { label: string; rows: SkippedImportRow[] 
 
 /**
  * Bank rows that match a typed-in transaction. Matched, the typed transaction
- * becomes the bank's (cleared) and keeps what was entered; unticked, the row
+ * becomes the bank's (reconciled) and keeps what was entered; unticked, the row
  * is imported as a new transaction.
  */
 function MatchList({ matches, io }: { matches: ImportMatch[]; io: Import }) {

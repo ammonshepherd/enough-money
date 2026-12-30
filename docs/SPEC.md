@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.73.0.
+Version described: 0.73.1.
 
 ## 1. Purpose
 
@@ -223,7 +223,7 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `move_between_envelopes(from, to, month, amount)`                     | Moves Assigned between envelopes in one step.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `save_transaction(…, allocations, tag_ids, reconciled, on_card_debt)` | Creates/updates one non-transfer transaction and its allocations (≤ 50 lines of `{category_id, amount}`; empty = Uncategorized); turning a transfer side into an ordinary transaction releases the other side. `tag_ids` replaces its tags (null = keep). `reconciled` sets its mark (null = keep; new: off). `on_card_debt` (default false) only on a card purchase with no lines.                                                           |
 | `save_transfer(transfer_id, legs)`                                    | Saves both sides of a transfer (new rows or existing ones, e.g. an imported row being linked); sides the transfer no longer has are released. A side with `reconciled` (true or false) gets that mark, a side without it keeps its own (new: off). A side with `tag_ids` gets those tags; a side without keeps its own.                                                                                                                       |
-| `import_transactions(account, format, rows)`                          | Inserts imported rows (≤ 2000) as `source='csv'`, skipping existing `import_key`s, applies `is_income` (never on cards or tracking accounts); a row with `match_id` gives that typed-in transaction its `import_key` (and `source='csv'`) instead, all or nothing; saves the account's `import_format`, returns how many were added or matched.                                                                                               |
+| `import_transactions(account, format, rows)`                          | Inserts imported rows (≤ 2000) as `source='csv'`, skipping existing `import_key`s, applies `is_income` (never on cards or tracking accounts); a row with `match_id` gives that typed-in transaction its `import_key` (and `source='csv'`) instead, all or nothing; marks both `reconciled` (§6 step 8); saves the account's `import_format`, returns how many were added or matched.                                                          |
 | `import_envelope_plan(household, month, rows)`                        | Creates missing groups/envelopes (names match ignoring case) and sets Planned for the month (≤ 500 rows).                                                                                                                                                                                                                                                                                                                                     |
 | `mark_income(ids)`                                                    | Marks plain Uncategorized inflows (not on cards or tracking accounts) as Income; returns the count.                                                                                                                                                                                                                                                                                                                                           |
 | `tag_transactions(ids, tag, on)`                                      | Adds a tag to (or takes it off) up to 2000 transactions; rows already so, or already at 20 tags, are left alone; returns how many changed.                                                                                                                                                                                                                                                                                                    |
@@ -1084,10 +1084,11 @@ $0.00 balance.
     under the fields and offers no rows. Rows already reconciled count by
     themselves. Under the figures (v0.68.0, `statementHints` in
     `statements.ts`, display only until a button is tapped): reconciled
-    rows dated after the end date, which the statement leaves out ("N
-    reconciled transactions after ⟨day⟩ (±$X) aren't counted", Show them,
-    Mark them unreconciled); and, while the difference isn't $0.00, "Could
-    it be…": at most 3 sets of one, two or three rows that close it
+    rows dated after the end date, which the statement leaves out and which
+    are usual since imports mark rows reconciled (v0.73.1) ("N reconciled
+    transactions after ⟨day⟩ (±$X) belong to a later statement, so they
+    aren't counted in this one.", Show them, Mark them unreconciled); and,
+    while the difference isn't $0.00, "Could it be…": at most 3 sets of one, two or three rows that close it
     exactly, fewest first, either unselected rows (Select it/them) or rows
     reconciled since the latest statement that may be marked by mistake
     (Mark it/them unreconciled; rows a finished statement matched are never
@@ -1757,6 +1758,13 @@ fitid, transactionnumber, id`
    transaction to match has changed since the preview. Choose the file again."
 7. Import adds everything else as Uncategorized (to review) except card
    credits; income-rule matches arrive as Income.
+8. **Reconciled** (v0.73.1, `reconciledByImport` in `statements.ts`): new and
+   matched transactions are marked reconciled, since the bank lists them (for a
+   transfer, only the side in this account). One dated on or before the
+   account's latest statement keeps the mark it had, by its own date when
+   matched: that statement matched without it, so it waits for the next one.
+   Pending rows in the file are marked too. Transactions imported before
+   v0.73.1 keep the mark they have.
 
 ## 7. Envelope plan CSV
 
