@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DataStore } from "../models/dataStore";
+import type { NoticeLeft } from "../models/notices";
 import type { BudgetData } from "../models/types";
 import { messageOf } from "./errors";
 import { requireName } from "./input";
@@ -10,17 +11,20 @@ export type BudgetState =
   | { status: "noHousehold" }
   | { status: "ready"; data: BudgetData };
 
+type Notify = (text: string, left?: NoticeLeft | null) => void;
+
 export interface Budget {
   state: BudgetState;
   /**
    * Runs a change against the store, then reloads so every page sees it.
    * With `predict`, pages show the predicted data at once (an optimistic
    * update); the reload then replaces it, or undoes it if the change failed.
+   * Resolves to the reloaded data, or null if it could not be reloaded.
    */
   change: (
     apply: (store: DataStore, data: BudgetData) => Promise<void>,
     predict?: (data: BudgetData) => BudgetData,
-  ) => Promise<void>;
+  ) => Promise<BudgetData | null>;
   createHousehold: (name: string) => Promise<void>;
   reload: () => Promise<void>;
   /**
@@ -36,8 +40,12 @@ export interface Budget {
   changeEmail: (currentPassword: string, newEmail: string) => Promise<void>;
   /** Manage → Account Info: the user's display name ("" removes it); changes no data. */
   setDisplayName: (name: string) => Promise<void>;
-  /** Shows the brief notice saying what an action did ("Transaction saved"); call it once the action succeeded. */
-  notify: (text: string) => void;
+  /**
+   * Shows the brief notice saying what an action did ("Transaction saved");
+   * call it once the action succeeded. `left` adds what the envelopes it
+   * touched have left (`envelopesLeft` in notices.ts).
+   */
+  notify: Notify;
 }
 
 const toState = (data: BudgetData | null): BudgetState =>
@@ -48,16 +56,23 @@ const toState = (data: BudgetData | null): BudgetState =>
  * each change the data is reloaded from the store, so what the pages show is
  * always what was saved.
  */
-export function useBudget(store: DataStore, notify: (text: string) => void = () => {}): Budget {
+export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
   const [state, setState] = useState<BudgetState>({ status: "loading" });
 
-  const reload = useCallback(async () => {
+  /** Loads the data again and shows it; resolves to it, or null if that failed. */
+  const refresh = useCallback(async () => {
     try {
-      setState(toState(await store.load()));
+      const data = await store.load();
+      setState(toState(data));
+      return data;
     } catch (error) {
       setState({ status: "error", error: messageOf(error) });
+      return null;
     }
   }, [store]);
+  const reload = useCallback(async () => {
+    await refresh();
+  }, [refresh]);
 
   // First load. `active` ignores a result that arrives after unmounting.
   useEffect(() => {
@@ -80,11 +95,13 @@ export function useBudget(store: DataStore, notify: (text: string) => void = () 
       if (predict) setState({ status: "ready", data: predict(state.data) });
       try {
         await apply(store, state.data);
-      } finally {
-        await reload();
+      } catch (error) {
+        await refresh();
+        throw error;
       }
+      return refresh();
     },
-    [store, state, reload],
+    [store, state, refresh],
   );
 
   const createHousehold = useCallback(

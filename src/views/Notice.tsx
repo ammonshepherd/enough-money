@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import type { NoticeState } from "../controllers/useNotice";
-import { NOTICE_MS } from "../models/notices";
+import { moreEnvelopes, spokenNotice } from "../models/notices";
+import { EnvelopeIcon } from "./icons";
+import { Money } from "./components";
 
 /**
  * The brief notice after an action ("Transaction saved"): a pill at the top
@@ -31,16 +33,19 @@ export function Notice({
   return (
     <>
       <p className="visually-hidden" role="status">
-        {notice?.text}
+        {notice && spokenNotice(notice.text, notice.left)}
       </p>
       <div
         ref={ref}
         // key: each notice starts its fade in and out again.
         key={notice?.id ?? 0}
-        className={notice ? "notice-toast open" : "notice-toast"}
+        className={`notice-toast${notice ? " open" : ""}${notice?.left ? " with-left" : ""}`}
         popover="manual"
         aria-hidden="true"
-        style={{ animationDuration: `160ms, 300ms`, animationDelay: `0ms, ${NOTICE_MS - 300}ms` }}
+        style={{
+          animationDuration: `160ms, 300ms`,
+          animationDelay: `0ms, ${(notice?.duration ?? 0) - 300}ms`,
+        }}
         onClick={onDismiss}
       >
         {notice && (
@@ -48,7 +53,22 @@ export function Notice({
             <svg className="notice-check" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span>{notice.text}</span>
+            <span className="notice-text">{notice.text}</span>
+            {notice.left && (
+              <div className="notice-left">
+                {notice.left.month && <small>{notice.left.month}</small>}
+                {notice.left.rows.map((row) => (
+                  <div key={row.id} className="notice-envelope">
+                    <EnvelopeIcon />
+                    <span className="notice-envelope-name">{row.name}</span>
+                    <strong>
+                      <Money cents={row.left} />
+                    </strong>
+                  </div>
+                ))}
+                {notice.left.more > 0 && <small>{moreEnvelopes(notice.left.more)}</small>}
+              </div>
+            )}
           </>
         )}
       </div>

@@ -29,7 +29,7 @@ import { inflowsMatchingRules } from "../models/incomeRules";
 import type { PickerOption } from "../models/envelopeSearch";
 import { addMonths, formatMonth, monthOf, todayIso, type Month } from "../models/month";
 import { formatCents, type Cents } from "../models/money";
-import { countOf } from "../models/notices";
+import { batchEnvelopesLeft, countOf } from "../models/notices";
 import { payeeUseCounts, suggestPayees } from "../models/payees";
 import { accountsHref } from "../models/routes";
 import { changesStatement, statementNote, statementWarning } from "../models/statements";
@@ -314,7 +314,7 @@ export function useAccountView(
             const changed = new Map(
               plan.ready.map((tx) => [tx.id, batchChange(tx, action).after] as const),
             );
-            await budget.change(
+            const after = await budget.change(
               async (store) => {
                 if (action.kind === "delete") await store.deleteTransactions(ids);
                 else if (action.kind === "move")
@@ -346,6 +346,13 @@ export function useAccountView(
                     : action.kind === "payee"
                       ? `Payee set to ${cleanPayee(action.payee)} on ${rowsText}`
                       : `Date changed on ${rowsText}`,
+              after && (action.kind === "delete" || action.kind === "envelope")
+                ? batchEnvelopesLeft(
+                    after,
+                    plan.ready,
+                    action.kind === "envelope" ? action.envelopeId : undefined,
+                  )
+                : null,
             );
           },
           /** What merging the ticked rows would do, or why they cannot merge. */

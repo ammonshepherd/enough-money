@@ -459,9 +459,12 @@ non-card budget balances − all envelope money (P included)`.
   `Notice.tsx`, display only): after an action succeeds its controller
   calls `budget.notify` with a few words ("−$45.20 from Groceries"); a dark
   pill shows them at the top over everything (a popover, so above open
-  dialogs) for 2.5 seconds. Never for typing in place, drag reordering,
+  dialogs) for 2.5 seconds, or 4 when rows under it, like the
+  Budget page's, show each envelope it touched by name and what it has left
+  (v0.72.1, `envelopesLeft`). Never for typing in place, drag reordering,
   collapsing, sorting or searching; errors stay inline. A new action
-  that saves something adds its notice.
+  that saves something adds its notice, with `envelopesLeft` if it moves
+  envelope money.
 - Debt is shown negative everywhere (decided in v0.42.3, `asDebt` in
   `src/models/money.ts`): card balances, Total Owed, the Credit card debt
   strip, Owed and Remaining debt on a card's payment envelope, "Card

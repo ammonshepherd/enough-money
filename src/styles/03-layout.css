@@ -882,11 +882,13 @@
   display: none;
   align-items: center;
   gap: 0.5rem;
+  /* Its own width: from left: 50% it would otherwise get only half the screen. */
+  inline-size: max-content;
   max-inline-size: min(calc(100% - 2rem), 26rem);
   margin: 0;
   padding: 0.6rem 1.05rem 0.6rem 0.85rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 1.4rem;
   overflow: visible;
   color: var(--surface);
   background: var(--ink);
@@ -905,9 +907,60 @@
   display: flex;
 }
 
-.notice-toast span {
+.notice-text {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * With what the envelopes it touched have left (v0.72.1): a wider box, what
+ * happened on top, then a row each like the Budget page's (icon, name, amount).
+ */
+.notice-toast.with-left {
+  flex-wrap: wrap;
+  inline-size: min(calc(100% - 2rem), 24rem);
+  padding: 0.9rem 1.1rem 1rem;
+  font-size: 0.95rem;
+}
+
+.with-left .notice-text {
+  flex: 1;
+}
+
+.notice-left {
+  display: grid;
+  flex: 0 0 100%;
+  gap: 0.5rem;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.notice-left small {
+  font-weight: 500;
+}
+
+.notice-envelope {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.notice-envelope .envelope-icon {
+  stroke: currentcolor;
+}
+
+.notice-envelope-name {
+  flex: 1;
+  font-size: 1.05rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.notice-envelope strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
   white-space: nowrap;
 }
 
