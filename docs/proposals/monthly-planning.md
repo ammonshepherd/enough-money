@@ -23,7 +23,7 @@ Three layouts were compared: one long page in place of the Budget page,
 three steps in an overlay, and extra figures on the Budget page itself. The
 owner chose the three steps.
 
-## What happens today (v0.72.1)
+## What happens today (v0.73.0)
 
 A month that opens with every Planned at $0.00 shows a "No plan for ⟨month⟩
 yet" card on the Budget page (`PlanStart` in
@@ -122,9 +122,9 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 - **Spent** is the same figure the Budget page shows (`outflow`: refunds taken
   off, never below $0.00).
 - **The part from Saved** is shown under the amount, "★ $450.00 from Saved":
-  the smaller of Spent and what was released from Saved that month. A month
-  whose Released is below $0.00 (`move-to-saved`, planned for v0.73.0)
-  counts as none.
+  the smaller of Spent and that month's Released. Released is a net figure
+  since v0.73.0, so money moved back into Saved lowers it, and a month below
+  $0.00 (more moved into Saved than released) counts as none.
 - **Filling from spending or the average leaves the Saved part out.** For
   example, a $540.00 car insurance bill with $450.00 released from Saved
   shows as $540.00 but fills in $90.00.
@@ -144,9 +144,12 @@ Both figures are display only and are worked out in `budgetMath.ts`.
   Otherwise, money already planned for December would be asked for again in
   January.
 - Planning today's month uses the Saved carried into it instead, so money
-  already assigned this month doesn't lower the amount. That is the same share the envelope sheet shows
-  (`thisMonth.share` in `goalProgress`, decided in v0.68.4), so the two never
-  disagree. It extends that rule to later months and does not change it.
+  already assigned this month doesn't lower the amount. That is the same
+  share the envelope sheet shows (`thisMonth.share` in `goalProgress`,
+  decided in v0.68.4), so the two never disagree. It extends that rule to
+  later months and does not change it.
+- Moving Remaining into the envelope's own Saved (v0.73.0) changes none of
+  this: the envelope holds the same money either way.
 - The amount is what must stay in the envelope. If the envelope will also be
   spent from that month, plan that spending on top.
 
