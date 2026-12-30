@@ -143,7 +143,8 @@ Both figures are display only and are worked out in `budgetMath.ts`.
   not finished counts its Planned if that is more than its Assigned.
   Otherwise, money already planned for December would be asked for again in
   January.
-- For today's month this is the same share the envelope sheet shows
+- Planning today's month uses the Saved carried into it instead, so money
+  already assigned this month doesn't lower the amount. That is the same share the envelope sheet shows
   (`thisMonth.share` in `goalProgress`, decided in v0.68.4), so the two never
   disagree. It extends that rule to later months and does not change it.
 - The amount is what must stay in the envelope. If the envelope will also be
