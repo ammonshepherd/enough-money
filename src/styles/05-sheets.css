@@ -537,7 +537,10 @@ html:has(dialog:modal) {
   grid-column: 1;
 }
 
+/* The next amount stays in sight too: an iPhone keyboard's arrow only goes
+   to a field that shows. */
 .plan-row > input {
+  scroll-margin-block-end: 6rem;
   grid-row: 1 / span 5;
   grid-column: 2;
 }

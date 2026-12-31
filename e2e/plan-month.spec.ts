@@ -81,3 +81,26 @@ test("a goal says what to plan this month to reach it", async ({ page }) => {
   await expect(row.getByRole("textbox")).toHaveValue("100.00");
   await expect(row.getByRole("button", { name: "✓ Plan $100.00 a month" })).toBeVisible();
 });
+
+test("Enter brings the next amount into sight, and the one after it", async ({ page }) => {
+  await openFebruary(page);
+  // About what an iPhone SE's keyboard leaves.
+  await page.setViewportSize({ width: 375, height: 420 });
+  const dialog = steps(page);
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await dialog.getByRole("button", { name: "Select all" }).click();
+  await dialog.getByRole("button", { name: "Next" }).click();
+  const amount = (name: string) => dialog.getByRole("textbox", { name: `Planned for ${name}` });
+  await amount("Rent").press("Enter");
+  await expect(amount("Food")).toBeFocused();
+  const bar = await dialog.getByRole("navigation").boundingBox();
+  const strip = dialog.getByRole("status");
+  await expect
+    .poll(async () => {
+      const next = await amount("Fun").boundingBox();
+      return next!.y + next!.height;
+    })
+    .toBeLessThanOrEqual(bar!.y);
+  const top = await strip.boundingBox();
+  expect((await amount("Food").boundingBox())!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
+});

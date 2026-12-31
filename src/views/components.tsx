@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import { formatCents, formatSignedCents, type Cents } from "../models/money";
+import { DESKTOP_QUERY } from "../models/layoutPrefs";
 import { PencilIcon } from "./icons";
 import { focusMarked } from "./focusMarked";
 import { AmountInput } from "./AmountInput";
@@ -83,28 +84,46 @@ export function Sheet({
       element.style.setProperty("--sheet-room", `${viewport.height}px`);
       element.style.setProperty("--sheet-top", `${viewport.offsetTop}px`);
     };
+    const showField = () => {
+      const field = document.activeElement;
+      // Only a field typed in: a focused button (Next) opens no keyboard.
+      if (!field?.matches("input, textarea, select") || !element.contains(field)) return;
+      // Scroll the sheet alone (scrollIntoView also moved it when the
+      // field already showed), leaving room for what follows the field.
+      // A sheet with a bar pinned along its bottom (the setup overlay) says
+      // how much it covers with scroll-padding ("auto" otherwise), and a
+      // field that needs the next one in sight too, with scroll-margin.
+      const sheet = element.getBoundingClientRect();
+      const { top, bottom } = field.getBoundingClientRect();
+      const pinned = getComputedStyle(element);
+      const covered = parseFloat(pinned.scrollPaddingBottom) || 0;
+      const after = parseFloat(getComputedStyle(field).scrollMarginBottom) || 12;
+      const room = Math.max(48, covered + after);
+      const below = bottom - sheet.bottom;
+      const above = sheet.top + (parseFloat(pinned.scrollPaddingTop) || 0) - top;
+      if (below > -room) element.scrollTop += below + room;
+      else if (above > 0) element.scrollTop -= above;
+    };
     const refit = () => {
       fit();
-      requestAnimationFrame(() => {
-        const field = document.activeElement;
-        // Only a field typed in: a focused button (Next) opens no keyboard.
-        if (!field?.matches("input, textarea, select") || !element.contains(field)) return;
-        // Scroll the sheet alone (scrollIntoView also moved it when the
-        // field already showed), leaving room for what follows the field.
-        // A sheet with a bar pinned along its bottom (the setup overlay) says
-        // how much it covers with scroll-padding ("auto" otherwise).
-        const covered = parseFloat(getComputedStyle(element).scrollPaddingBottom) || 0;
-        const below = field.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom;
-        const room = Math.max(48, covered + 12);
-        if (below > -room) element.scrollTop += below + room;
-      });
+      requestAnimationFrame(showField);
+    };
+    // Going from field to field with the keyboard already open resizes
+    // nothing, and iOS leaves the next field behind the pinned bar (v0.74.0).
+    const refocus = () => {
+      const covered = parseFloat(getComputedStyle(element).scrollPaddingBottom) || 0;
+      if (covered > 0 && !window.matchMedia(DESKTOP_QUERY).matches) {
+        requestAnimationFrame(showField);
+      }
     };
     fit();
     viewport.addEventListener("resize", refit);
     viewport.addEventListener("scroll", fit);
+    element.addEventListener("focusin", refocus);
     return () => {
       viewport.removeEventListener("resize", refit);
       viewport.removeEventListener("scroll", fit);
+      element.removeEventListener("focusin", refocus);
       element.style.removeProperty("--sheet-room");
       element.style.removeProperty("--sheet-top");
     };
