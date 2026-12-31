@@ -178,6 +178,16 @@
   text-align: start;
 }
 
+.expected-income-options .secondary-button[aria-pressed="true"] {
+  border-color: var(--brand);
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.expected-income-options [aria-pressed="true"] .money {
+  color: inherit;
+}
+
 .expected-income-note {
   margin: 0;
   color: var(--text-soft);

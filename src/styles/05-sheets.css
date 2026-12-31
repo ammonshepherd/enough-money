@@ -414,15 +414,10 @@ html:has(dialog:modal) {
   min-block-size: 2.75rem;
 }
 
-.expected-income-options [aria-pressed="true"],
 .plan-fill [aria-pressed="true"] {
   border-color: var(--brand);
   color: var(--on-brand);
   background: var(--brand);
-}
-
-.expected-income-options [aria-pressed="true"] .money {
-  color: inherit;
 }
 
 .plan-amounts {
