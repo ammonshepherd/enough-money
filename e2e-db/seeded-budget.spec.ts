@@ -23,7 +23,11 @@ async function signInAsA(page: Page) {
   await page.getByLabel("Email").fill(env.users.a.email);
   await page.getByLabel("Password").fill(env.users.a.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
+  // Longer than usual: right after the seeding, the test project's first
+  // answers can take several seconds.
+  await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 test("user A sees Test Household A's budget, accounts and transactions", async ({ page }) => {
