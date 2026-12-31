@@ -8,9 +8,8 @@ import {
 } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import { formatCents, formatSignedCents, type Cents } from "../models/money";
-import { DESKTOP_QUERY } from "../models/layoutPrefs";
 import { PencilIcon } from "./icons";
-import { hasPinnedBar, keepInSight } from "./keepInSight";
+import { followKeyboard } from "./followKeyboard";
 import { focusMarked } from "./focusMarked";
 import { AmountInput } from "./AmountInput";
 
@@ -71,41 +70,10 @@ export function Sheet({
     if (!open && element?.open) element.close();
   }, [open]);
 
-  // Phone: the sheet fits the part of the screen the on-screen keyboard
-  // leaves (the visual viewport), so what is under the field being typed in
-  // can be scrolled to. Only the phone styles read these (05-sheets.css).
-  // When the keyboard opens the sheet gets shorter, which can leave the
-  // field just tapped below its new bottom, so the sheet then scrolls that
-  // field back into sight (v0.69.1; iOS scrolls only the page, not the sheet).
+  // A phone's sheet hangs from the top, sized to what the keyboard leaves.
   useEffect(() => {
-    const element = dialog.current;
     const viewport = window.visualViewport;
-    if (!open || !element || !viewport) return;
-    const fit = () => {
-      element.style.setProperty("--sheet-room", `${viewport.height}px`);
-      element.style.setProperty("--sheet-top", `${viewport.offsetTop}px`);
-    };
-    const refit = () => {
-      fit();
-      requestAnimationFrame(() => keepInSight(element));
-    };
-    // Going from field to field with the keyboard already open resizes
-    // nothing (v0.74.0). At once, not in the next frame: Safari decides then
-    // which fields its arrows can reach.
-    const refocus = () => {
-      if (hasPinnedBar(element) && !window.matchMedia(DESKTOP_QUERY).matches) keepInSight(element);
-    };
-    fit();
-    viewport.addEventListener("resize", refit);
-    viewport.addEventListener("scroll", fit);
-    element.addEventListener("focusin", refocus);
-    return () => {
-      viewport.removeEventListener("resize", refit);
-      viewport.removeEventListener("scroll", fit);
-      element.removeEventListener("focusin", refocus);
-      element.style.removeProperty("--sheet-room");
-      element.style.removeProperty("--sheet-top");
-    };
+    if (open && dialog.current && viewport) return followKeyboard(dialog.current, viewport);
   }, [open]);
 
   return (

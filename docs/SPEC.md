@@ -1905,7 +1905,7 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
   of amounts the bar with Back and Next waits at its end until the keyboard
   closes: an iPhone
   keyboard's arrows skip a field that is scrolled away or covered
-  (`src/views/keepInSight.ts`). A sheet opens at its top and scrolls only up and down:
+  (`src/views/followKeyboard.ts`). A sheet opens at its top and scrolls only up and down:
   date and month fields drop iOS's own look, which drew them wider than the
   form; a swipe stops at the sheet's ends, and the page behind an open sheet
   never scrolls (v0.69.1). The Assigned number pad stays along the bottom

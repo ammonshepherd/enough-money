@@ -123,7 +123,9 @@ test("the pinned bar takes a tap part way down the list, keyboard open or not", 
     .getByRole("textbox", { name: /^Planned for/ })
     .last()
     .click();
-  await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  // Pressed with only part of it showing, it doesn't move from the finger.
+  await expect(dialog).toHaveAttribute("data-typing");
+  await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight - el.clientHeight - 25));
   await tapAt(save);
   await expect(dialog).toBeHidden();
 });
@@ -143,6 +145,7 @@ test("the amounts before and after the one being typed stay in the open", async 
       const { left, top, width, height } = field.getBoundingClientRect();
       return document.elementFromPoint(left + width / 2, top + height / 2) === field;
     });
+  await amounts.first().click();
   // Down the list, then back up, as the arrows go.
   const down = Array.from({ length: count }, (_, i) => i);
   for (const i of [...down, ...down.toReversed()]) {
@@ -155,5 +158,6 @@ test("the amounts before and after the one being typed stay in the open", async 
   }
   // Save plan waits at the end of the list, and is back once nothing is typed.
   await amounts.first().blur();
+  await expect(dialog).not.toHaveAttribute("data-typing");
   await expect(dialog.getByRole("button", { name: "Save plan" })).toBeInViewport({ ratio: 1 });
 });

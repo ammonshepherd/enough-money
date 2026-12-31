@@ -397,17 +397,18 @@ html:has(dialog:modal) {
    iPhone keyboard's arrows skip a field that something else covers. So the
    bar waits at the end of the list until the keyboard closes, leaving more
    room too, and the pinned line lets touches through. Only in a step with
-   that line, so a list of amounts: elsewhere Next stays in sight. */
+   that line, so a list of amounts: elsewhere Next stays in sight.
+   `data-typing` is set by followKeyboard.ts. */
 @media (pointer: coarse) {
-  .sheet.setup-overlay:has(.setup-left):has(input:focus) {
+  .sheet.setup-overlay[data-typing]:has(.setup-left) {
     scroll-padding-block-end: 0;
   }
 
-  .setup:has(.setup-left):has(input:focus) .setup-nav {
+  [data-typing] .setup:has(.setup-left) .setup-nav {
     position: static;
   }
 
-  .setup:has(input:focus) .setup-left {
+  [data-typing] .setup-left {
     pointer-events: none;
   }
 }
