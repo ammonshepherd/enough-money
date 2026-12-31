@@ -42,6 +42,12 @@ saves as it is made.
 - **Planned means this month's new money** (owner, 2026-12-29). Money
   released from Saved is not planned again.
 
+- **A saved plan is changed on the Budget page** (owner, 2026-12-30). The
+  three steps are only for a month with no plan; afterwards each Planned is
+  changed in its row and Expected income from the plan strip, as today.
+- **The average income suggestion skips a month that isn't over** (owner,
+  2026-12-30) and says which months it covers.
+
 ## Proposed details
 
 ### When it shows
@@ -64,8 +70,10 @@ saves as it is made.
 ### Step 1: Expected income
 
 - The amount field and the one-tap suggestions work as they do now
-  (`incomeSuggestions`). If the month already has an Expected income, it is
-  filled in.
+  (`incomeSuggestions`), except the average: it uses the last three finished
+  months, as the envelopes' average does, and names them: "Average,
+  Sep–Nov". The plan strip's Expected income dialog changes the same way.
+- If the month already has an Expected income, it is filled in.
 - It may be left empty: no Expected income means no limit on Planned, as
   today.
 - "Upload a plan CSV instead" closes the steps and opens the existing plan
@@ -181,6 +189,10 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 - The orange "over Planned" rule. Counting released Saved there is a separate,
   already chosen change that is waiting for its own go-ahead.
 
+## What's new note (draft, not yet approved)
+
+> Plan a new month in three steps: expected income, envelopes, then amounts, with past spending and what each goal needs beside them.
+
 ## Building it
 
 - `src/models/monthPlanning.ts`: the draft (income, selected envelopes,
@@ -198,12 +210,3 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 - It is a feature version, with CLAUDE.md, SPEC.md and a what's new note
   updated. It touches the on-screen keyboard, so it is also checked in the
   iOS Simulator.
-
-## Open questions
-
-1. **Changing a saved plan in the same steps.** Should the plan strip's dialog
-   also offer "Go through the plan again", with everything filled in?
-   Recommended: yes, since the earlier figures help then too.
-2. **The average income suggestion** counts the month before the planned one
-   even while it is still going on, so it reads low when planning ahead.
-   Recommended: use the last three finished months, as the envelopes do.
