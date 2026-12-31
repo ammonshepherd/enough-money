@@ -388,14 +388,33 @@ html:has(dialog:modal) {
   }
 }
 
-/* v0.74.0: planning a month, in the setup overlay's frame (StepsSheet). Each
-   envelope's figures sit under its name on a phone and in columns on a
-   desktop. */
-.sheet.plan-month {
-  /* What the pinned "Planned $X of $Y" covers. */
+/* What the pinned "Planned $X of $Y" (or "Left to plan") covers. */
+.sheet.setup-overlay:has(.setup-left) {
   scroll-padding-block-start: 5rem;
 }
 
+/* While an amount is typed on a touch screen nothing sits over the others: an
+   iPhone keyboard's arrows skip a field that something else covers. So the
+   bar waits at the end of the list until the keyboard closes, leaving more
+   room too, and the pinned line lets touches through. It stays so while one
+   of the bar's buttons is pressed, or it would move from under the finger. */
+@media (pointer: coarse) {
+  .sheet.setup-overlay:has(input:not([type="checkbox"]):focus) {
+    scroll-padding-block-end: 0;
+  }
+
+  .setup:has(input:not([type="checkbox"]):focus, .setup-nav button:active) .setup-nav {
+    position: static;
+  }
+
+  .setup:has(input:not([type="checkbox"]):focus) .setup-left {
+    pointer-events: none;
+  }
+}
+
+/* v0.74.0: planning a month, in the setup overlay's frame (StepsSheet). Each
+   envelope's figures sit under its name on a phone and in columns on a
+   desktop. */
 .plan-month .setup-head {
   position: relative;
   padding-inline-end: 3rem;
@@ -537,10 +556,7 @@ html:has(dialog:modal) {
   grid-column: 1;
 }
 
-/* The next amount stays in sight too: an iPhone keyboard's arrow only goes
-   to a field that shows. */
 .plan-row > input {
-  scroll-margin-block-end: 6rem;
   grid-row: 1 / span 5;
   grid-column: 2;
 }

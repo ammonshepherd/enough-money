@@ -82,25 +82,42 @@ test("a goal says what to plan this month to reach it", async ({ page }) => {
   await expect(row.getByRole("button", { name: "✓ Plan $100.00 a month" })).toBeVisible();
 });
 
-test("Enter brings the next amount into sight, and the one after it", async ({ page }) => {
-  await openFebruary(page);
-  // About what an iPhone SE's keyboard leaves.
-  await page.setViewportSize({ width: 375, height: 420 });
+test("the amounts before and after the one being typed stay in the open", async ({ page }) => {
+  // The sample budget: enough envelopes, in several groups, to scroll.
+  await page.clock.setFixedTime(new Date("2030-01-20T12:00:00"));
+  await page.goto("./?sample#budget/2030-02");
   const dialog = steps(page);
+  await dialog
+    .getByRole("group", { name: "Suggested amounts" })
+    .getByRole("button")
+    .first()
+    .click();
   await dialog.getByRole("button", { name: "Next" }).click();
-  await dialog.getByRole("button", { name: "Select all" }).click();
   await dialog.getByRole("button", { name: "Next" }).click();
-  const amount = (name: string) => dialog.getByRole("textbox", { name: `Planned for ${name}` });
-  await amount("Rent").press("Enter");
-  await expect(amount("Food")).toBeFocused();
-  const bar = await dialog.getByRole("navigation").boundingBox();
+  // About what an iPhone SE's keyboard leaves. Its arrows reach only a field
+  // whose middle shows.
+  await page.setViewportSize({ width: 375, height: 310 });
+  await expect(dialog).toHaveCSS("max-height", "310px");
+  const amounts = dialog.getByRole("textbox", { name: /^Planned for/ });
+  const count = await amounts.count();
+  expect(count).toBeGreaterThan(5);
   const strip = dialog.getByRole("status");
-  await expect
-    .poll(async () => {
-      const next = await amount("Fun").boundingBox();
-      return next!.y + next!.height;
-    })
-    .toBeLessThanOrEqual(bar!.y);
-  const top = await strip.boundingBox();
-  expect((await amount("Food").boundingBox())!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
+  const inTheOpen = (i: number) =>
+    amounts.nth(i).evaluate((field) => {
+      const { left, top, width, height } = field.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2) === field;
+    });
+  // Down the list, then back up, as the arrows go.
+  const down = Array.from({ length: count }, (_, i) => i);
+  for (const i of [...down, ...down.toReversed()]) {
+    await amounts.nth(i).evaluate((field) => field.focus({ preventScroll: true }));
+    await expect(amounts.nth(i)).toBeInViewport({ ratio: 1 });
+    const top = (await strip.boundingBox())!;
+    expect((await amounts.nth(i).boundingBox())!.y).toBeGreaterThanOrEqual(top.y + top.height);
+    if (i > 0) expect(await inTheOpen(i - 1), `before ${i}`).toBe(true);
+    if (i < count - 1) expect(await inTheOpen(i + 1), `after ${i}`).toBe(true);
+  }
+  // Save plan waits at the end of the list, and is back once nothing is typed.
+  await amounts.first().blur();
+  await expect(dialog.getByRole("button", { name: "Save plan" })).toBeInViewport({ ratio: 1 });
 });
