@@ -726,16 +726,19 @@ describe("Expected income and the plan (v0.55.0)", () => {
         ],
       }),
       "2026-12",
+      "2026-12",
     );
     expect(suggestions).toEqual({
       lastExpected: 300_000,
       lastActual: 280_000,
       average: 263_334,
+      averageMonths: ["2026-09", "2026-10", "2026-11"],
     });
-    expect(incomeSuggestions(data(), "2026-06")).toEqual({
+    expect(incomeSuggestions(data(), "2026-06", "2026-12")).toEqual({
       lastExpected: null,
       lastActual: null,
       average: null,
+      averageMonths: [],
     });
   });
 

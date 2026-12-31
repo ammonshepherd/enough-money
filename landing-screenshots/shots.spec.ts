@@ -112,11 +112,14 @@ test("accounts, review and reconcile", async ({ page }) => {
   await shot(page, "reconcile");
 });
 
-test("a new month offers last month's plan", async ({ page }) => {
+test("a new month is planned in three steps", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Next month" }).click();
-  await expect(page.getByRole("heading", { name: /No plan for/ })).toBeVisible();
-  await page.getByRole("heading", { name: /No plan for/ }).scrollIntoViewIfNeeded();
+  const steps = page.getByRole("dialog", { name: /^Plan / });
+  await steps.getByRole("group", { name: "Suggested amounts" }).getByRole("button").first().click();
+  await steps.getByRole("button", { name: "Next" }).click();
+  await steps.getByRole("button", { name: "Next" }).click();
+  await steps.getByRole("heading", { name: "Plan where it goes" }).waitFor();
   await shot(page, "new-month");
 });
 

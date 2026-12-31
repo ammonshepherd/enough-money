@@ -1,13 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  envelope,
-  editCell,
-  openAddTransaction,
-  signInWithHousehold,
-  chooseEnvelope,
-  addAccount,
-  openAllAccounts,
-} from "./helpers";
+import { envelope, editCell, signInWithHousehold, addAccount } from "./helpers";
 
 const planStart = (page: Page) => page.getByRole("region", { name: /^No plan for/ });
 
@@ -19,7 +11,8 @@ async function januaryPlan(page: Page) {
   // An empty month offers a CSV upload for that month (no month to choose).
   await page.goto("./#budget/2030-01");
   await expect(planStart(page)).toHaveAccessibleName("No plan for January 2030 yet");
-  await expect(planStart(page).getByRole("button", { name: /^Copy/ })).toHaveCount(0);
+  // A first plan never opens the steps by itself.
+  await expect(page.getByRole("dialog", { name: /^Plan / })).toHaveCount(0);
   await planStart(page).getByRole("button", { name: "Upload a plan CSV" }).click();
   const sheet = page.getByRole("dialog", { name: "Upload a plan for January 2030" });
   await expect(sheet.getByLabel("Month")).toHaveCount(0);
@@ -35,50 +28,32 @@ async function januaryPlan(page: Page) {
   await expect(envelope(page, "Rent")).toContainText("Planned $1,200.00");
 }
 
-test("a new month copies last month's Planned", async ({ page }) => {
+test("the card stays until the month has a plan", async ({ page }) => {
   await januaryPlan(page);
 
   await page.goto("./#budget/2030-02");
+  const steps = page.getByRole("dialog", { name: "Plan February 2030" });
+  await steps.getByRole("button", { name: "Not now" }).click();
   await expect(planStart(page)).toBeVisible();
-  // Nothing was spent in January, so only Planned can be copied.
-  await expect(planStart(page).getByRole("button", { name: /Spent$/ })).toHaveCount(0);
-  // Typing a Planned keeps the card (no jump); copying then fills only the rest.
+  // Typing a Planned keeps the card (no jump) until the month opens again.
   await page.getByRole("button", { name: /not used this month/ }).click();
   await editCell(page, "Food", "planned", "350");
   await expect(envelope(page, "Food")).toContainText("Planned $350.00");
   await expect(planStart(page)).toBeVisible();
-  await planStart(page).getByRole("button", { name: "Copy January 2030’s Planned" }).click();
-  await expect(planStart(page)).toHaveCount(0);
-  await expect(envelope(page, "Rent")).toContainText("Planned $1,200.00");
-  await expect(envelope(page, "Food")).toContainText("Planned $350.00");
-
-  // Clearing every Planned brings the choices back the next time the month opens.
-  await editCell(page, "Rent", "planned", "0");
-  await editCell(page, "Food", "planned", "0");
-  await expect(planStart(page)).toHaveCount(0);
+  await page.getByRole("link", { name: "Previous month" }).click();
   await page.getByRole("link", { name: "Next month" }).click();
+  await expect(envelope(page, "Food")).toContainText("Planned $350.00");
+  await expect(planStart(page)).toHaveCount(0);
+
+  // Clearing it brings the card back the next time the month opens, never the steps.
+  await editCell(page, "Food", "planned", "0");
+  await expect(envelope(page, "Food")).toContainText("Planned $0.00");
+  await page.getByRole("link", { name: "Next month" }).click();
+  await page
+    .getByRole("dialog", { name: "Plan March 2030" })
+    .getByRole("button", { name: "Close" })
+    .click();
   await page.getByRole("link", { name: "Previous month" }).click();
   await expect(planStart(page)).toHaveAccessibleName("No plan for February 2030 yet");
-});
-
-test("a new month copies last month's Spent", async ({ page }) => {
-  await januaryPlan(page);
-  await editCell(page, "Food", "assigned", "400");
-
-  await openAllAccounts(page);
-  const form = await openAddTransaction(page);
-  await form.getByLabel("Date").fill("2030-01-15");
-  await form.getByLabel("Amount").fill("123.45");
-  await form.getByLabel("Payee").fill("Market");
-  await chooseEnvelope(form.getByLabel("Envelope"), "Food");
-  await form.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(form).toBeHidden();
-
-  await page.goto("./#budget/2030-02");
-  await planStart(page).getByRole("button", { name: "Copy January 2030’s Spent" }).click();
-  await expect(planStart(page)).toHaveCount(0);
-  await expect(envelope(page, "Food")).toContainText("Planned $123.45");
-  // Rent had nothing spent, so its Planned stays $0.00.
-  await page.getByRole("button", { name: /not used this month/ }).click();
-  await expect(envelope(page, "Rent")).toContainText("Planned $0.00");
+  await expect(steps).toHaveCount(0);
 });

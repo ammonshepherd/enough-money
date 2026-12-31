@@ -266,6 +266,8 @@ test.describe("envelope rows", () => {
     await editCell(page, "Fun", "assigned", "40");
     await expect(envelope(page, "Fun").locator(".cell.saved.zero")).toHaveText("Saved $0.00");
     await page.getByRole("link", { name: "Next month" }).click();
+    // This month has a plan, so next month's planning steps open.
+    await page.getByRole("button", { name: "Not now" }).click();
     const saved = envelope(page, "Fun").locator(".envelope-cells .cell").first();
     await expect(saved).toHaveText("Saved $40.00");
     await expect(saved).not.toHaveClass(/zero/);

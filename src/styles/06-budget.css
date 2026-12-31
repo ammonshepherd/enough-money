@@ -157,7 +157,8 @@
   text-transform: uppercase;
 }
 
-/* The Expected income form: in the plan card and the plan strip's sheet. */
+/* The Expected income form in the plan strip's sheet, and its suggestions
+   (also in the first planning step). */
 
 .expected-income {
   gap: 0.5rem;
@@ -175,6 +176,16 @@
   gap: 1rem;
   background: var(--surface);
   text-align: start;
+}
+
+.expected-income-options .secondary-button[aria-pressed="true"] {
+  border-color: var(--brand);
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.expected-income-options [aria-pressed="true"] .money {
+  color: inherit;
 }
 
 .expected-income-note {
@@ -729,15 +740,16 @@ button.cell::after {
   font-weight: 800;
 }
 
-.plan-start p {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.45;
+.plan-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.plan-start-actions {
-  display: grid;
-  gap: 0.4rem;
+.plan-start-actions button {
+  inline-size: auto;
+  margin: 0;
+  padding: 0.6rem 1rem;
 }
 
 .plan-start-actions .secondary-button {
@@ -757,16 +769,6 @@ button.cell::after {
 .budget-main > .notice,
 .budget-main > .plan-start {
   margin: 0;
-}
-
-.desktop .plan-start .plan-start-actions,
-.desktop .plan-start .expected-income-options {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.desktop .plan-start .expected-income {
-  max-inline-size: 40rem;
 }
 
 /* The month: a purple band, pinned to the top. */

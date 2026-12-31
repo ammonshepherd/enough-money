@@ -9,6 +9,7 @@ import {
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import { formatCents, formatSignedCents, type Cents } from "../models/money";
 import { PencilIcon } from "./icons";
+import { followKeyboard } from "./followKeyboard";
 import { focusMarked } from "./focusMarked";
 import { AmountInput } from "./AmountInput";
 
@@ -69,45 +70,10 @@ export function Sheet({
     if (!open && element?.open) element.close();
   }, [open]);
 
-  // Phone: the sheet fits the part of the screen the on-screen keyboard
-  // leaves (the visual viewport), so what is under the field being typed in
-  // can be scrolled to. Only the phone styles read these (05-sheets.css).
-  // When the keyboard opens the sheet gets shorter, which can leave the
-  // field just tapped below its new bottom, so the sheet then scrolls that
-  // field back into sight (v0.69.1; iOS scrolls only the page, not the sheet).
+  // A phone's sheet hangs from the top, sized to what the keyboard leaves.
   useEffect(() => {
-    const element = dialog.current;
     const viewport = window.visualViewport;
-    if (!open || !element || !viewport) return;
-    const fit = () => {
-      element.style.setProperty("--sheet-room", `${viewport.height}px`);
-      element.style.setProperty("--sheet-top", `${viewport.offsetTop}px`);
-    };
-    const refit = () => {
-      fit();
-      requestAnimationFrame(() => {
-        const field = document.activeElement;
-        // Only a field typed in: a focused button (Next) opens no keyboard.
-        if (!field?.matches("input, textarea, select") || !element.contains(field)) return;
-        // Scroll the sheet alone (scrollIntoView also moved it when the
-        // field already showed), leaving room for what follows the field.
-        // A sheet with a bar pinned along its bottom (the setup overlay) says
-        // how much it covers with scroll-padding ("auto" otherwise).
-        const covered = parseFloat(getComputedStyle(element).scrollPaddingBottom) || 0;
-        const below = field.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom;
-        const room = Math.max(48, covered + 12);
-        if (below > -room) element.scrollTop += below + room;
-      });
-    };
-    fit();
-    viewport.addEventListener("resize", refit);
-    viewport.addEventListener("scroll", fit);
-    return () => {
-      viewport.removeEventListener("resize", refit);
-      viewport.removeEventListener("scroll", fit);
-      element.style.removeProperty("--sheet-room");
-      element.style.removeProperty("--sheet-top");
-    };
+    if (open && dialog.current && viewport) return followKeyboard(dialog.current, viewport);
   }, [open]);
 
   return (

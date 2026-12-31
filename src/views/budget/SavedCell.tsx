@@ -3,7 +3,7 @@ import { Money } from "../components";
 const STAR = "M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z";
 
 /** A small four-point star; its colour comes from the CSS (.saved-star). */
-const Star = () => (
+export const Star = () => (
   <svg className="saved-star" width="9" height="9" viewBox="0 0 24 24" aria-hidden="true">
     <path d={STAR} />
   </svg>

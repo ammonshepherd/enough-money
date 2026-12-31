@@ -6,22 +6,12 @@ import { AmountInput } from "../AmountInput";
 import { ErrorMessage, Money } from "../components";
 
 /**
- * Sets the month's Expected income: typed, or one tap on a suggested amount
- * (last month's Expected income, last month's income, the three-month
- * average). Used in the plan card ("No plan yet") and in the sheet the plan
- * strip opens, where it can also be cleared.
+ * Sets the month's Expected income in the sheet the plan strip opens: typed,
+ * or one tap on a suggested amount (last month's Expected income, last
+ * month's income, an average of finished months). It can also be cleared.
  */
-export function ExpectedIncome({
-  page,
-  onDone,
-  inSheet = false,
-}: {
-  page: Page;
-  onDone?: () => void;
-  /** In the sheet: income so far, and Clear when one is set. */
-  inSheet?: boolean;
-}) {
-  const { plan, incomeSuggestions: suggested, view } = page;
+export function ExpectedIncome({ page, onDone }: { page: Page; onDone: () => void }) {
+  const { plan, incomeOptions: options, view } = page;
   const [text, setText] = useState(() =>
     plan.expected === null ? "" : centsToInput(plan.expected),
   );
@@ -32,38 +22,25 @@ export function ExpectedIncome({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if ((await save.run(text)).ok) onDone?.();
+    if ((await save.run(text)).ok) onDone();
   };
   const choose = async (amount: Cents) => {
     setText(centsToInput(amount));
-    if ((await pick.run(amount)).ok) onDone?.();
+    if ((await pick.run(amount)).ok) onDone();
   };
-
-  // Each suggestion once, in order; an amount two of them share shows once.
-  const options: { label: string; amount: Cents }[] = [];
-  const offer = (label: string, amount: Cents | null) => {
-    if (amount !== null && !options.some((o) => o.amount === amount)) {
-      options.push({ label, amount });
-    }
-  };
-  offer(`${page.previousLabel}’s Expected income`, suggested.lastExpected);
-  offer(`${page.previousLabel}’s income`, suggested.lastActual);
-  offer("3-month average income", suggested.average);
 
   return (
     <form className="form expected-income" onSubmit={submit} aria-label="Expected income">
-      {inSheet && (
-        <p className="expected-income-note">
-          Income so far: <Money cents={view.income} />
-          {plan.expected !== null && (
-            <>
-              {" "}
-              of <Money cents={plan.expected} /> expected
-            </>
-          )}
-          . Planned amounts can add up to no more than the Expected income.
-        </p>
-      )}
+      <p className="expected-income-note">
+        Income so far: <Money cents={view.income} />
+        {plan.expected !== null && (
+          <>
+            {" "}
+            of <Money cents={plan.expected} /> expected
+          </>
+        )}
+        . Planned amounts can add up to no more than the Expected income.
+      </p>
       {options.length > 0 && (
         <div className="expected-income-options" role="group" aria-label="Suggested amounts">
           {options.map((option) => (
@@ -97,13 +74,13 @@ export function ExpectedIncome({
         </button>
       </div>
       <ErrorMessage error={error} />
-      {inSheet && plan.expected !== null && (
+      {plan.expected !== null && (
         <button
           className="text-button"
           type="button"
           disabled={pending}
           onClick={async () => {
-            if ((await save.run("")).ok) onDone?.();
+            if ((await save.run("")).ok) onDone();
           }}
         >
           Clear Expected income (no limit on Planned)

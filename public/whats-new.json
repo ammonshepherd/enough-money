@@ -1,4 +1,5 @@
 {
+  "0.74.0": "Plan a new month in three steps: expected income, envelopes, then amounts, with past spending and what each goal needs beside them.",
   "0.73.1": "Transactions from a bank CSV are now marked reconciled when you import them, including ones matched to what you typed in.",
   "0.73.0": "Move money into an envelope’s Saved at any time: tap what’s left, or open the envelope and choose “Move some into Saved…”.",
   "0.72.1": "After you save, assign or move money, a bigger pop-up now lists each envelope and what’s left in it, like “Groceries $154.80”.",

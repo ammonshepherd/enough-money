@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CsvError } from "./csv";
 import { buildBudgetMonth } from "./budgetMath";
-import { monthHasPlan, planToCopy, previewEnvelopePlan } from "./envelopePlan";
+import { monthHasPlan, previewEnvelopePlan } from "./envelopePlan";
 import type { BudgetData, Transaction } from "./types";
 
 function household(): BudgetData {
@@ -225,31 +225,6 @@ describe("copying a month's plan", () => {
       ],
     };
   }
-
-  it("copies last month's Planned, leaving out envelopes at $0.00", () => {
-    expect(planToCopy(twoMonths(), "2026-11", "planned")).toEqual([
-      { envelopeId: "rent", planned: 100_000 },
-    ]);
-  });
-
-  it("copies last month's Spent as shown, refunds netted, card payment envelopes left out", () => {
-    expect(planToCopy(twoMonths(), "2026-11", "spent")).toEqual([
-      { envelopeId: "food", planned: 15_000 },
-    ]);
-  });
-
-  it("never overwrites a Planned already set in the month", () => {
-    const data = twoMonths();
-    data.envelopeMonths.push(
-      { envelopeId: "food", month: "2026-11", assigned: 0, released: 0, planned: 9_900 },
-      // A stored $0.00 is still empty, so it is filled.
-      { envelopeId: "rent", month: "2026-11", assigned: 0, released: 0, planned: 0 },
-    );
-    expect(planToCopy(data, "2026-11", "spent")).toEqual([]);
-    expect(planToCopy(data, "2026-11", "planned")).toEqual([
-      { envelopeId: "rent", planned: 100_000 },
-    ]);
-  });
 
   it("a month has a plan once some envelope's Planned is above $0.00", () => {
     const data = twoMonths();

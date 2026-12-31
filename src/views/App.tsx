@@ -2,7 +2,10 @@ import { Fragment, useState, type JSX, type ReactNode } from "react";
 import { useAppUpdate } from "../controllers/useAppUpdate";
 import { useBudget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
+import { usePlanMonthOpen } from "../controllers/usePlanMonth";
 import { useInstallOffer } from "../controllers/useInstallOffer";
+import { browserStorage } from "../models/collapsedGroups";
+import { clearPlanDrafts } from "../models/monthPlanning";
 import { showSetup } from "../models/setup";
 import { useInstallPrompt } from "../controllers/useInstallPrompt";
 import type { InstallHelp } from "../models/installHelp";
@@ -146,7 +149,7 @@ export function App() {
               kind={emailLink.passwordNeeded}
               email={session.session.email}
               onSave={emailLink.setPassword}
-              onSignOut={store.signOut}
+              onSignOut={signOut}
             />
           </main>
         )}
@@ -163,6 +166,12 @@ export function App() {
       </div>
     </MenuSlotProvider>
   );
+}
+
+/** Signs out and forgets plans not saved yet, whose amounts are kept on the device. */
+async function signOut() {
+  await store.signOut();
+  clearPlanDrafts(browserStorage());
 }
 
 function Brand() {
@@ -196,9 +205,19 @@ function SignedInApp({
   if (location.month && location.month !== lastMonth) setLastMonth(location.month);
   const month = location.month ?? lastMonth ?? currentMonth();
   const data = state.status === "ready" ? state.data : null;
+  // Planning a month opens over its Budget page (v0.74.0). One overlay at a
+  // time: setup, then this, then the install offer.
+  const planning = usePlanMonthOpen(
+    data,
+    location.route === "budget" ? month : null,
+    session.userId,
+  );
   // Once a budget is set up (or its setup cancelled), the first open on
   // this device offers to install (v0.70.0).
-  const installOffer = useInstallOffer(installHelp, data !== null && !showSetup(data));
+  const installOffer = useInstallOffer(
+    installHelp,
+    data !== null && !showSetup(data) && !planning.open,
+  );
   /** What Accounts has open: All accounts, an account, or nothing (also on other pages). */
   const opened = location.route === "accounts" ? location.account : null;
   const manageOpen = location.route === "manage" ? manageSection(window.location.hash) : null;
@@ -274,6 +293,7 @@ function SignedInApp({
         data={data}
         month={month}
         userId={session.userId}
+        planning={planning}
         desktop={desktop}
       />
     ),
@@ -294,7 +314,7 @@ function SignedInApp({
         userId={session.userId}
         email={session.email}
         displayName={session.displayName}
-        onSignOut={store.signOut}
+        onSignOut={signOut}
         desktop={desktop}
         section={manageOpen}
         install={install}

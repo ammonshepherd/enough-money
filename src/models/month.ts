@@ -71,3 +71,28 @@ export function formatLongDay(date: IsoDate): string {
     year: "numeric",
   });
 }
+
+const nameOf = (month: Month, style: "long" | "short") => {
+  const [year, mon] = month.split("-").map(Number) as [number, number];
+  return new Date(year, mon - 1, 1).toLocaleDateString("en-US", { month: style });
+};
+
+/** "2027-01" → "January", where the year is already clear. */
+export const monthName = (month: Month): string => nameOf(month, "long");
+
+/** "2026-12" → "Dec". */
+export const shortMonthName = (month: Month): string => nameOf(month, "short");
+
+/** "2027-06" → "Jun 2027". */
+export const shortMonthYear = (month: Month): string =>
+  `${shortMonthName(month)} ${month.slice(0, 4)}`;
+
+/** The months an average covers, first to last: "Sep–Nov", or "Nov" for one. */
+export function monthRange(months: readonly Month[]): string {
+  const [first] = months;
+  const last = months.at(-1);
+  if (first === undefined || last === undefined) return "";
+  return first === last
+    ? shortMonthName(first)
+    : `${shortMonthName(first)}–${shortMonthName(last)}`;
+}

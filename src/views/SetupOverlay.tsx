@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
 import { useSetup, type Setup } from "../controllers/useSetup";
@@ -9,8 +9,9 @@ import { SETUP_TEXT, showSetup } from "../models/setup";
 import type { BudgetData } from "../models/types";
 import { AddAccount } from "./AccountForm";
 import { AmountInput } from "./AmountInput";
-import { ErrorMessage, Money, Sheet } from "./components";
+import { ErrorMessage, Money } from "./components";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
+import { AddName, StepsSheet } from "./StepsSheet";
 
 /**
  * The setup overlay (v0.70.0, see src/models/setup.ts): a brand-new
@@ -40,13 +41,6 @@ function SetupSheet({ budget, data }: { budget: Budget; data: BudgetData }) {
   const ready = setup.screen === "income" ? typedIncome !== null && typedIncome > 0 : setup.ready;
   const pending = finish.pending || saveIncome.pending;
 
-  // Each step starts at its top, not where the one before was scrolled to.
-  const content = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const sheet = content.current?.closest("dialog");
-    if (sheet) sheet.scrollTop = 0;
-  }, [setup.index]);
-
   const next = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || pending) return;
@@ -56,71 +50,52 @@ function SetupSheet({ budget, data }: { budget: Budget; data: BudgetData }) {
   };
 
   return (
-    <Sheet
-      open
+    <StepsSheet
       label="Set up your budget"
-      className="sheet setup-overlay"
-      locked
-      onClose={() => {}}
-    >
-      {() => (
-        <div className="setup" ref={content}>
-          <header className="setup-head">
-            <p className="eyebrow">
-              Step {setup.index + 1} of {setup.count}
+      index={setup.index}
+      count={setup.count}
+      title={text.title}
+      intro={
+        <>
+          {setup.index === 0 && (
+            <p className="setup-intro">
+              Let’s set up your budget: a plan for {formatMonth(setup.month)} first, then your
+              accounts.
             </p>
-            <h2>{text.title}</h2>
-            {setup.index === 0 && (
-              <p className="setup-intro">
-                Let’s set up your budget: a plan for {formatMonth(setup.month)} first, then your
-                accounts.
-              </p>
-            )}
-            <p>{text.what}</p>
-          </header>
+          )}
+          <p>{text.what}</p>
+        </>
+      }
+      locked
+      left={setup.index > 0 ? { label: "Back", onClick: setup.back } : null}
+      next={{ label: last ? "Finish" : "Next", disabled: !ready || pending }}
+      formId="setup-step"
+    >
+      <form id="setup-step" className="setup-body" onSubmit={next}>
+        {setup.screen === "income" && (
+          <label className="field">
+            Expected income for {formatMonth(setup.month)}
+            <AmountInput
+              value={income}
+              placeholder="0.00"
+              data-autofocus
+              onChange={(value) => {
+                setIncome(value);
+                saveIncome.clearError();
+              }}
+            />
+          </label>
+        )}
+        <ErrorMessage error={saveIncome.error} />
+      </form>
+      {setup.screen === "envelopes" && <EnvelopesScreen setup={setup} />}
+      {setup.screen === "plan" && <PlanScreen setup={setup} />}
+      {setup.screen === "accounts" && <AccountsScreen setup={setup} />}
 
-          <form id="setup-step" className="setup-body" onSubmit={next}>
-            {setup.screen === "income" && (
-              <label className="field">
-                Expected income for {formatMonth(setup.month)}
-                <AmountInput
-                  value={income}
-                  placeholder="0.00"
-                  data-autofocus
-                  onChange={(value) => {
-                    setIncome(value);
-                    saveIncome.clearError();
-                  }}
-                />
-              </label>
-            )}
-            <ErrorMessage error={saveIncome.error} />
-          </form>
-          {setup.screen === "envelopes" && <EnvelopesScreen setup={setup} />}
-          {setup.screen === "plan" && <PlanScreen setup={setup} />}
-          {setup.screen === "accounts" && <AccountsScreen setup={setup} />}
+      {setup.index === 0 && <CancelSetup setup={setup} />}
 
-          {setup.index === 0 && <CancelSetup setup={setup} />}
-
-          <ErrorMessage error={finish.error} />
-          <nav className="setup-nav" aria-label="Setup steps">
-            {setup.index > 0 && (
-              <button className="secondary-button setup-back" type="button" onClick={setup.back}>
-                Back
-              </button>
-            )}
-            <button
-              className="primary-button setup-next"
-              type="submit"
-              form="setup-step"
-              disabled={!ready || pending}
-            >
-              {last ? "Finish" : "Next"}
-            </button>
-          </nav>
-        </div>
-      )}
-    </Sheet>
+      <ErrorMessage error={finish.error} />
+    </StepsSheet>
   );
 }
 
@@ -179,35 +154,6 @@ function NameField({
       />
       <ErrorMessage error={save.error} />
     </>
-  );
-}
-
-/** A small form that adds a name (an envelope to a group, or a group). */
-function AddName({ label, onAdd }: { label: string; onAdd: (name: string) => Promise<void> }) {
-  const [text, setText] = useState("");
-  const add = useAsyncAction(onAdd);
-  return (
-    <form
-      className="setup-add"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if ((await add.run(text)).ok) setText("");
-      }}
-    >
-      <input
-        aria-label={label}
-        placeholder={label}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          add.clearError();
-        }}
-      />
-      <button className="secondary-button" type="submit" disabled={add.pending}>
-        Add
-      </button>
-      <ErrorMessage error={add.error} />
-    </form>
   );
 }
 

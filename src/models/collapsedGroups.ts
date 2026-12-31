@@ -11,7 +11,7 @@ export type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 export const collapsedGroupsKey = (userId: string) => `em.budget.collapsedGroups.${userId}`;
 
 /** The browser's localStorage, or null where it cannot even be reached. */
-export function browserStorage(): KeyValueStorage | null {
+export function browserStorage(): Storage | null {
   try {
     return globalThis.localStorage ?? null;
   } catch {

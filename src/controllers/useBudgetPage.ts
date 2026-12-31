@@ -25,11 +25,12 @@ import {
   planCheck,
   remainingParts,
 } from "../models/envelopeDetail";
-import { monthHasPlan, planToCopy, type PlanSource } from "../models/envelopePlan";
+import { monthHasPlan } from "../models/envelopePlan";
+import { incomeOptions } from "../models/monthPlanning";
 import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
-import { assignedNotice, countOf, envelopesLeft } from "../models/notices";
+import { assignedNotice, envelopesLeft } from "../models/notices";
 import { activeGoal, checkGoalDetails } from "../models/goals";
 import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
 import { budgetHref } from "../models/routes";
@@ -78,19 +79,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
   // the first Planned does not make the page jump under the user's finger.
   const [offer, setOffer] = useState({ month, show: !monthHasPlan(view) });
   if (offer.month !== month) setOffer({ month, show: !monthHasPlan(view) });
-  const planStart = useMemo(
-    () =>
-      offer.show && offer.month === month
-        ? {
-            previousLabel: formatMonth(previous),
-            planned: planToCopy(data, month, "planned"),
-            spent: planToCopy(data, month, "spent"),
-          }
-        : null,
-    [data, month, previous, offer],
+  const suggestions = useMemo(
+    () => incomeOptions(incomeSuggestions(data, month), formatMonth(previous)),
+    [data, month, previous],
   );
-
-  const suggestions = useMemo(() => incomeSuggestions(data, month), [data, month]);
   // The plan strip shows with an Expected income, or when the month opened
   // with a plan; typing the first Planned does not make it appear (and push
   // the envelopes down under the user's finger) until the month opens again.
@@ -218,22 +210,17 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     previousHref: budgetHref(addMonths(month, -1)),
     nextHref: budgetHref(addMonths(month, 1)),
 
-    /**
-     * Ways to start this month's plan, or null if it had one when opened:
-     * copy last month's Planned or Spent (empty lists when there is nothing
-     * to copy), or upload a plan CSV.
-     */
-    planStart,
+    /** The month had no plan when opened: offer to plan it, or upload a plan CSV. */
+    planOffered: offer.show && offer.month === month,
     /**
      * This month's plan against its Expected income (left and over; no limit
-     * when not set) and the amounts to offer for it: last month's Expected
-     * income, last month's income and the average of the last three months.
+     * when not set). `incomeOptions` are the amounts to offer for it: last
+     * month's Expected income, last month's income and an average.
      */
     plan: view.plan,
     /** Whether the plan strip shows (see showPlanStrip above). */
     showPlanStrip,
-    incomeSuggestions: suggestions,
-    previousLabel: formatMonth(previous),
+    incomeOptions: suggestions,
 
     /**
      * Sets this month's Expected income (typed, rounded to the cent); an
@@ -256,24 +243,10 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       );
     },
 
-    /** Stops offering ways to start the plan (after an upload). */
-    planStarted: () => setOffer({ month, show: false }),
-
-    /** Fills this month's Planned (where still $0.00) from last month's Planned or Spent. */
-    copyPlan: async (source: PlanSource) => {
-      const rows = planStart?.[source] ?? [];
-      if (rows.length === 0)
-        throw new UserFacingError(`Nothing to copy from ${formatMonth(previous)}.`);
-      await budget.change(
-        (store) => store.setPlannedAmounts(householdId, month, rows),
-        (current) =>
-          rows.reduce(
-            (next, row) => withEnvelopeMonth(next, row.envelopeId, month, { planned: row.planned }),
-            current,
-          ),
-      );
+    /** The month has a plan now (saved from the steps, or uploaded): stops offering to start one. */
+    planStarted: () => {
       setOffer({ month, show: false });
-      budget.notify(`Plan copied to ${countOf(rows.length, "envelope")}`);
+      setStripAtOpen({ month, show: true });
     },
 
     /**
