@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { envelope, goTo, openEnvelope } from "./helpers";
 import { openFebruary, planFebruary, steps } from "./planMonth";
 
@@ -82,8 +82,8 @@ test("a goal says what to plan this month to reach it", async ({ page }) => {
   await expect(row.getByRole("button", { name: "✓ Plan $100.00 a month" })).toBeVisible();
 });
 
-test("the amounts before and after the one being typed stay in the open", async ({ page }) => {
-  // The sample budget: enough envelopes, in several groups, to scroll.
+/** The amounts step on the sample budget: enough envelopes to scroll. */
+async function sampleAmounts(page: Page) {
   await page.clock.setFixedTime(new Date("2030-01-20T12:00:00"));
   await page.goto("./?sample#budget/2030-02");
   const dialog = steps(page);
@@ -94,6 +94,42 @@ test("the amounts before and after the one being typed stay in the open", async 
     .click();
   await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: "Next" }).click();
+  return dialog;
+}
+
+test("the pinned bar takes a tap part way down the list, keyboard open or not", async ({
+  page,
+}) => {
+  const dialog = await sampleAmounts(page);
+  await page.setViewportSize({ width: 375, height: 500 });
+  const back = dialog.getByRole("button", { name: "Back" });
+  const next = dialog.getByRole("button", { name: "Next" });
+  const save = dialog.getByRole("button", { name: "Save plan" });
+  // Pressed where the button is, without scrolling to it first.
+  const tapAt = async (button: Locator) => {
+    const box = (await button.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+  };
+  await tapAt(back);
+  await expect(dialog).toContainText("Step 2 of 3");
+  await tapAt(next);
+  await expect(dialog).toContainText("Step 3 of 3");
+  // With an amount being typed, the bar is at the end of the list.
+  await dialog
+    .getByRole("textbox", { name: /^Planned for/ })
+    .last()
+    .click();
+  await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await tapAt(save);
+  await expect(dialog).toBeHidden();
+});
+
+test("the amounts before and after the one being typed stay in the open", async ({ page }) => {
+  const dialog = await sampleAmounts(page);
   // About what an iPhone SE's keyboard leaves. Its arrows reach only a field
   // whose middle shows.
   await page.setViewportSize({ width: 375, height: 310 });
