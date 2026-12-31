@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Budget } from "../../controllers/useBudget";
 import { useBudgetPage } from "../../controllers/useBudgetPage";
+import type { PlanMonthOpen } from "../../controllers/usePlanMonth";
 import { useCollapsedGroups } from "../../controllers/useCollapsedGroups";
 import { useCompactRows, useSidebar } from "../../controllers/useLayout";
 import { formFromTransaction, type TransactionForm } from "../../controllers/useTransactionEntry";
@@ -15,6 +16,7 @@ import { EnvelopePlanImport } from "../EnvelopePlanImport";
 import { EnvelopeSheet } from "../EnvelopeSheet";
 import { MoveFromEnvelope } from "../MoveFromEnvelope";
 import { MenuItem, PageMenu } from "../PageMenu";
+import { PlanMonthOverlay } from "../PlanMonthOverlay";
 import { SidePanel } from "../SidePanel";
 import { PanelAddTransaction, TransactionDialog, TransactionEntry } from "../TransactionEntry";
 import { GroupSection } from "../budget/GroupSection";
@@ -27,12 +29,15 @@ export function BudgetPage({
   data,
   month,
   userId,
+  planning,
   desktop = false,
 }: {
   budget: Budget;
   data: BudgetData;
   month: Month;
   userId: string;
+  /** Whether the steps for planning this month are open over the page. */
+  planning: PlanMonthOpen;
   /**
    * The desktop layout: the month and Available to Assign share one band,
    * envelopes are one-line table rows, and the envelope (or a transaction
@@ -178,7 +183,9 @@ export function BudgetPage({
         </p>
       )}
 
-      {page.planStart && <PlanStart page={page} onUpload={() => setUploading(true)} />}
+      {page.planOffered && (
+        <PlanStart page={page} onPlan={planning.start} onUpload={() => setUploading(true)} />
+      )}
     </>
   );
 
@@ -403,7 +410,7 @@ export function BudgetPage({
             <div className="section-heading">
               <h2>Expected income</h2>
             </div>
-            <ExpectedIncome page={page} inSheet onDone={() => setSettingIncome(false)} />
+            <ExpectedIncome page={page} onDone={() => setSettingIncome(false)} />
             <div className="assign-form-actions">
               <button className="text-button" type="button" onClick={() => setSettingIncome(false)}>
                 Cancel
@@ -421,6 +428,25 @@ export function BudgetPage({
       >
         {() => <MoveFromEnvelope page={page} from={moving!} onDone={() => setMovingId(null)} />}
       </Sheet>
+
+      {planning.open && (
+        <PlanMonthOverlay
+          budget={budget}
+          data={data}
+          month={month}
+          userId={userId}
+          due={page.due}
+          onClose={planning.close}
+          onSaved={() => {
+            planning.close();
+            page.planStarted();
+          }}
+          onUpload={() => {
+            planning.close();
+            setUploading(true);
+          }}
+        />
+      )}
 
       <Sheet
         open={uploading}

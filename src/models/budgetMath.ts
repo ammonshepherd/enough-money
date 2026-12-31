@@ -8,7 +8,7 @@
  */
 import { cardGroupId, orderedGroups } from "./groupOrder";
 import { assertCents, type Cents } from "./money";
-import { addMonths, isMonth, monthOf, type Month } from "./month";
+import { addMonths, currentMonth, isMonth, monthOf, type Month } from "./month";
 import type { Allocation, BudgetData, Envelope, IsoDate, Transaction } from "./types";
 
 export { isMonth, type Month };
@@ -676,19 +676,52 @@ export interface IncomeSuggestions {
   lastExpected: Cents | null;
   /** Income received last month (inflows marked Income). */
   lastActual: Cents | null;
-  /** The average income received over the last three months, rounded to the cent. */
+  /** The average income received over `averageMonths`, rounded to the cent. */
   average: Cents | null;
+  /** The finished months the average covers, oldest first (see finishedMonthsBefore). */
+  averageMonths: Month[];
+}
+
+/** The first month the budget was used in: income, spending from an envelope, or a stored month. */
+function firstUsedMonth(data: BudgetData): Month | null {
+  let first: Month | null = null;
+  const seen = (month: Month) => {
+    if (first === null || month < first) first = month;
+  };
+  for (const record of data.envelopeMonths) seen(record.month);
+  for (const tx of budgetTransactions(data)) {
+    if (tx.isIncome || tx.allocations.length > 0) seen(monthOf(tx.date));
+  }
+  return first;
+}
+
+/**
+ * The months an average for planning `month` covers, oldest first: the last
+ * three before it that are over (decided 2026-12-30), so a month still going
+ * on never pulls an average down. Fewer when the budget began later.
+ */
+export function finishedMonthsBefore(data: BudgetData, month: Month, today: Month): Month[] {
+  const first = firstUsedMonth(data);
+  if (first === null) return [];
+  const end = month < today ? month : today;
+  return [3, 2, 1].map((back) => addMonths(end, -back)).filter((m) => m >= first);
 }
 
 /** What to offer as `month`'s Expected income, from the months before it. */
-export function incomeSuggestions(data: BudgetData, month: Month): IncomeSuggestions {
+export function incomeSuggestions(
+  data: BudgetData,
+  month: Month,
+  today: Month = currentMonth(),
+): IncomeSuggestions {
   const previous = addMonths(month, -1);
-  const actual = [1, 2, 3].map((back) => incomeIn(data, addMonths(month, -back)));
-  const sum = actual.reduce((a, b) => a + b, 0);
+  const lastActual = incomeIn(data, previous);
+  const averageMonths = finishedMonthsBefore(data, month, today);
+  const sum = averageMonths.reduce((total, m) => total + incomeIn(data, m), 0);
   return {
     lastExpected: expectedIncomeFor(data, previous),
-    lastActual: actual[0]! > 0 ? actual[0]! : null,
-    average: sum > 0 ? Math.round(sum / 3) : null,
+    lastActual: lastActual > 0 ? lastActual : null,
+    average: sum > 0 ? Math.round(sum / averageMonths.length) : null,
+    averageMonths,
   };
 }
 
@@ -1368,4 +1401,118 @@ export function goalProgress(
     thisMonth: { month, share, done, left: thisLeft },
     perMonth: months > 1 ? Math.ceil((left - thisLeft) / (months - 1)) : 0,
   };
+}
+
+/** What an envelope spent in a month (or on average), and how much of it Saved paid. */
+export interface PlanningSpent {
+  /** Spent as the Budget page shows it: refunds taken off, never below $0.00. */
+  spent: Cents;
+  /**
+   * The part paid with money released from Saved: the smaller of Spent and
+   * Released. None in a month that moved more into Saved than it released.
+   */
+  fromSaved: Cents;
+}
+
+/** An envelope's goal, seen from a month being planned. */
+export interface PlanningGoal {
+  amount: Cents;
+  date: IsoDate;
+  /** The envelope's money already reaches it. */
+  reached: boolean;
+  /**
+   * What must stay in the envelope that month and every month after it to
+   * reach the goal, the same amount each month; 0 when nothing more is needed.
+   */
+  perMonth: Cents;
+}
+
+/** What is shown beside each envelope while a month is planned (display only). */
+export interface PlanningFigures {
+  /** The month before the planned one, or today's when that has not begun; `soFar` while it goes on. */
+  last: { month: Month; soFar: boolean };
+  /** The finished months the averages cover (see finishedMonthsBefore). */
+  averageMonths: Month[];
+  /** By envelope; card payment envelopes are left out, as they have no Planned. */
+  envelopes: Map<
+    string,
+    { last: PlanningSpent; average: PlanningSpent | null; goal: PlanningGoal | null }
+  >;
+}
+
+function planningSpent(state: EnvelopeMonth): PlanningSpent {
+  return {
+    spent: state.outflow,
+    fromSaved: Math.max(0, Math.min(state.outflow, state.released)),
+  };
+}
+
+/**
+ * What a goal needs from the month being planned (v0.74.0):
+ *
+ *   (goal − money expected when the month begins) ÷ months through the goal's,
+ *   both included, rounded up to the cent.
+ *
+ * Expected money is what the envelope holds, plus, for every month before
+ * the planned one that is not over, what is Planned but not Assigned yet
+ * (or money planned for December would be asked for again in January). In
+ * today's month it is the Saved carried in, so this is the same share the
+ * envelope sheet shows (`thisMonth.share` in goalProgress). Null for a goal
+ * dated before the month, or already past.
+ */
+function planningGoal(
+  goal: { amount: Cents; date: IsoDate },
+  history: readonly EnvelopeMonth[],
+  planned: ReadonlyMap<Month, Cents>,
+  month: Month,
+  today: IsoDate,
+): PlanningGoal | null {
+  if (monthOf(goal.date) < month || goal.date < today) return null;
+  const now = monthOf(today);
+  let expected = envelopeAsOf(history, month).savedAtStart;
+  for (let m = now; m < month; m = addMonths(m, 1)) {
+    expected += Math.max(0, (planned.get(m) ?? 0) - envelopeAsOf(history, m).assigned);
+  }
+  const months = monthNumber(monthOf(goal.date)) - monthNumber(month) + 1;
+  const need = Math.max(0, goal.amount - Math.max(0, expected));
+  return {
+    amount: goal.amount,
+    date: goal.date,
+    reached: envelopeAsOf(history, now).envelopeMoney >= goal.amount,
+    perMonth: Math.ceil(need / months),
+  };
+}
+
+/**
+ * The figures beside each envelope while `month` is planned: what it spent
+ * last month, its average, and what its goal needs. Display only: they
+ * change no other number.
+ */
+export function planningFigures(data: BudgetData, month: Month, today: IsoDate): PlanningFigures {
+  const { histories } = ledgerFor(data);
+  const now = monthOf(today);
+  const before = addMonths(month, -1);
+  const last = before > now ? now : before;
+  const averageMonths = finishedMonthsBefore(data, month, now);
+  const envelopes: PlanningFigures["envelopes"] = new Map();
+  for (const envelope of data.envelopes) {
+    if (envelope.cardAccountId !== null) continue;
+    const history = histories.get(envelope.id) ?? [];
+    const spentIn = (m: Month) => planningSpent(envelopeAsOf(history, m));
+    const past = averageMonths.map(spentIn);
+    const mean = (key: keyof PlanningSpent) =>
+      Math.round(past.reduce((sum, p) => sum + p[key], 0) / past.length);
+    const goal = data.goals.find((g) => g.envelopeId === envelope.id && g.archivedAt === null);
+    const planned = new Map(
+      data.envelopeMonths
+        .filter((r) => r.envelopeId === envelope.id)
+        .map((r) => [r.month, r.planned]),
+    );
+    envelopes.set(envelope.id, {
+      last: spentIn(last),
+      average: past.length > 0 ? { spent: mean("spent"), fromSaved: mean("fromSaved") } : null,
+      goal: goal ? planningGoal(goal, history, planned, month, today) : null,
+    });
+  }
+  return { last: { month: last, soFar: last === now }, averageMonths, envelopes };
 }

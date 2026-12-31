@@ -33,13 +33,15 @@ test("Expected income limits Planned, and a new month can reuse it", async ({ pa
   await editCell(page, "Food", "planned", "800");
   await expect(planStrip(page)).toContainText("$0.00 left to plan");
 
-  // February: the plan card offers January's Expected income in one tap.
+  // February: the planning steps offer January's Expected income in one tap.
   await page.goto("./#budget/2030-02");
-  await planStart(page)
-    .getByRole("button", { name: "January 2030’s Expected income $2,000.00" })
-    .click();
-  await expect(planStrip(page)).toContainText("Planned $0.00 of $2,000.00");
-  await planStart(page).getByRole("button", { name: "Copy January 2030’s Planned" }).click();
+  const steps = page.getByRole("dialog", { name: "Plan February 2030" });
+  await steps.getByRole("button", { name: "January 2030’s Expected income $2,000.00" }).click();
+  await steps.getByRole("button", { name: "Next" }).click();
+  await steps.getByRole("button", { name: "Next" }).click();
+  await steps.getByRole("button", { name: "Save plan" }).click();
+  await expect(steps).toHaveCount(0);
+  await expect(planStrip(page)).toContainText("Planned $2,000.00 of $2,000.00");
   await expect(planStrip(page)).toContainText("$0.00 left to plan");
 
   // Lowering the income below the plan is allowed and shows how far over.
@@ -57,9 +59,5 @@ test("Expected income limits Planned, and a new month can reuse it", async ({ pa
   await expect(sheet).toBeHidden();
   await editCell(page, "Rent", "planned", "5000");
   await expect(envelope(page, "Rent")).toContainText("Planned $5,000.00");
-  // February opened with no plan, so the strip waits for the month to open again.
-  await expect(planStrip(page)).toHaveCount(0);
-  await page.getByRole("link", { name: "Next month" }).click();
-  await page.getByRole("link", { name: "Previous month" }).click();
   await expect(planStrip(page)).toContainText("Set Expected income");
 });

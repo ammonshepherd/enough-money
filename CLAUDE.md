@@ -144,17 +144,30 @@ Envelope money = Saved + Remaining
   Planned): `Left to plan = Expected income − Σ Planned` (card payment
   envelopes left out, no carry-over), and raising a Planned may use at most
   what is left (`plannedRaiseAllowed` in `budgetMath.ts`); lowering the
-  income, copying, CSV import and two people at once may leave it Over
+  income, CSV import and two people at once may leave it Over
   planned, shown on the plan strip under Available to Assign. Every Planned
   counts in full, even one paid from Saved. No Expected income = no limit.
-- A month whose Budget page opens with every Planned at $0.00 (Planned is stored
-  per envelope and month; there is no separate plan record) offers to start the
-  plan: first the month's Expected income (one tap on last month's Expected
-  income, last month's income or the 3-month average, or typed), then copy
-  last month's Planned or Spent (as shown), or upload a plan CSV for that
-  month (a row "Income" with no group sets the Expected income). Copying fills only envelopes still at $0.00 and skips card payment
-  envelopes (`planToCopy` in `src/models/envelopePlan.ts`). The offer is decided
-  when the month opens, so typing a Planned does not make the page jump.
+- A month with every Planned at $0.00 has no plan (`monthHasPlan`; Planned is
+  stored per envelope and month, there is no separate plan record). Planning
+  one takes three steps in an overlay (decided in v0.74.0,
+  `docs/proposals/monthly-planning.md`, `src/models/monthPlanning.ts`,
+  `PlanMonthOverlay`; no budget math): Expected income (typed or one tap on
+  last month's Expected income, last month's income or an average), which
+  envelopes, then an amount for each. Beside each amount: last month's
+  Spent, a 3-month average, how much of either came from Saved, and what an
+  active goal needs that month (`planningFigures` in `budgetMath.ts`,
+  display only). Averages use the last three months that are over and name
+  them ("Sep–Nov"). Filling from spending or the average leaves the part
+  from Saved out: Planned is this month's new money. Nothing is saved until
+  Save plan (off while over the Expected income; money may be left to
+  plan), except an envelope added on the way. The steps open by themselves
+  for this month or later once an earlier month had a plan; closed (Not now,
+  ×, Escape), not again for that month on that device. A "No plan for
+  ⟨month⟩ yet" card then offers Plan ⟨month⟩ or a plan CSV (a row "Income"
+  with no group sets the Expected income). Both are decided when the month
+  opens, so typing a Planned does not make the page jump. A saved plan is
+  changed on the Budget page, never in the steps. An unsaved draft is kept
+  in localStorage until Save plan or Sign out.
 
 Available to Assign (equivalent to non-card budget balances − all envelope money
 − inflows to review + outflows to review, but valid for any month):

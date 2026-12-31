@@ -74,7 +74,7 @@ voice.
 ### Planning the month
 
 10. Set Expected income
-11. Start a new month's plan: copy last month's Planned or Spent
+11. Start a new month's plan in three steps: income, envelopes, amounts
 12. Set Planned amounts
 13. Assign money to envelopes (the green Available to Assign banner)
 14. Assign with the number pad, including + and − math

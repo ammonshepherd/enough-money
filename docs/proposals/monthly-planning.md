@@ -1,7 +1,6 @@
 # Proposal: planning each month in three steps
 
-Status: **layout chosen 2026-12-30 (three steps); waiting for the owner's
-approval of this spec. Nothing is built.**
+Status: **approved 2026-12-30, shipped in v0.74.0.**
 
 Picture: `docs/mockups/monthly-planning.png` (sample figures; it shows
 January 2027 being planned on December 29).
@@ -23,7 +22,7 @@ Three layouts were compared: one long page in place of the Budget page,
 three steps in an overlay, and extra figures on the Budget page itself. The
 owner chose the three steps.
 
-## What happens today (v0.73.1)
+## What happened before (v0.73.1)
 
 A month that opens with every Planned at $0.00 shows a "No plan for ⟨month⟩
 yet" card on the Budget page (`PlanStart` in
@@ -48,7 +47,7 @@ saves as it is made.
 - **The average income suggestion skips a month that isn't over** (owner,
   2026-12-30) and says which months it covers.
 
-## Proposed details
+## Details
 
 ### When it shows
 
@@ -189,11 +188,11 @@ Both figures are display only and are worked out in `budgetMath.ts`.
 - The orange "over Planned" rule. Counting released Saved there is a separate,
   already chosen change that is waiting for its own go-ahead.
 
-## What's new note (draft, not yet approved)
+## What's new note (approved 2026-12-30)
 
 > Plan a new month in three steps: expected income, envelopes, then amounts, with past spending and what each goal needs beside them.
 
-## Building it
+## How it was built
 
 - `src/models/monthPlanning.ts`: the draft (income, selected envelopes,
   amounts), what it starts with, each fill, and when each step is ready.

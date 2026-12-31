@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.73.1.
+Version described: 0.74.0.
 
 ## 1. Purpose
 
@@ -53,7 +53,8 @@ day, day nets, totals, info pane figures, 100 rows at a time),
 `transactionSearch.ts` (searching and sorting the Accounts lists), `transfers.ts` (linked transfers and
 matching), `transactionImport.ts` + `csv.ts` (bank CSV, matching typed transactions), `envelopePlan.ts` (plan
 CSV), `incomeRules.ts`, `dataStore.ts` (the store interface), `supabaseStore.ts`,
-`memoryStore.ts`, `store.ts` (picks one), `layoutPrefs.ts` (desktop
+`memoryStore.ts`, `store.ts` (picks one), `monthPlanning.ts` (the planning
+steps' draft), `layoutPrefs.ts` (desktop
 breakpoint and collapsed sidebars).
 
 ### Data stores
@@ -347,13 +348,28 @@ These are implemented in `budgetMath.ts` and the controllers:
   rise may use at most what is left ("Only $X left to plan in ⟨Month
   YYYY⟩."), so a plan already over can only come down. Everything else is
   allowed and may leave the plan over: lowering or clearing the Expected
-  income, copying last month's Planned or Spent, a plan CSV import, and two
+  income, a plan CSV import, and two
   people raising Planned at once (the check is the app's). Every Planned
   counts in full, even one meant to be paid from Saved (decided: keep it
   simple). Suggested amounts (`incomeSuggestions`): last month's Expected
-  income, last month's income (inflows marked Income) and the average of
-  the last three months' income (rounded to the cent), each offered once
-  and only when above $0.00 or set.
+  income, last month's income (inflows marked Income) and the average
+  income of the last three months that are over (`finishedMonthsBefore`,
+  v0.74.0; fewer when the budget began later; rounded to the cent), each
+  offered once and only when above $0.00 or set.
+- **Planning figures** (v0.74.0, `planningFigures` in `budgetMath.ts`,
+  display only), beside each envelope while a month is planned. Last month
+  is the month before the planned one, or today's when that has not begun
+  ("so far" while it goes on). The average covers the months
+  `finishedMonthsBefore` gives. Both show Spent as the Budget page does
+  (`outflow`), and the part from Saved: min(Spent, Released), none when
+  Released is below $0.00. A goal needs (goal − money expected when the
+  month begins) ÷ the months from the planned one through the goal's, both
+  included, rounded up to the cent. Expected money is Saved carried into the
+  month plus, for each earlier month not over yet, what is Planned beyond
+  its Assigned. In today's month that is `thisMonth.share` in
+  `goalProgress`, the envelope sheet's share. A goal dated before the
+  planned month, or already past, is left out; one the envelope's money
+  already meets says "reached".
 - **Cover prompt** (spending into an envelope, or a card payment from its payment
   envelope, that would make Remaining negative): title "⟨Envelope⟩ would be $X
   short in ⟨Month⟩". After the undo above (when offered), the "Cover $X
@@ -652,7 +668,8 @@ before v0.70.0 get none.
 ### Setup overlay
 
 A new budget's one-time walk-through (v0.70.0, `SetupOverlay` in
-`src/views/SetupOverlay.tsx`, `useSetup`, `src/models/setup.ts`;
+`src/views/SetupOverlay.tsx`, framed by `StepsSheet`, `useSetup`,
+`src/models/setup.ts`;
 `docs/proposals/onboarding.md`). It opens over the Budget page right after
 the budget is named, while `households.setup_step` is 'setup', on any device
 and for any member. A sheet ("Set up your budget"; on a phone it hangs from
@@ -734,24 +751,58 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   collapsed panel it takes its own width and stacks its two figures). Tapping it opens "Expected income for
   ⟨month⟩" (a dialog): "Income so far: $A of $E expected", the suggested
   amounts as one-tap buttons ("⟨last month⟩’s Expected income $X",
-  "⟨last month⟩’s income $X", "3-month average income $X"), the amount field
+  "⟨last month⟩’s income $X", "Average, Sep–Nov $X"), the amount field
   with Save, and "Clear Expected income (no limit on Planned)" when one is
   set.
 - Notices: "N transactions to review ($X in, $Y out) are not in Available to
   Assign yet. Review them in All accounts."; no accounts → link to Accounts; no
   groups → link to Manage → Envelopes.
-- "No plan for ⟨month⟩ yet" (a dashed purple card under the notices), when the
-  month opens with every Planned at $0.00, in two steps, neither required:
-  "1. Set the income amount you expect to earn this month…" with the suggested amounts and
-  the Expected income field (as in the plan strip's dialog), then "2. Fill in
-  Planned…" (with nothing to copy, v0.70.0: "2. Tap each envelope’s
-  Planned amount below and type what it needs this month. Left to plan
-  counts down to $0.00.") with "Copy ⟨last month⟩’s Planned" and
-  "Copy ⟨last month⟩’s Spent" (each only when last month has some; they fill
-  Planned only where it is still $0.00, card payment envelopes left out) and
-  "Upload a plan CSV" (a bottom sheet with the plan import for this month, no
-  month field; it closes after importing). The card goes after a copy or an
-  upload, and otherwise stays until the month is opened again.
+- "No plan for ⟨month⟩ yet" (a dashed purple card under the notices,
+  `PlanStart`), when the month opens with every Planned at $0.00: "Plan
+  ⟨month⟩", which opens the steps below, and "Upload a plan CSV" (a bottom
+  sheet with the plan import for this month, no month field; it closes after
+  importing). The card goes once a plan is saved or uploaded, and otherwise
+  stays until the month is opened again. Planned can also be typed in the
+  rows without it.
+- **Planning a month** (v0.74.0, `PlanMonthOverlay`, `usePlanMonth`,
+  `src/models/monthPlanning.ts`; `docs/proposals/monthly-planning.md`,
+  picture `docs/mockups/monthly-planning.png`): an overlay framed like the
+  setup overlay, "Step N of 3 · ⟨Month YYYY⟩", with ×, Back on the left (Not
+  now on step 1) and Next on the right (Save plan on step 3).
+  - It opens by itself when the month on the Budget page is this month or
+    later, has no plan, and an earlier month had one (`opensByItself`,
+    `usePlanMonthOpen`; decided when the month comes on screen). Closed with
+    Not now, × or Escape, it does not open by itself again for that month
+    (localStorage `em.plan.closed.<userId>.<householdId>`, a JSON array of
+    months). One overlay at a time: setup, then this, then the install offer.
+  - **Step 1, Expected income:** the amount field (filled in when set; it may
+    be left empty, for no limit), the suggested amounts, which fill the
+    field, and "Upload a plan CSV instead".
+  - **Step 2, Your envelopes:** a checkbox for each envelope by group, card
+    payment envelopes left out. Selected at first: those with a Planned or
+    any spending in the last planned month (`lastPlannedMonth`), those with a
+    goal still to reach ("Goal by Jun 2027"), and all of them for a first
+    plan. "Select all"; "+ Add" on a group makes an envelope at once and
+    selects it. Needs one selected.
+  - **Step 3, Plan where it goes:** "Planned $X of $Y" and "$Z left to plan"
+    (or "Over planned $Z", orange) stay pinned. "Fill amounts from"
+    ⟨last planned month⟩’s plan (how it starts), Spending, Average or Blank
+    replaces every amount, asking first when one was typed. Each group shows
+    its total; each envelope its name, due day, last month's Spent, the
+    average, "★ $450.00 from Saved", its goal ("Goal $500.00 by May 2027",
+    "Plan $60.00 a month", which fills in that amount and shows ✓ once it is
+    reached) and the amount field (Enter goes to the next). The figures sit
+    under the name on a phone and in columns on a desktop. Save plan needs
+    an amount above $0.00 and is off while over the Expected income.
+  - **Save plan** sets the Expected income, then every selected envelope's
+    Planned (at $0.00 too, so it shows that month) and $0.00 for one left
+    out that had a Planned (`setExpectedIncome`, `setPlannedAmounts`), and
+    says "January planned: $2,505.00 in 10 envelopes". If someone else
+    changed the month's plan meanwhile it asks before replacing it
+    (`plannedByOthers`). If saving fails, the steps stay open as typed.
+  - What is typed is kept as it is typed (localStorage
+    `em.plan.draft.<userId>.<householdId>.<month>`, with the step it was on)
+    until Save plan or Sign out.
 - Each group: a full-width tinted bar. Its name (with a chevron) is a button
   that collapses or expands the group's envelopes (`aria-expanded`,
   `aria-controls`); open, the bar shows no numbers; collapsed, the chevron
@@ -1504,7 +1555,8 @@ display only; which case shows is `installHelp` in `src/models/installHelp.ts`):
 **Install overlay** (v0.70.0, `src/views/InstallOffer.tsx`, display only;
 `installOffer` in `src/models/installOffer.ts`): the first time the app
 opens on a device with a budget set up (never over naming it or over the
-setup overlay; after Finish or Cancel setup), a sheet
+setup overlay, after Finish or Cancel setup, nor over the steps for
+planning a month), a sheet
 "Install EnoughMoney" offers Install (the browser's offer, phone or
 computer) or, on an iPhone, iPad or an Android browser with no offer, "Show
 me how", which opens Install on Phone; Cancel closes it. A computer with no
