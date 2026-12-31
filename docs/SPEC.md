@@ -1900,7 +1900,11 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
   `src/views/components.tsx` sizes it to the part of the screen the
   keyboard leaves (the visual viewport), and anything below scrolls inside
   it. When the keyboard opens it scrolls the field being typed in back into
-  sight (v0.69.1). A sheet opens at its top and scrolls only up and down:
+  sight (v0.69.1). In first-time setup and in planning a month (v0.74.0) the
+  fields before and after stay in sight too, and the bar with Back and Next
+  waits at the end of the step until the keyboard closes: an iPhone
+  keyboard's arrows skip a field that is scrolled away or covered
+  (`src/views/keepInSight.ts`). A sheet opens at its top and scrolls only up and down:
   date and month fields drop iOS's own look, which drew them wider than the
   form; a swipe stops at the sheet's ends, and the page behind an open sheet
   never scrolls (v0.69.1). The Assigned number pad stays along the bottom
