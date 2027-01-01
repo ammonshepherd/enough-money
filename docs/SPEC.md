@@ -1884,7 +1884,8 @@ and is saved with the plan (`importEnvelopePlan`'s `expectedIncome`).
 - Every field on a phone has text of at least 16px, menus included (the
   envelope sheet's group and "Move to…" since v0.75.0): below that, iOS
   zooms in on focus and the page then scrolls sideways. The envelope sheet
-  opens with focus on its Close button, not on the group menu.
+  opens with focus on its Close button, not on the group menu. Tapping
+  Planned in a row scrolls the page so the keyboard does not cover it.
 - Light and dark (v0.48.0): Manage → Appearance offers Match system (the
   default), Light and Dark, remembered per device and user in localStorage
   (`em.theme.mode.<user>`, `src/models/theme.ts`; never in Supabase). The
