@@ -1,7 +1,12 @@
 # Proposal: saying which envelope a card refund was for
 
-Status: **draft for approval, 2026-12-31. Nothing is built.** It is written
-for A, "label only", the recommended choice; the owner has not chosen yet.
+Status: **on hold, decided 2027-01-01. Nothing is built.** The app stays as it
+is (C) for now; take this up again when reports are planned.
+
+**B is ruled out.** Money refunded to a card does not return to the checking
+account, so it must not return to an envelope to be spent. It only lowers the
+card's debt, or leaves the card with a positive balance. If this is built, it
+is A, the label only, which the rest of this draft describes.
 
 Pictures (sample figures): `docs/mockups/card-refunds-options.png` (the three
 choices) and `docs/mockups/card-refunds.png` (the label in the app).
