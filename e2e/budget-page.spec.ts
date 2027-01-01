@@ -445,3 +445,27 @@ test.describe("envelopes in use", () => {
     await expect(envelope(page, "Rent")).toHaveCount(0);
   });
 });
+
+test("Planned in a row stays above the keyboard", async ({ page }) => {
+  await signInWithHousehold(page);
+  const names = Array.from({ length: 12 }, (_, i) => `Envelope ${i + 1}`);
+  await addGroupWithEnvelopes(page, "Everyday", names);
+  await goTo(page, "Budget");
+
+  const row = envelope(page, "Envelope 6");
+  await row.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await page.evaluate(() => window.scrollBy(0, 120)); // above the bottom bar
+  await row.getByRole("button", { name: /^Edit planned amount/ }).click();
+
+  // No on-screen keyboard here: a shorter window stands in for it.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: size.height - 330 });
+  const field = row.getByRole("textbox", { name: /^Planned amount/ });
+  await expect(field).toBeFocused();
+  await expect
+    .poll(async () => {
+      const box = (await field.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= size.height - 330;
+    })
+    .toBe(true);
+});

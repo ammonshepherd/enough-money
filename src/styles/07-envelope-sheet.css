@@ -160,7 +160,7 @@
   color: var(--ink);
   background: var(--surface);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -531,6 +531,12 @@ div.sheet-field .sheet-field-value {
 .goal-form h3 {
   margin: 0;
   font-size: 0.9375rem;
+}
+
+.goal-about {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
 .goal-form .primary-button {

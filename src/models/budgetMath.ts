@@ -6,10 +6,11 @@
  * `uncategorizedSpent` are positive magnitudes of money going out; use
  * `spentFromAmounts` to turn signed transaction amounts into one.
  */
+import { goalDateFor } from "./goals";
 import { cardGroupId, orderedGroups } from "./groupOrder";
 import { assertCents, type Cents } from "./money";
 import { addMonths, currentMonth, isMonth, monthOf, type Month } from "./month";
-import type { Allocation, BudgetData, Envelope, IsoDate, Transaction } from "./types";
+import type { Allocation, BudgetData, Envelope, GoalDetails, IsoDate, Transaction } from "./types";
 
 export { isMonth, type Month };
 
@@ -1285,10 +1286,13 @@ export function coverSources(
 
 /**
  * How an envelope stands against its goal (display only, like Planned: it
- * changes no other number), as of today. Progress counts the envelope's
- * money this month (Saved + Remaining).
+ * changes no other number), as of today.
  *
- * - "met": the money reaches the goal amount (whatever the date).
+ * A goal by a date counts the envelope's money this month (Saved +
+ * Remaining):
+ *
+ * - "met": the money reaches the goal amount (whatever the date). Never for
+ *   one that repeats, which does not end.
  * - "past": the goal date is before today and the goal is not met.
  * - "open": still time. The pace is worked out a month at a time (v0.68.4):
  *   this month's share is what was still to go when the month began
@@ -1300,17 +1304,37 @@ export function coverSources(
  *   what each later month needs once this month's share is in, so assigning
  *   more than the share lowers it and less leaves it as it was. Only
  *   monthly amounts: no pace a week or a day (decided in v0.68.4).
+ *
+ * The goals that come back (v0.75.0) are always "open", and only Assigned
+ * counts toward their share, so paying the bill or buying the groceries
+ * never makes them ask for the same money twice in a month:
+ *
+ *   By a date, repeating: share as above, toward the first date in this
+ *                         month or later (`due`)
+ *   Set aside monthly:    left = amount − Assigned
+ *   Refill monthly:       left = amount − (Saved carried in + Assigned)
  */
 export interface GoalProgress {
   status: "open" | "met" | "past";
   goal: Cents;
-  /** The envelope money that counts towards the goal (never below 0). */
+  /** The date worked toward; null for a monthly goal. */
+  due: IsoDate | null;
+  /**
+   * What counts towards the goal (never below 0): the envelope's money for a
+   * goal by a date, this month's Assigned for Set aside, and for Refill what
+   * was carried in and Assigned. A monthly goal's never falls by spending.
+   */
   have: Cents;
-  /** What is still to reach: goal − have, never below 0. */
+  /** The part of `have` that was left over when the month began (Refill; 0 for the others). */
+  carried: Cents;
+  /**
+   * What is still to reach: goal − have, never below 0. In the month a
+   * repeating goal is due, what is still to assign, as the bill may be paid.
+   */
   left: Cents;
   /** have ÷ goal, from 0 to 1. */
   fraction: number;
-  /** Days from today to the goal date, not counting today (0 on the date itself). */
+  /** Days from today to the goal date, not counting today (0 on the date itself or after it). */
   days: number;
   /** The same time as whole calendar months and the days after them. */
   timeLeft: { months: number; days: number };
@@ -1321,12 +1345,12 @@ export interface GoalProgress {
     month: Month;
     /** This month's share, fixed when the month began. */
     share: Cents;
-    /** What the envelope gained this month toward it (never below 0). */
+    /** What came in this month toward it (never below 0). */
     done: Cents;
-    /** What is still to assign this month: share − done, never below 0. */
+    /** What is still to assign this month, never below 0. */
     left: Cents;
   };
-  /** What to assign each month after this one; 0 when this is the goal's month. */
+  /** What to assign each month after this one; 0 in the goal's month and for a monthly goal. */
   perMonth: Cents;
 }
 
@@ -1358,49 +1382,81 @@ function monthsAndDays(from: IsoDate, to: IsoDate): { months: number; days: numb
 
 /**
  * `now` is the envelope this month (today's month, whatever month the page
- * shows): Saved carried in, and its money now.
+ * shows): Saved carried in, Assigned, and its money now.
  */
 export function goalProgress(
-  goal: { amount: Cents; date: IsoDate },
-  now: { savedAtStart: Cents; envelopeMoney: Cents },
+  goal: GoalDetails,
+  now: Pick<EnvelopeMonth, "savedAtStart" | "assigned" | "envelopeMoney">,
   today: IsoDate,
 ): GoalProgress {
   assertCents(goal.amount, "goal");
   assertCents(now.envelopeMoney, "envelope money");
   assertCents(now.savedAtStart, "saved at start");
-  const have = Math.max(0, now.envelopeMoney);
-  const left = Math.max(0, goal.amount - have);
-  const fraction = goal.amount > 0 ? Math.min(1, have / goal.amount) : 1;
-  const status = left === 0 ? "met" : goal.date < today ? "past" : "open";
+  assertCents(now.assigned, "assigned");
   const month = monthOf(today);
-  const base = {
-    status,
+  const put = now.savedAtStart + now.assigned;
+  const have = Math.max(
+    0,
+    goal.kind === "by_date" ? now.envelopeMoney : goal.kind === "refill" ? put : now.assigned,
+  );
+  const left = Math.max(0, goal.amount - have);
+  const base: GoalProgress = {
+    status: "open",
     goal: goal.amount,
+    due: null,
     have,
+    carried: goal.kind === "refill" ? Math.max(0, have - Math.max(0, now.assigned)) : 0,
     left,
-    fraction,
+    fraction: goal.amount > 0 ? Math.min(1, have / goal.amount) : 1,
     days: 0,
     timeLeft: { months: 0, days: 0 },
     months: 0,
     thisMonth: { month, share: 0, done: 0, left: 0 },
     perMonth: 0,
-  } satisfies GoalProgress;
-  if (status !== "open") return base;
-
-  const days = dayNumber(goal.date) - dayNumber(today);
-  const months = monthNumber(monthOf(goal.date)) - monthNumber(month) + 1;
+  };
   const atStart = Math.max(0, goal.amount - Math.max(0, now.savedAtStart));
+  const assigned = Math.max(0, now.assigned);
+  if (goal.kind !== "by_date") {
+    const share = goal.kind === "refill" ? atStart : goal.amount;
+    return { ...base, thisMonth: { month, share, done: assigned, left } };
+  }
+
+  const due = goalDateFor(goal, month);
+  const repeats = goal.repeatMonths !== null;
+  if (!repeats && left === 0) return { ...base, due, status: "met" };
+  if (!repeats && due < today) return { ...base, due, status: "past" };
+  const months = monthNumber(monthOf(due)) - monthNumber(month) + 1;
   const share = Math.ceil(atStart / months);
-  const done = Math.max(0, now.envelopeMoney - now.savedAtStart);
-  const thisLeft = Math.min(left, Math.max(0, share - done));
+  const gained = repeats ? now.assigned : now.envelopeMoney - now.savedAtStart;
+  const missing = repeats ? Math.max(0, goal.amount - put) : left;
+  const thisLeft = Math.min(missing, Math.max(0, share - gained));
   return {
     ...base,
-    days,
-    timeLeft: monthsAndDays(today, goal.date),
+    due,
+    left: repeats && months === 1 ? thisLeft : left,
+    days: Math.max(0, dayNumber(due) - dayNumber(today)),
+    timeLeft: monthsAndDays(today, due),
     months,
-    thisMonth: { month, share, done, left: thisLeft },
-    perMonth: months > 1 ? Math.ceil((left - thisLeft) / (months - 1)) : 0,
+    thisMonth: { month, share, done: Math.max(0, gained), left: thisLeft },
+    perMonth: months > 1 ? Math.ceil(Math.max(0, left - thisLeft) / (months - 1)) : 0,
   };
+}
+
+/**
+ * What each envelope's active goal still asks to assign in today's month,
+ * by envelope; those with nothing left are not in it. The Budget page's
+ * "Goal: $X left to assign" line (v0.75.0), display only.
+ */
+export function goalsLeftToAssign(data: BudgetData, today: IsoDate): Map<string, Cents> {
+  const { histories } = ledgerFor(data);
+  const left = new Map<string, Cents>();
+  for (const goal of data.goals) {
+    if (goal.archivedAt !== null) continue;
+    const now = envelopeAsOf(histories.get(goal.envelopeId) ?? [], monthOf(today));
+    const amount = goalProgress(goal, now, today).thisMonth.left;
+    if (amount > 0) left.set(goal.envelopeId, amount);
+  }
+  return left;
 }
 
 /** What an envelope spent in a month (or on average), and how much of it Saved paid. */
@@ -1416,13 +1472,14 @@ export interface PlanningSpent {
 
 /** An envelope's goal, seen from a month being planned. */
 export interface PlanningGoal {
-  amount: Cents;
-  date: IsoDate;
-  /** The envelope's money already reaches it. */
+  goal: GoalDetails;
+  /** The date the planned month works toward; null for a monthly goal. */
+  due: IsoDate | null;
+  /** The envelope's money already reaches it. Never for a goal that comes back: it does not end. */
   reached: boolean;
   /**
-   * What must stay in the envelope that month and every month after it to
-   * reach the goal, the same amount each month; 0 when nothing more is needed.
+   * What to plan that month: for a goal by a date, the same amount each
+   * month through it; 0 when nothing more is needed.
    */
   perMonth: Cents;
 }
@@ -1459,26 +1516,47 @@ function planningSpent(state: EnvelopeMonth): PlanningSpent {
  * today's month it is the Saved carried in, so this is the same share the
  * envelope sheet shows (`thisMonth.share` in goalProgress). Null for a goal
  * dated before the month, or already past.
+ *
+ * Goals that come back (v0.75.0), never null: one that repeats works toward
+ * its first date in the planned month or later, and a bill due before then
+ * counts as paid. Set aside needs its amount. Refill needs its amount less
+ * the Saved carried in; planned ahead, less only what is in Saved now, since
+ * what Remains may still be spent.
  */
 function planningGoal(
-  goal: { amount: Cents; date: IsoDate },
+  goal: GoalDetails,
   history: readonly EnvelopeMonth[],
   planned: ReadonlyMap<Month, Cents>,
   month: Month,
   today: IsoDate,
 ): PlanningGoal | null {
-  if (monthOf(goal.date) < month || goal.date < today) return null;
   const now = monthOf(today);
-  let expected = envelopeAsOf(history, month).savedAtStart;
-  for (let m = now; m < month; m = addMonths(m, 1)) {
-    expected += Math.max(0, (planned.get(m) ?? 0) - envelopeAsOf(history, m).assigned);
+  const details = { goal, due: null, reached: false };
+  if (goal.kind === "set_aside") return { ...details, perMonth: goal.amount };
+  if (goal.kind === "refill") {
+    const held =
+      month > now ? envelopeAsOf(history, now).saved : envelopeAsOf(history, month).savedAtStart;
+    return { ...details, perMonth: Math.max(0, goal.amount - Math.max(0, held)) };
   }
-  const months = monthNumber(monthOf(goal.date)) - monthNumber(month) + 1;
+
+  const repeats = goal.repeatMonths !== null;
+  const due = goalDateFor(goal, month);
+  if (!repeats && (monthOf(due) < month || due < today)) return null;
+  const startOf = (m: Month) => envelopeAsOf(history, m).savedAtStart;
+  let expected = startOf(month < now ? month : now);
+  for (let m = now; m < month; m = addMonths(m, 1)) {
+    const extra = Math.max(0, (planned.get(m) ?? 0) - envelopeAsOf(history, m).assigned);
+    expected += startOf(addMonths(m, 1)) - startOf(m) + extra;
+    if (repeats && monthOf(goalDateFor(goal, m)) === m) {
+      expected = Math.max(0, expected - goal.amount);
+    }
+  }
+  const months = monthNumber(monthOf(due)) - monthNumber(month) + 1;
   const need = Math.max(0, goal.amount - Math.max(0, expected));
   return {
-    amount: goal.amount,
-    date: goal.date,
-    reached: envelopeAsOf(history, now).envelopeMoney >= goal.amount,
+    goal,
+    due,
+    reached: !repeats && envelopeAsOf(history, now).envelopeMoney >= goal.amount,
     perMonth: Math.ceil(need / months),
   };
 }

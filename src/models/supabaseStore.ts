@@ -28,7 +28,7 @@ import { cleanInviteEmail, sortMembers } from "./household";
 import { checkExpectedIncome } from "./envelopePlan";
 import type { Cents } from "./money";
 import type { SetupStep } from "./types";
-import { checkGoalDetails } from "./goals";
+import { checkGoalDetails, goalColumns, goalFrom } from "./goals";
 import { checkPayeeMerge, cleanPayeeName } from "./payees";
 import { asTagColor, cleanTagDetails, duplicateTagMessage } from "./tags";
 import { asImportFormat } from "./transactionImport";
@@ -290,7 +290,7 @@ export function createSupabaseStore(
           (from, to) =>
             db()
               .from("envelope_goals")
-              .select("id, category_id, amount, goal_date, archived_at", exact)
+              .select("id, category_id, kind, amount, goal_date, repeat_months, archived_at", exact)
               .order("id")
               .range(from, to),
           check,
@@ -380,8 +380,7 @@ export function createSupabaseStore(
         goals: goals.map((g) => ({
           id: g.id,
           envelopeId: g.category_id,
-          amount: g.amount,
-          date: g.goal_date,
+          ...goalFrom(g),
           archivedAt: g.archived_at,
         })),
         payees: payees.map((p) => ({ id: p.id, name: p.name })),
@@ -696,7 +695,7 @@ export function createSupabaseStore(
     },
 
     async setGoal(householdId, envelopeId, goal) {
-      const { amount, date } = checkGoalDetails(goal);
+      const columns = goalColumns(checkGoalDetails(goal));
       const active = await db()
         .from("envelope_goals")
         .select("id")
@@ -705,23 +704,17 @@ export function createSupabaseStore(
         .maybeSingle();
       check(active.error);
       if (active.data) {
+        check((await db().from("envelope_goals").update(columns).eq("id", active.data.id)).error);
+      } else {
         check(
           (
             await db()
               .from("envelope_goals")
-              .update({ amount, goal_date: date })
-              .eq("id", active.data.id)
-          ).error,
-        );
-      } else {
-        check(
-          (
-            await db().from("envelope_goals").insert({
-              household_id: householdId,
-              category_id: envelopeId,
-              amount,
-              goal_date: date,
-            })
+              .insert({
+                household_id: householdId,
+                category_id: envelopeId,
+                ...columns,
+              })
           ).error,
         );
       }

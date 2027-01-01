@@ -15,6 +15,8 @@ import { SavedCell, SavedLine } from "./SavedCell";
  * Compact rows hide line 2, so Saved then shows under what is left instead.
  * On a desktop it is one table row (name, Saved, Planned, Assigned, Spent,
  * Remaining) and the name shows the envelope in the panel.
+ * A goal that still asks for money this month adds a line at the bottom
+ * (v0.75.0; not in Compact rows).
  * Tapping what is left opens the move dialog (when some can be moved).
  * A card's payment envelope has Pay card instead (v0.64.0): the button on
  * line 2 and its Available to pay open the transaction form filled in with
@@ -41,6 +43,7 @@ export function EnvelopeItem({
   const [error, setError] = useState<string | null>(null);
   const card = envelope.card;
   const left = envelopeLeft(envelope);
+  const goalLeft = page.goalLeft(envelope.id);
 
   const save = (action: (id: string, text: string) => Promise<void>) => async (text: string) => {
     setError(null);
@@ -189,6 +192,11 @@ export function EnvelopeItem({
               Short <Money cents={envelope.shortfall} />
             </span>
           )}
+        </p>
+      )}
+      {goalLeft > 0 && (
+        <p className="envelope-goal">
+          Goal: <Money cents={goalLeft} /> left to assign
         </p>
       )}
       <ErrorMessage error={error} />

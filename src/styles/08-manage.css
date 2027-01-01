@@ -216,6 +216,20 @@
   font-weight: 700;
 }
 
+/* A phone: 16px text (v0.75.0), below which iOS zooms in on focus and the
+   sheet then scrolls sideways. */
+
+@media (max-width: 62.49rem) {
+  .group-picker select.sheet-eyebrow,
+  .move-picker select {
+    font-size: 1rem;
+  }
+
+  .group-picker select.sheet-eyebrow {
+    letter-spacing: 0.04em;
+  }
+}
+
 .group-envelope {
   display: flex;
   align-items: center;

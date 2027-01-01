@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 import {
   addAccount,
   addGroupWithEnvelopes,
+  addTransaction,
+  choosePageMenu,
   editCell,
+  envelope,
+  goTo,
   openEnvelope,
   signInWithHousehold,
 } from "./helpers";
@@ -111,4 +115,83 @@ test("a goal can be removed", async ({ page }) => {
   await goal.getByRole("button", { name: "Edit goal" }).click();
   await goal.getByRole("button", { name: "Remove goal" }).click();
   await expect(goal.getByRole("button", { name: "Set a goal…" })).toBeVisible();
+});
+
+test("monthly goals ask for money every month, and spending doesn't make them ask again", async ({
+  page,
+}) => {
+  await addAccount(page, { name: "Checking", balance: "5000" });
+  await addGroupWithEnvelopes(page, "Everyday", ["Groceries"]);
+  await editCell(page, "Groceries", "assigned", "400");
+
+  const sheet = await openEnvelope(page, "Groceries");
+  const goal = sheet.getByRole("region", { name: "Goal" });
+  await goal.getByRole("button", { name: "Set a goal…" }).click();
+  await goal.getByRole("radio", { name: "Refill monthly" }).check();
+  await expect(goal.getByLabel("Goal date for Groceries")).toHaveCount(0);
+  await goal.getByLabel("Goal amount for Groceries").fill("600");
+  await goal.getByRole("button", { name: "Save goal" }).click();
+  await expect(goal.locator(".goal-amount")).toHaveText("Refill to $600.00");
+  await expect(goal.locator(".goal-have")).toHaveText("$0.00 left over + $400.00 assigned");
+  await expect(goal.locator(".goal-month")).toHaveText(
+    `$200.00 left to assign in ${thisMonthName()}`,
+  );
+
+  // The same envelope with the other kind: the amount each month.
+  await goal.getByRole("button", { name: "Edit goal" }).click();
+  await goal.getByRole("radio", { name: "Set aside monthly" }).check();
+  await goal.getByLabel("Goal amount for Groceries").fill("450");
+  await goal.getByRole("button", { name: "Save goal" }).click();
+  await expect(goal.locator(".goal-amount")).toHaveText("$450.00 a month");
+  await expect(goal.locator(".goal-have")).toHaveText("$400.00 of $450.00 set aside");
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  // The row says what is left, until it is assigned; spending changes nothing.
+  const line = envelope(page, "Groceries").locator(".envelope-goal");
+  await expect(line).toHaveText("Goal: $50.00 left to assign");
+  await choosePageMenu(page, "Compact rows");
+  await expect(line).toBeHidden();
+  await choosePageMenu(page, "Compact rows");
+  await editCell(page, "Groceries", "assigned", "450");
+  await expect(line).toHaveCount(0);
+  await addTransaction(page, { payee: "Market", amount: "300.00", envelope: "Groceries" });
+  await goTo(page, "Budget");
+  await expect(envelope(page, "Groceries")).toContainText("$150.00");
+  await expect(line).toHaveCount(0);
+
+  // A goal is about today's month, so another month shows no line.
+  await page.getByRole("link", { name: "Next month" }).click();
+  await expect(line).toHaveCount(0);
+});
+
+test("a goal repeats for a bill, starting from the envelope's due date", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2030-01-10T12:00:00"));
+  await page.goto("about:blank"); // a fresh page, opened on that day
+  await signInWithHousehold(page);
+  await addAccount(page, { name: "Checking", balance: "5000" });
+  await addGroupWithEnvelopes(page, "Bills", ["Insurance"]);
+
+  const sheet = await openEnvelope(page, "Insurance");
+  await sheet.getByRole("radio", { name: "Yearly" }).check();
+  await sheet
+    .getByRole("combobox", { name: "Month", exact: true })
+    .selectOption({ label: "March" });
+  await sheet.getByRole("combobox", { name: "Day", exact: true }).selectOption({ label: "3rd" });
+
+  const goal = sheet.getByRole("region", { name: "Goal" });
+  await goal.getByRole("button", { name: "Set a goal…" }).click();
+  await expect(goal.getByLabel("Goal date for Insurance")).toHaveValue("2030-03-03");
+  await expect(goal.getByLabel("How the goal for Insurance repeats")).toHaveValue("12");
+  await goal.getByLabel("Goal amount for Insurance").fill("600");
+  await goal.getByRole("button", { name: "Save goal" }).click();
+  await expect(goal.locator(".goal-date")).toHaveText("by Mar 3, 2030 · every year");
+  await expect(goal.locator(".goal-month")).toHaveText("Assign $200.00 in January");
+  await expect(goal.locator(".goal-then")).toHaveText("Then $200.00 a month through March 2030");
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  // Holding it all: ready, with nothing to archive.
+  await editCell(page, "Insurance", "assigned", "600");
+  await openEnvelope(page, "Insurance");
+  await expect(goal.locator(".goal-status")).toHaveText("Ready for Mar 3, 2030");
+  await expect(goal.getByRole("button", { name: "Archive goal" })).toHaveCount(0);
 });

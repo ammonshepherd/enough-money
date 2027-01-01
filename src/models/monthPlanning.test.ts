@@ -11,6 +11,7 @@ import {
   clearPlanDrafts,
   draftTotals,
   fillDraft,
+  hasGoalsToPlan,
   incomeOptions,
   lastPlannedMonth,
   loadPlanClosed,
@@ -29,7 +30,7 @@ import {
   withAmount,
   withSelected,
 } from "./monthPlanning";
-import type { BudgetData, Envelope, EnvelopeGoal, Transaction } from "./types";
+import type { BudgetData, Envelope, EnvelopeGoal, GoalDetails, Transaction } from "./types";
 
 const TODAY = "2026-12-29";
 
@@ -70,6 +71,8 @@ const stored = (envelopeId: string, month: string, planned = 0, assigned = 0, re
 });
 
 const goal = (envelopeId: string, amount: number, date: string): EnvelopeGoal => ({
+  kind: "by_date",
+  repeatMonths: null,
   id: `goal-${envelopeId}`,
   envelopeId,
   amount,
@@ -205,8 +208,8 @@ describe("what a goal needs", () => {
   it("spreads what is missing over the months through the goal's, rounded up", () => {
     const data = withGoal("2027-05-15", [stored("trip", "2026-11", 0, 20_000)]);
     expect(trip(data)).toEqual({
-      amount: 50_000,
-      date: "2027-05-15",
+      goal: data.goals[0],
+      due: "2027-05-15",
       reached: false,
       perMonth: 6_000,
     });
@@ -250,6 +253,76 @@ describe("what a goal needs", () => {
   it("needs nothing more once the plans before it are enough", () => {
     const data = withGoal("2027-01-31", [stored("trip", "2026-12", 50_000)]);
     expect(trip(data)).toMatchObject({ reached: false, perMonth: 0 });
+  });
+});
+
+describe("what a goal that comes back needs", () => {
+  const withGoal = (details: GoalDetails, months: BudgetData["envelopeMonths"] = []) =>
+    household({
+      goals: [{ ...details, id: "g", envelopeId: "trip", archivedAt: null }],
+      envelopeMonths: months,
+      transactions: [],
+    });
+  const trip = (data: BudgetData, month?: string) =>
+    figures(data, month).envelopes.get("trip")?.goal;
+  const yearly = (date: string): GoalDetails => ({
+    kind: "by_date",
+    amount: 60_000,
+    date,
+    repeatMonths: 12,
+  });
+
+  it("is always the amount to set aside", () => {
+    const data = withGoal({ kind: "set_aside", amount: 20_000 }, [
+      stored("trip", "2026-11", 0, 90_000),
+    ]);
+    expect(trip(data)).toMatchObject({ due: null, reached: false, perMonth: 20_000 });
+  });
+
+  it("refills from Saved only, as what Remains may still be spent", () => {
+    // $80.00 carried into December, $10.00 of it released, $500.00 assigned.
+    const data = withGoal({ kind: "refill", amount: 60_000 }, [
+      stored("trip", "2026-11", 0, 8_000),
+      stored("trip", "2026-12", 50_000, 50_000, 1_000),
+    ]);
+    expect(trip(data)?.perMonth).toBe(53_000);
+    // In today's month it is the sheet's share: what was carried in.
+    expect(trip(data, "2026-12")?.perMonth).toBe(52_000);
+    const full = withGoal({ kind: "refill", amount: 5_000 }, [stored("trip", "2026-11", 0, 8_000)]);
+    expect(trip(full)).toMatchObject({ reached: false, perMonth: 0 });
+  });
+
+  it("works toward the first bill from the planned month on", () => {
+    const data = withGoal(yearly("2027-03-03"), [stored("trip", "2026-12", 10_000, 15_000)]);
+    expect(trip(data)).toMatchObject({ due: "2027-03-03", perMonth: 15_000 });
+    expect(trip(withGoal(yearly("2026-03-03")))?.due).toBe("2027-03-03");
+  });
+
+  it("counts a bill due before the planned month as paid", () => {
+    // $610.00 held for a $600.00 bill on December 28: $10.00 is left for the next.
+    const data = withGoal(yearly("2026-12-28"), [stored("trip", "2026-11", 0, 61_000)]);
+    expect(trip(data)).toMatchObject({ due: "2027-12-28", perMonth: Math.ceil(59_000 / 12) });
+    // January's own plan then counts toward the next bill too.
+    const later = withGoal(yearly("2026-12-28"), [
+      stored("trip", "2026-11", 0, 60_000),
+      stored("trip", "2027-01", 5_000),
+    ]);
+    expect(trip(later, "2027-02")?.perMonth).toBe(5_000);
+  });
+
+  it("fills in only the envelopes with a goal, keeping what was typed for the others", () => {
+    const data = household({
+      goals: [{ kind: "set_aside", amount: 7_500, id: "g", envelopeId: "trip", archivedAt: null }],
+    });
+    const plan = monthToPlan(data, "2027-01", TODAY);
+    expect(hasGoalsToPlan(plan)).toBe(true);
+    expect(hasGoalsToPlan(monthToPlan(household(), "2027-01", TODAY))).toBe(false);
+    const typed = withAmount(startDraft(plan), "rent", "1234.00");
+    expect(fillDraft(typed, plan, "goals")).toMatchObject({
+      amounts: { rent: "1234.00", car: "90.00", trip: "75.00" },
+      filledFrom: "goals",
+      typed: true,
+    });
   });
 });
 

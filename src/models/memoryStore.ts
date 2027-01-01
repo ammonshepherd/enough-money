@@ -19,7 +19,7 @@ import { EXPIRED_LINK, MIN_PASSWORD_LENGTH } from "./emailLink";
 import { checkExpectedIncome, nameKey } from "./envelopePlan";
 import { checkDueRule, dueColumns, dueRuleFrom } from "./dueDates";
 import { cleanFeedback } from "./feedback";
-import { checkGoalDetails, checkGoalEnvelope } from "./goals";
+import { checkGoalDetails, checkGoalEnvelope, goalColumns, goalFrom } from "./goals";
 import {
   checkInvite,
   JOIN_MESSAGES,
@@ -743,8 +743,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       const clean = checkGoalDetails(goal);
       checkGoalEnvelope(b.envelopes, envelopeId);
       const active = b.goals.find((g) => g.envelopeId === envelopeId && g.archivedAt === null);
-      if (active) Object.assign(active, clean);
-      else b.goals.push({ id: id(), envelopeId, ...clean, archivedAt: null });
+      const next = { ...clean, id: active?.id ?? id(), envelopeId, archivedAt: null };
+      b.goals = active ? b.goals.map((g) => (g === active ? next : g)) : [...b.goals, next];
     },
     async archiveGoal(goalId) {
       const goal = budget().goals.find((g) => g.id === goalId && g.archivedAt === null);
@@ -1129,8 +1129,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
         ),
         envelope_goals: b.goals.map((g) => ({
           category_id: g.envelopeId,
-          amount: g.amount,
-          goal_date: g.date,
+          ...goalColumns(g),
           archived_at: g.archivedAt,
           created_at: null,
         })),
@@ -1219,8 +1218,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
         goals: (file.envelope_goals ?? []).map((g) => ({
           id: id(),
           envelopeId: g.category_id,
-          amount: g.amount,
-          date: g.goal_date,
+          ...goalFrom(g),
           archivedAt: g.archived_at,
         })),
         payees: [],

@@ -418,3 +418,19 @@ test("a card's payment envelope sheet shows what can be paid and takes assigning
     "Extra paid $0.00 this month · $0.00 this year",
   ]);
 });
+
+test("on a phone no field in the sheet makes iOS zoom in", async ({ page }) => {
+  await addGroupWithEnvelopes(page, "Weekly Basics", ["Groceries"]);
+  const sheet = await openEnvelope(page, "Groceries");
+  // The group menu is the first field; focusing it would open it on an iPhone.
+  await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
+
+  // Below 16px, iOS zooms in on a focused field and the page scrolls sideways.
+  await sheet.getByRole("button", { name: "Set a goal…" }).click();
+  const fields = sheet.locator("select, input:not([type=radio]):not([type=checkbox])");
+  const sizes = await fields.evaluateAll((all) =>
+    all.map((field) => parseFloat(getComputedStyle(field).fontSize)),
+  );
+  expect(sizes.length).toBeGreaterThan(3);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+});

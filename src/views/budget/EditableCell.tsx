@@ -1,7 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { centsToInput, formatCents } from "../../models/money";
 import { Money } from "../components";
 import { AmountInput } from "../AmountInput";
+import { keepAboveKeyboard } from "../followKeyboard";
 
 /**
  * A Planned or Assigned amount that turns into a text field when tapped.
@@ -24,8 +25,15 @@ export function EditableCell({
 }) {
   const [text, setText] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const cell = useRef<HTMLLabelElement>(null);
+  const editing = text !== null;
   // Enter and Escape end editing themselves; the blur that follows must not save again.
   const finished = useRef(false);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (editing && cell.current && viewport) return keepAboveKeyboard(cell.current, viewport);
+  }, [editing]);
 
   const finish = (saveIt: boolean, refocus: boolean) => {
     if (finished.current || text === null) return;
@@ -49,7 +57,7 @@ export function EditableCell({
 
   if (text !== null) {
     return (
-      <label className={`${className} editing`}>
+      <label ref={cell} className={`${className} editing`}>
         <span className="cell-label">{label}</span>
         <AmountInput
           aria-label={`${label} amount for ${envelopeName}`}

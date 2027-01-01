@@ -7,7 +7,6 @@ import type { Backup } from "./backup";
 import type { DueRule } from "./dueDates";
 import type { EmailLink } from "./emailLink";
 import type { EnvelopePlanRow, PlannedAmount } from "./envelopePlan";
-import type { GoalDetails } from "./goals";
 import type { HouseholdPeople, IncomingInvite, InviteOutcome } from "./household";
 import type { Cents } from "./money";
 import type { Month } from "./month";
@@ -15,7 +14,7 @@ import type { ImportedTransaction, ImportFormat } from "./transactionImport";
 import type { NewIncomeRule } from "./incomeRules";
 import type { TagDetails } from "./tags";
 import type { TransferInput } from "./transfers";
-import type { AccountType, Allocation, BudgetData, IsoDate, SetupStep } from "./types";
+import type { AccountType, Allocation, BudgetData, GoalDetails, IsoDate, SetupStep } from "./types";
 
 export interface UserSession {
   userId: string;

@@ -2,7 +2,9 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
 import { usePlanMonth, type PlanMonth } from "../controllers/usePlanMonth";
+import type { PlanningGoal } from "../models/budgetMath";
 import type { DueLabel } from "../models/dueDates";
+import { repeatText } from "../models/goals";
 import { centsToInput, formatCents } from "../models/money";
 import {
   formatMonth,
@@ -16,6 +18,7 @@ import {
 import {
   incomeTyped,
   plannedTyped,
+  hasGoalsToPlan,
   type PlanEnvelope,
   type PlanFill,
 } from "../models/monthPlanning";
@@ -190,9 +193,7 @@ function EnvelopesStep({ planning }: { planning: PlanMonth }) {
                   />
                   <span>{envelope.name}</span>
                   {envelope.goal && !envelope.goal.reached && (
-                    <span className="plan-goal">
-                      Goal by {shortMonthYear(monthOf(envelope.goal.date))}
-                    </span>
+                    <span className="plan-goal">{goalChoiceText(envelope.goal)}</span>
                   )}
                 </label>
               </li>
@@ -239,6 +240,7 @@ function AmountsStep({
       : []),
     { source: "spent", label: "Spending" },
     ...(average ? [{ source: "average" as const, label: "Average" }] : []),
+    ...(hasGoalsToPlan(plan) ? [{ source: "goals" as const, label: "Goals" }] : []),
     { source: "blank", label: "Blank" },
   ];
   return (
@@ -269,7 +271,11 @@ function AmountsStep({
             type="button"
             aria-pressed={!draft.typed && draft.filledFrom === source}
             onClick={() => {
-              if (!draft.typed || window.confirm("Replace the amounts you typed?")) {
+              const question =
+                source === "goals"
+                  ? "Replace the amounts of envelopes with a goal?"
+                  : "Replace the amounts you typed?";
+              if (!draft.typed || window.confirm(question)) {
                 planning.fill(source);
               }
             }}
@@ -317,6 +323,22 @@ function AmountsStep({
   );
 }
 
+/** In the envelopes step: "Goal by Jun 2027", "Goal: set aside monthly". */
+function goalChoiceText({ goal, due }: PlanningGoal): string {
+  if (due) return `Goal by ${shortMonthYear(monthOf(due))}`;
+  return goal.kind === "refill" ? "Goal: refill monthly" : "Goal: set aside monthly";
+}
+
+/** In the amounts step: "Goal $600.00 by Mar 2027, every year", "Goal: refill to $600.00". */
+function goalText({ goal, due, reached }: PlanningGoal): string {
+  const amount = formatCents(goal.amount);
+  if (goal.kind === "set_aside") return `Goal: ${amount} a month`;
+  if (goal.kind === "refill") return `Goal: refill to ${amount}`;
+  if (reached) return `Goal ${amount} reached`;
+  const repeat = goal.repeatMonths ? `, ${repeatText(goal.repeatMonths)}` : "";
+  return `Goal ${amount} by ${shortMonthYear(monthOf(due ?? goal.date))}${repeat}`;
+}
+
 /** One envelope: on a phone its figures sit under the name; on a desktop, in columns. */
 function AmountRow({
   envelope,
@@ -362,13 +384,13 @@ function AmountRow({
       )}
       {goal && (
         <span className="plan-goal">
-          Goal {formatCents(goal.amount)}{" "}
-          {goal.reached ? "reached" : `by ${shortMonthYear(monthOf(goal.date))}`}
+          {goalText(goal)}
           {!goal.reached &&
             (goal.perMonth > 0 ? (
               <button type="button" onClick={() => onChange(centsToInput(goal.perMonth))}>
                 {amount !== null && amount >= goal.perMonth && "✓ "}Plan{" "}
-                {formatCents(goal.perMonth)} a month
+                {formatCents(goal.perMonth)}
+                {goal.goal.kind === "by_date" && " a month"}
               </button>
             ) : (
               <span>Nothing more needed this month</span>

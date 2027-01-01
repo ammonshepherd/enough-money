@@ -10,6 +10,7 @@
 import { expect, it } from "vitest";
 import { UserFacingError, type DataStore, type TransactionInput } from "./dataStore";
 import type { DueRule } from "./dueDates";
+import type { GoalDetails } from "./types";
 import { STATEMENT_MESSAGES } from "./statements";
 import type { ImportFormat } from "./transactionImport";
 import type { TransferSide } from "./transfers";
@@ -592,31 +593,58 @@ export function storeRuleTests(makeStore: StoreFactory) {
     const { store, householdId, ids } = await setUp(makeStore);
     const goalOf = async (envelopeId: string) =>
       (await store.load())!.goals.filter((g) => g.envelopeId === envelopeId);
-    await store.setGoal(householdId, ids.a, { amount: 120_000, date: "2027-03-31" });
-    await store.setGoal(householdId, ids.a, { amount: 150_000, date: "2027-06-30" });
+    const byDate = (amount: number, date: string): GoalDetails => ({
+      kind: "by_date",
+      amount,
+      date,
+      repeatMonths: null,
+    });
+    await store.setGoal(householdId, ids.a, byDate(120_000, "2027-03-31"));
+    await store.setGoal(householdId, ids.a, byDate(150_000, "2027-06-30"));
     let goals = await goalOf(ids.a);
     expect(goals).toHaveLength(1);
     expect(goals[0]).toMatchObject({ amount: 150_000, date: "2027-06-30", archivedAt: null });
 
     await store.archiveGoal(goals[0]!.id);
     await rejects(store.archiveGoal(goals[0]!.id), /Goal not found/);
-    await store.setGoal(householdId, ids.a, { amount: 5_000, date: "2027-01-31" });
+    await store.setGoal(householdId, ids.a, byDate(5_000, "2027-01-31"));
     goals = await goalOf(ids.a);
     expect(goals).toHaveLength(2);
     expect(goals.filter((g) => g.archivedAt === null)).toMatchObject([{ amount: 5_000 }]);
 
     await rejects(
-      store.setGoal(householdId, ids.visaPayment, { amount: 5_000, date: "2027-01-31" }),
+      store.setGoal(householdId, ids.visaPayment, byDate(5_000, "2027-01-31")),
       /payment envelope cannot have a goal/,
     );
-    await rejects(store.setGoal(householdId, ids.b, { amount: 0, date: "2027-01-31" }), /amount/);
+    await rejects(store.setGoal(householdId, ids.b, byDate(0, "2027-01-31")), /amount/);
 
-    await store.setGoal(householdId, ids.b, { amount: 1_000, date: "2027-01-31" });
+    await store.setGoal(householdId, ids.b, byDate(1_000, "2027-01-31"));
     await store.deleteGoal((await goalOf(ids.b))[0]!.id);
     expect(await goalOf(ids.b)).toEqual([]);
     // Deleting the envelope takes its goals with it.
     await store.deleteEnvelope(ids.a);
     expect(await goalOf(ids.a)).toEqual([]);
+  });
+
+  it("keeps each kind of goal, and changing the kind leaves nothing of the old one", async () => {
+    const { store, householdId, ids } = await setUp(makeStore);
+    const goals: GoalDetails[] = [
+      { kind: "by_date", amount: 60_000, date: "2027-03-03", repeatMonths: 12 },
+      { kind: "set_aside", amount: 20_000 },
+      { kind: "by_date", amount: 60_000, date: "2027-03-03", repeatMonths: 2 },
+      { kind: "refill", amount: 60_000 },
+      { kind: "by_date", amount: 60_000, date: "2027-03-03", repeatMonths: null },
+    ];
+    for (const goal of goals) {
+      await store.setGoal(householdId, ids.a, goal);
+      const [saved, ...others] = (await store.load())!.goals;
+      expect(others).toEqual([]);
+      expect(saved).toEqual({ ...goal, id: saved!.id, envelopeId: ids.a, archivedAt: null });
+    }
+    await rejects(
+      store.setGoal(householdId, ids.a, { ...goals[0]!, repeatMonths: 5 } as never),
+      /repeat every 2, 3, 4 or 6/,
+    );
   });
 
   it("keeps an envelope's due date and how it repeats, card payment envelopes too", async () => {

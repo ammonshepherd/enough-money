@@ -105,6 +105,25 @@ export function followKeyboard(sheet: HTMLElement, viewport: VisualViewport): ()
   };
 }
 
+/**
+ * Keeps a field on the page itself, such as a Budget row's Planned, above the
+ * keyboard (v0.75.0): tapping the cell swaps in the field, and iOS does not
+ * scroll to a field focused that way until the first digit. Returns the
+ * function that stops it.
+ */
+export function keepAboveKeyboard(field: HTMLElement, viewport: VisualViewport): () => void {
+  let height = viewport.height;
+  const onResize = () => {
+    const opened = viewport.height - height < -KEYBOARD;
+    height = viewport.height;
+    if (!opened) return;
+    const hidden = field.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height;
+    if (hidden > -24) window.scrollBy(0, hidden + 24);
+  };
+  viewport.addEventListener("resize", onResize);
+  return () => viewport.removeEventListener("resize", onResize);
+}
+
 /** The sheet's field being typed in, if any: a focused button opens no keyboard. */
 function typedIn(sheet: HTMLElement): Element | null {
   const field = document.activeElement;

@@ -155,7 +155,7 @@ Envelope money = Saved + Remaining
   last month's Expected income, last month's income or an average), which
   envelopes, then an amount for each. Beside each amount: last month's
   Spent, a 3-month average, how much of either came from Saved, and what an
-  active goal needs that month (`planningFigures` in `budgetMath.ts`,
+  goal needs that month (`planningFigures` in `budgetMath.ts`,
   display only). Averages use the last three months that are over and name
   them ("Sep–Nov"). Filling from spending or the average leaves the part
   from Saved out: Planned is this month's new money. Nothing is saved until
@@ -699,12 +699,31 @@ non-card budget balances − all envelope money (P included)`.
   full ring, "Goal reached" and Archive goal (kept with `archived_at`, no
   longer shown; a new goal can be set). Past its date unmet: "$X short,
   date passed", no per-period figures. Set with a date from today on.
+- Goals that come back (decided in v0.75.0, `docs/proposals/monthly-goals.md`,
+  still display only, still one active goal per envelope; `kind` and
+  `repeat_months` in `envelope_goals`). Three ways, chosen per envelope in
+  the goal form: **Set aside monthly** (left to assign = amount − Assigned),
+  **Refill monthly** (amount − what was carried into Saved − Assigned; what is
+  left over stays in Saved, never released by itself) and **By a date** that
+  repeats every 2, 3, 4 or 6 months or every year (this month's share toward
+  the first date in this month or later, − Assigned, so the whole month of a
+  bill belongs to that bill and the next month starts on the next one). Only
+  Assigned counts toward them, so spending, or paying the bill, never makes
+  them ask again in the same month. They never end: no "Goal reached", no
+  Archive. A new goal starts with the envelope's due date when that comes
+  every few months or yearly. In today's month an envelope row shows "Goal:
+  $X left to assign" at the bottom for any kind of goal, only while
+  something is left (`goalsLeftToAssign`; hidden in Compact rows). While
+  planning a month, "Fill amounts from: Goals" fills only the envelopes
+  with a goal; planned ahead, Refill counts only what is in Saved now and a
+  bill due before the planned month counts as paid.
 - Envelope due dates (decided in v0.57.0, repeats in v0.69.0,
   `src/models/dueDates.ts`): when an envelope's bill is due (`DueRule`,
   null = none; card payment envelopes too): Monthly on a day (1–31), Every
   few months (2, 3, 4 or 6), Weekly (every week or every 2 weeks), Twice a
   month, Yearly or Once. A date only, no amount: setting money aside for
-  a bill is a goal's job (decided 2026-12-12, `docs/proposals/due-dates.md`).
+  a bill is a goal's job (one that repeats since v0.75.0; decided
+  2026-12-12, `docs/proposals/due-dates.md`).
   Display only, like Planned: it changes no other number and nothing
   tracks payment. Stored in `categories` (a `due_day` alone is monthly,
   as before v0.69.0; the other kinds add `due_repeat`, `due_every`,

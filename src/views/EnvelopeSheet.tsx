@@ -97,7 +97,14 @@ export function EnvelopeSheet({
             />
           )}
         </div>
-        <button className="sheet-close" type="button" aria-label="Close" onClick={onClose}>
+        <button
+          className="sheet-close"
+          type="button"
+          aria-label="Close"
+          // Not the group menu, the first field: an iPhone opened it and zoomed in.
+          data-autofocus
+          onClick={onClose}
+        >
           ×
         </button>
       </header>
@@ -223,7 +230,8 @@ export function EnvelopeSheet({
           <GoalPanel
             envelopeName={row.name}
             goal={detail.goal}
-            onSave={(amount, date) => page.setGoal(row.id, amount, date)}
+            start={page.goalStart(row.id)}
+            onSave={(typed) => page.setGoal(row.id, typed)}
             onArchive={page.archiveGoal}
             onDelete={page.deleteGoal}
           />

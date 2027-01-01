@@ -48,7 +48,7 @@ year. Let an envelope's due date repeat in those ways.
   small calendar of the month on screen with the due days filled in and
   today ringed.
 
-## Later (not decided)
+## Later (built in v0.75.0, `monthly-goals.md`)
 
 - A goal that repeats ("$600 by Mar 3, every year"), for bills that come
   every few months or once a year: the place for help setting money aside.
