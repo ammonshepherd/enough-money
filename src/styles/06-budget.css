@@ -655,6 +655,8 @@ button.cell::after {
   box-shadow: inset 0 0 0 2px var(--brand-text);
 }
 
+/* 16px, or iOS zooms in on focus; a desktop has its own size below. */
+
 .cell.editing input {
   inline-size: 100%;
   min-inline-size: 0;
@@ -664,7 +666,7 @@ button.cell::after {
   color: inherit;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 700;
 }
 

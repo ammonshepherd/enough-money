@@ -97,7 +97,14 @@ export function EnvelopeSheet({
             />
           )}
         </div>
-        <button className="sheet-close" type="button" aria-label="Close" onClick={onClose}>
+        <button
+          className="sheet-close"
+          type="button"
+          aria-label="Close"
+          // Not the group menu, the first field: an iPhone opened it and zoomed in.
+          data-autofocus
+          onClick={onClose}
+        >
           ×
         </button>
       </header>

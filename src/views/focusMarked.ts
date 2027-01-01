@@ -1,9 +1,10 @@
 /**
- * Focus the field inside `box` marked `data-autofocus` and select its text,
- * so typing replaces it. Does nothing when no field is marked.
+ * Focus the control inside `box` marked `data-autofocus` and, in a text
+ * field, select its text, so typing replaces it. Does nothing when nothing
+ * is marked.
  */
 export function focusMarked(box: HTMLElement | null) {
-  const field = box?.querySelector<HTMLInputElement>("[data-autofocus]");
-  field?.focus();
-  field?.select();
+  const marked = box?.querySelector<HTMLElement>("[data-autofocus]");
+  marked?.focus();
+  if (marked instanceof HTMLInputElement) marked.select();
 }

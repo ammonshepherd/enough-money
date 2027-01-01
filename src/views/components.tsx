@@ -63,8 +63,12 @@ export function Sheet({
       // The same <dialog> is reused: start at its top, not where it was
       // last scrolled to (v0.69.1).
       element.scrollTop = 0;
+      // showModal focuses the first control in the sheet, or the one marked
+      // data-autofocus: set as its `autofocus` first, so focus never passes
+      // through another field (iOS would zoom in on it or open its menu).
+      const marked = element.querySelector<HTMLElement>("[data-autofocus]");
+      if (marked) marked.autofocus = true;
       element.showModal();
-      // showModal focuses the first field; a field marked data-autofocus wins.
       focusMarked(element);
     }
     if (!open && element?.open) element.close();
