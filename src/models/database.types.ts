@@ -251,27 +251,33 @@ export type Database = {
           archived_at: string | null
           category_id: string
           created_at: string
-          goal_date: string
+          goal_date: string | null
           household_id: string
           id: string
+          kind: string
+          repeat_months: number | null
         }
         Insert: {
           amount: number
           archived_at?: string | null
           category_id: string
           created_at?: string
-          goal_date: string
+          goal_date?: string | null
           household_id: string
           id?: string
+          kind?: string
+          repeat_months?: number | null
         }
         Update: {
           amount?: number
           archived_at?: string | null
           category_id?: string
           created_at?: string
-          goal_date?: string
+          goal_date?: string | null
           household_id?: string
           id?: string
+          kind?: string
+          repeat_months?: number | null
         }
         Relationships: [
           {

@@ -223,7 +223,8 @@ export function EnvelopeSheet({
           <GoalPanel
             envelopeName={row.name}
             goal={detail.goal}
-            onSave={(amount, date) => page.setGoal(row.id, amount, date)}
+            start={page.goalStart(row.id)}
+            onSave={(typed) => page.setGoal(row.id, typed)}
             onArchive={page.archiveGoal}
             onDelete={page.deleteGoal}
           />

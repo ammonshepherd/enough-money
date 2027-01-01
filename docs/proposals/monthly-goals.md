@@ -1,8 +1,6 @@
 # Proposal: goals that repeat
 
-Status: **draft for approval, 2026-12-31. Nothing is built.** It is written
-for "both kinds of monthly goal", the recommended choice; the owner has not
-chosen yet.
+Status: **approved 2026-12-31, both kinds of monthly goal; built in v0.75.0.**
 
 Pictures (sample figures): `docs/mockups/monthly-goals-options.png` (the
 kinds of monthly goal) and `docs/mockups/monthly-goals.png` (yearly bills,

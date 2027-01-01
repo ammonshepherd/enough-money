@@ -17,6 +17,7 @@
  */
 import { UserFacingError } from "./dataStore";
 import { dueRuleFrom, isDueDay } from "./dueDates";
+import { goalFrom } from "./goals";
 import { isMonth, monthOf, type Month } from "./month";
 import { MAX_PAYEE_NAME, payeeKey } from "./payees";
 import { MAX_TAGS_PER_TRANSACTION, MAX_TAG_NAME, TAG_COLORS, tagKey, type TagColor } from "./tags";
@@ -123,7 +124,12 @@ export interface BackupTransactionTag {
 export interface BackupEnvelopeGoal {
   category_id: string;
   amount: number;
-  goal_date: string;
+  /** Missing in files made before v0.75.0: every goal was by a date. */
+  kind?: string;
+  /** Null for a monthly goal. */
+  goal_date: string | null;
+  /** Null when a goal by a date doesn't repeat; missing before v0.75.0. */
+  repeat_months?: number | null;
   archived_at: string | null;
   created_at: string | null;
 }
@@ -330,7 +336,9 @@ export function validateBackup(value: unknown): Backup {
   const goals = optionalRows<BackupEnvelopeGoal>(value, "envelope_goals", {
     category_id: id,
     amount: (v) => amount(v) && (v as number) > 0,
-    goal_date: date,
+    kind: (v) => v === undefined || typeof v === "string",
+    goal_date: (v) => v === null || date(v),
+    repeat_months: (v) => v === null || v === undefined || Number.isInteger(v),
     archived_at: timestamp,
     created_at: timestamp,
   });
@@ -488,6 +496,11 @@ export function validateBackup(value: unknown): Backup {
     if (!envelope) return fail("a goal belongs to a missing envelope.");
     if (envelope.card_account_id !== null) {
       fail(`envelope “${envelope.name}” pays a card and cannot have a goal.`);
+    }
+    try {
+      goalFrom(g);
+    } catch {
+      fail(`envelope “${envelope.name}” has a goal that doesn’t make sense.`);
     }
     if (g.archived_at === null || g.archived_at === undefined) {
       if (activeGoals.has(g.category_id)) fail(`envelope “${envelope.name}” has two goals.`);

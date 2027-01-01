@@ -29,7 +29,7 @@ import type { BudgetData, IsoDate } from "./types";
 export const PLAN_STEPS = ["income", "envelopes", "amounts"] as const;
 
 /** What every amount can be filled in from. */
-export type PlanFill = "plan" | "spent" | "average" | "blank";
+export type PlanFill = "plan" | "spent" | "average" | "goals" | "blank";
 
 /** What is typed and chosen so far. */
 export interface PlanDraft {
@@ -142,7 +142,7 @@ const allEnvelopes = (plan: MonthToPlan) => plan.groups.flatMap((g) => g.envelop
  * Saved is left out of spending: Planned is this month's new money, so a
  * $540.00 bill paid with $450.00 of Saved fills in $90.00.
  */
-function fillAmount(envelope: PlanEnvelope, source: PlanFill): Cents {
+function fillAmount(envelope: PlanEnvelope, source: Exclude<PlanFill, "goals">): Cents {
   const newMoney = (s: PlanningSpent | null) => (s ? s.spent - s.fromSaved : 0);
   switch (source) {
     case "plan":
@@ -156,10 +156,32 @@ function fillAmount(envelope: PlanEnvelope, source: PlanFill): Cents {
   }
 }
 
+/** Whether planning asks for something for the envelope's goal (not one already reached). */
+const asksFor = (envelope: PlanEnvelope): envelope is PlanEnvelope & { goal: PlanningGoal } =>
+  envelope.goal !== null && !envelope.goal.reached;
+
+/** Whether any envelope has a goal to fill amounts from. */
+export const hasGoalsToPlan = (plan: MonthToPlan): boolean => allEnvelopes(plan).some(asksFor);
+
 const asTyped = (cents: Cents) => (cents === 0 ? "" : centsToInput(cents));
 
-/** Replaces every amount, those of envelopes left out too (they may be selected later). */
+/**
+ * Replaces every amount, those of envelopes left out too (they may be
+ * selected later). From goals, only the envelopes with a goal change; what
+ * was typed for the others stays typed.
+ */
 export function fillDraft(draft: PlanDraft, plan: MonthToPlan, source: PlanFill): PlanDraft {
+  if (source === "goals") {
+    const wanted = allEnvelopes(plan).filter(asksFor);
+    return {
+      ...draft,
+      amounts: {
+        ...draft.amounts,
+        ...Object.fromEntries(wanted.map((e) => [e.id, asTyped(e.goal.perMonth)])),
+      },
+      filledFrom: source,
+    };
+  }
   return {
     ...draft,
     amounts: Object.fromEntries(
@@ -361,7 +383,7 @@ function isDraft(value: unknown): value is PlanDraft {
     typeof draft.amounts === "object" &&
     draft.amounts !== null &&
     Object.values(draft.amounts).every(isText) &&
-    ["plan", "spent", "average", "blank"].includes(draft.filledFrom as string) &&
+    ["plan", "spent", "average", "goals", "blank"].includes(draft.filledFrom as string) &&
     typeof draft.typed === "boolean"
   );
 }

@@ -82,6 +82,32 @@ test("a goal says what to plan this month to reach it", async ({ page }) => {
   await expect(row.getByRole("button", { name: "✓ Plan $100.00 a month" })).toBeVisible();
 });
 
+test("amounts are filled from goals, leaving the other envelopes alone", async ({ page }) => {
+  await openFebruary(page);
+  await steps(page).getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("button", { name: /not used this month/ }).click();
+  const sheet = await openEnvelope(page, "Fun");
+  await sheet.getByRole("button", { name: "Set a goal…" }).click();
+  await sheet.getByRole("radio", { name: "Set aside monthly" }).check();
+  await sheet.getByLabel("Goal amount for Fun").fill("75.00");
+  await sheet.getByRole("button", { name: "Save goal" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Plan February", exact: true }).click();
+  const dialog = steps(page);
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await expect(dialog.getByRole("checkbox", { name: "Fun" })).toBeChecked();
+  await dialog.getByRole("button", { name: "Next" }).click();
+  const rent = dialog.getByRole("textbox", { name: "Planned for Rent" });
+  const before = await rent.inputValue();
+  await dialog.getByRole("button", { name: "Goals", exact: true }).click();
+  await expect(dialog.getByRole("textbox", { name: "Planned for Fun" })).toHaveValue("75.00");
+  await expect(rent).toHaveValue(before);
+  const row = dialog.locator(".plan-row", { hasText: "Fun" });
+  await expect(row).toContainText("Goal: $75.00 a month");
+  await expect(row.getByRole("button", { name: "✓ Plan $75.00" })).toBeVisible();
+});
+
 /** The amounts step on the sample budget: enough envelopes to scroll. */
 async function sampleAmounts(page: Page) {
   await page.clock.setFixedTime(new Date("2030-01-20T12:00:00"));

@@ -330,7 +330,9 @@ export async function loadSampleData(store: DataStore, now = new Date()): Promis
 
   // A goal for the emergency fund, six months out.
   await store.setGoal(householdId, envelopeId("Emergency fund"), {
+    kind: "by_date",
     amount: dollars(1000),
+    repeatMonths: null,
     date: dateIn(addMonths(thisMonth, 6), 1),
   });
 

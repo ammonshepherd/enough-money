@@ -88,19 +88,35 @@ export interface MonthPlan {
 }
 
 /**
- * An amount to have in an envelope (Saved + Remaining) by a date. Display
- * only, like Planned: it changes no other number. An envelope has at most one
- * active goal; an archived one is kept but no longer shown. A card's payment
- * envelope never has one.
+ * What an envelope's goal asks for. A union told apart by `kind`, so only a
+ * goal by a date carries one.
  */
-export interface EnvelopeGoal {
+export type GoalDetails =
+  /**
+   * An amount to have in the envelope (Saved + Remaining) by a date. With
+   * `repeatMonths` (v0.75.0) it starts again for the next date, that many
+   * months later; `date` is then the first one.
+   */
+  | { kind: "by_date"; amount: Cents; date: IsoDate; repeatMonths: GoalRepeat | null }
+  /** The same amount assigned every month (v0.75.0). */
+  | { kind: "set_aside"; amount: Cents }
+  /** Up to this amount every month, what was left over counted (v0.75.0). */
+  | { kind: "refill"; amount: Cents };
+
+/** How many months apart a repeating goal's dates are; 12 is every year. */
+export type GoalRepeat = 2 | 3 | 4 | 6 | 12;
+
+/**
+ * An envelope's goal. Display only, like Planned: it changes no other
+ * number. An envelope has at most one active goal; an archived one is kept
+ * but no longer shown. A card's payment envelope never has one.
+ */
+export type EnvelopeGoal = GoalDetails & {
   id: string;
   envelopeId: string;
-  amount: Cents;
-  date: IsoDate;
   /** Set when the goal was archived (after it was met). */
   archivedAt: string | null;
-}
+};
 
 /** The part of a transaction given to one envelope. */
 export interface Allocation {

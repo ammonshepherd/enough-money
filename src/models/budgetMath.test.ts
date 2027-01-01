@@ -5,6 +5,7 @@ import {
   checkSpend,
   givable,
   goalProgress,
+  goalsLeftToAssign,
   laterReserve,
   laterReleaseCuts,
   computeEnvelopeHistory,
@@ -31,7 +32,7 @@ import {
   type EnvelopeMonthInput,
   type EnvelopeRow,
 } from "./budgetMath";
-import type { BudgetData, Transaction } from "./types";
+import type { BudgetData, GoalDetails, GoalRepeat, Transaction } from "./types";
 
 /** A plain checking outflow of $10.00 in no envelope: to review. */
 const tx = (over: Partial<Transaction> = {}): Transaction => ({
@@ -474,14 +475,22 @@ describe("laterReleaseCuts", () => {
   });
 });
 
+const byDate = (
+  amount: number,
+  date: string,
+  repeatMonths: GoalRepeat | null = null,
+): GoalDetails => ({ kind: "by_date", amount, date, repeatMonths });
+
 describe("goalProgress", () => {
-  const goal = { amount: 120_000, date: "2027-03-31" };
+  const goal = byDate(120_000, "2027-03-31");
   /** The envelope this month: Saved carried in, and its money now. */
   const at = (savedAtStart: number, envelopeMoney = savedAtStart) => ({
     savedAtStart,
     envelopeMoney,
+    // Only the goals that come back look at it; nothing is spent here.
+    assigned: envelopeMoney - savedAtStart,
   });
-  const year = { amount: 120_000, date: "2027-11-30" }; // $1,200 over 12 months from December
+  const year = byDate(120_000, "2027-11-30"); // $1,200 over 12 months from December
 
   it("gives this month a share that stays put while it is assigned", () => {
     const fresh = goalProgress(year, at(0), "2026-12-12");
@@ -519,7 +528,7 @@ describe("goalProgress", () => {
   });
 
   it("asks for all of it in the goal's month", () => {
-    const geico = goalProgress({ amount: 35_560, date: "2026-12-27" }, at(0), "2026-12-12");
+    const geico = goalProgress(byDate(35_560, "2026-12-27"), at(0), "2026-12-12");
     expect(geico).toMatchObject({ months: 1, days: 15, perMonth: 0 });
     expect(geico.timeLeft).toEqual({ months: 0, days: 15 });
     expect(geico.thisMonth.left).toBe(35_560);
@@ -823,5 +832,93 @@ describe("envelopeInUse", () => {
     expect(envelopeInUse(month(0, 5_000), used)).toBe(true); // Saved
     expect(envelopeInUse(month(-2_000, 0), used)).toBe(true); // a refund left in Remaining
     expect(envelopeInUse({ ...quiet, spent: 1_000, shortfall: 1_000 }, used)).toBe(true);
+  });
+});
+
+describe("goalProgress for goals that come back", () => {
+  /** An envelope in December 2026: Saved carried in, assigned and spent. */
+  const month = (carried: number, assigned: number, spent = 0, released = 0) =>
+    computeEnvelopeMonth({ month: "2026-12", assigned, released, spent }, carried);
+  const TODAY = "2026-12-12";
+
+  describe("set aside monthly", () => {
+    const goal: GoalDetails = { kind: "set_aside", amount: 20_000 };
+    it("asks for the same amount whatever was left over, spent or released", () => {
+      const p = goalProgress(goal, month(90_000, 12_000, 5_000, 1_000), TODAY);
+      expect(p).toMatchObject({ status: "open", have: 12_000, left: 8_000, due: null });
+      expect(p.thisMonth).toMatchObject({ share: 20_000, done: 12_000, left: 8_000 });
+      expect(p.fraction).toBeCloseTo(0.6);
+    });
+    it("is done once assigned, and asks again for money moved out", () => {
+      expect(goalProgress(goal, month(0, 25_000), TODAY).thisMonth.left).toBe(0);
+      expect(goalProgress(goal, month(50_000, -3_000), TODAY).thisMonth.left).toBe(20_000);
+    });
+  });
+
+  describe("refill monthly", () => {
+    const goal: GoalDetails = { kind: "refill", amount: 60_000 };
+    it("counts what was left over, and spending does not make it ask again", () => {
+      const before = goalProgress(goal, month(8_000, 0), TODAY);
+      expect(before.thisMonth).toMatchObject({ share: 52_000, left: 52_000 });
+      const part = goalProgress(goal, month(8_000, 40_000), TODAY);
+      expect(part).toMatchObject({ have: 48_000, carried: 8_000, left: 12_000 });
+      const spent = goalProgress(goal, month(8_000, 52_000, 40_000), TODAY);
+      expect(spent).toMatchObject({ have: 60_000, left: 0, fraction: 1 });
+    });
+    it("asks for nothing when more is left over, until some is moved out", () => {
+      expect(goalProgress(goal, month(80_000, 0), TODAY).thisMonth.left).toBe(0);
+      expect(goalProgress(goal, month(80_000, -30_000), TODAY).thisMonth.left).toBe(10_000);
+    });
+    it("is not changed by releasing Saved or moving money into it", () => {
+      for (const released of [5_000, -5_000]) {
+        const p = goalProgress(goal, month(8_000, 40_000, 0, released), TODAY);
+        expect(p.thisMonth.left).toBe(12_000);
+      }
+    });
+  });
+
+  describe("by a date, repeating", () => {
+    const yearly = byDate(60_000, "2027-03-03", 12);
+    it("spreads the bill over the months to it", () => {
+      const p = goalProgress(yearly, month(5_000, 10_000), TODAY);
+      expect(p).toMatchObject({ due: "2027-03-03", months: 4, left: 45_000, perMonth: 13_750 });
+      expect(p.thisMonth).toMatchObject({ share: 13_750, left: 3_750 });
+    });
+    it("does not ask again once the bill is paid in its month, or after its day", () => {
+      for (const today of ["2027-03-02", "2027-03-20"]) {
+        const ready = goalProgress(yearly, month(50_000, 10_000), today);
+        expect(ready).toMatchObject({ status: "open", left: 0, have: 60_000 });
+        const paid = goalProgress(yearly, month(50_000, 10_000, 60_000), today);
+        expect(paid).toMatchObject({ status: "open", left: 0, have: 0 });
+        expect(paid.thisMonth.left).toBe(0);
+      }
+    });
+    it("starts on the next bill the month after, from what is really there", () => {
+      const p = goalProgress(yearly, month(0, 0), "2027-04-01");
+      expect(p).toMatchObject({ due: "2028-03-03", months: 12 });
+      expect(p.thisMonth.share).toBe(5_000);
+      // Not paid yet: the money counts until it goes, then the next month asks.
+      expect(goalProgress(yearly, month(60_000, 0, 60_000), "2027-04-05").thisMonth.left).toBe(0);
+    });
+  });
+
+  it("says what each goal still asks for this month, by envelope", () => {
+    const data = {
+      envelopes: [{ id: "food" }, { id: "fund" }, { id: "old" }],
+      accounts: [],
+      transactions: [],
+      envelopeMonths: [
+        { envelopeId: "food", month: "2026-12", assigned: 40_000, released: 0, planned: 0 },
+      ],
+      goals: [
+        { id: "1", envelopeId: "food", kind: "refill", amount: 60_000, archivedAt: null },
+        { id: "2", envelopeId: "fund", kind: "set_aside", amount: 20_000, archivedAt: null },
+        { id: "3", envelopeId: "old", kind: "set_aside", amount: 1, archivedAt: "2026-11-01" },
+      ],
+    } as unknown as BudgetData;
+    expect([...goalsLeftToAssign(data, TODAY)]).toEqual([
+      ["food", 20_000],
+      ["fund", 20_000],
+    ]);
   });
 });

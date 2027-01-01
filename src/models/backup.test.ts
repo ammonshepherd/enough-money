@@ -325,9 +325,23 @@ describe("validateBackup with goals", () => {
     expect(withFreshIds(old as Backup).envelope_goals).toEqual([]);
   });
 
+  it("takes monthly and repeating goals", () => {
+    const file = sample();
+    Object.assign(file.envelope_goals![0]!, { kind: "by_date", repeat_months: 12 });
+    Object.assign(file.envelope_goals![1]!, {
+      kind: "refill",
+      goal_date: null,
+      repeat_months: null,
+    });
+    expect(() => validateBackup(file)).not.toThrow();
+  });
+
   it("checks goals like the database", () => {
     refuses((b) => (b.envelope_goals![1]!.amount = 0), "bad amount");
     refuses((b) => (b.envelope_goals![1]!.goal_date = "2030-13-01"), "bad goal_date");
+    refuses((b) => (b.envelope_goals![1]!.goal_date = null), "goal that doesn’t make sense");
+    refuses((b) => (b.envelope_goals![1]!.kind = "refill"), "goal that doesn’t make sense");
+    refuses((b) => (b.envelope_goals![1]!.repeat_months = 5), "goal that doesn’t make sense");
     refuses((b) => (b.envelope_goals![1]!.category_id = "gone"), "missing envelope");
     refuses((b) => (b.envelope_goals![1]!.category_id = "pay"), "cannot have a goal");
     refuses((b) => (b.envelope_goals![0]!.archived_at = null), "has two goals");

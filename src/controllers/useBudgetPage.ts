@@ -6,6 +6,7 @@ import {
   envelopeAsOf,
   envelopeHistories,
   goalProgress,
+  goalsLeftToAssign,
   groupLeft,
   givable,
   incomeSuggestions,
@@ -31,10 +32,17 @@ import { assignDone } from "../models/setup";
 import { dueLabel, sameDue, withDue, type DueRule } from "../models/dueDates";
 import { formatCents, roundMoney, type Cents } from "../models/money";
 import { assignedNotice, envelopesLeft } from "../models/notices";
-import { activeGoal, checkGoalDetails } from "../models/goals";
-import { addMonths, currentMonth, formatMonth, todayIso, type Month } from "../models/month";
+import { activeGoal, checkGoalDetails, goalFromDue } from "../models/goals";
+import {
+  addMonths,
+  currentMonth,
+  formatMonth,
+  monthOf,
+  todayIso,
+  type Month,
+} from "../models/month";
 import { budgetHref } from "../models/routes";
-import type { BudgetData } from "../models/types";
+import type { BudgetData, GoalDetails, GoalRepeat, IsoDate } from "../models/types";
 import { requireCents, requireName } from "./input";
 import { envelopeEdits, nextPosition } from "./envelopeEdits";
 import type { Budget } from "./useBudget";
@@ -58,6 +66,14 @@ function assignedTyped(text: string, current: Cents) {
   if (cents === null) throw new UserFacingError("Assigned: enter an amount like 12.34 or + 5.00");
   if (cents < 0) throw new UserFacingError("Assigned cannot be negative.");
   return cents;
+}
+
+/** A goal as typed in its form; the date and repeat count only for one by a date. */
+export interface GoalTyped {
+  kind: GoalDetails["kind"];
+  amount: string;
+  date: IsoDate;
+  repeatMonths: GoalRepeat | null;
 }
 
 /** The move dialog's choice that sends money back to Available to Assign. */
@@ -130,6 +146,14 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     const now = envelopeAsOf(envelopeHistories(data).get(row.id) ?? [], currentMonth());
     return { ...goal, progress: goalProgress(goal, now, todayIso()) };
   };
+
+  // What each goal still asks for, on today's month only: a goal is always
+  // about today's month, so its line would mislead on another one.
+  const today = todayIso();
+  const goalsLeft = useMemo(
+    () => (month === monthOf(today) ? goalsLeftToAssign(data, today) : null),
+    [data, month, today],
+  );
 
   /** When the envelope is due and how that repeats, or null for none. */
   const dueOf = (envelopeId: string) =>
@@ -268,6 +292,11 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
       );
     },
 
+    /** What the envelope's goal still asks to assign in today's month; 0 on any other month. */
+    goalLeft: (envelopeId: string): Cents => goalsLeft?.get(envelopeId) ?? 0,
+    /** The date and repeat a new goal starts with, from the envelope's due date, or null. */
+    goalStart: (envelopeId: string) => goalFromDue(dueOf(envelopeId), todayIso()),
+
     /** The groups an envelope can move to, in order (never the card group). */
     allGroups: envelopeGroups(data).map(({ id, name }) => ({ id, name })),
 
@@ -288,13 +317,13 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     },
 
     /**
-     * Sets the envelope's goal: an amount (typed, rounded to the cent) to have
-     * by a date (today or later). Display only: no other number changes.
+     * Sets the envelope's goal (see checkGoalDetails): its amount is typed and
+     * rounded to the cent. Display only: no other number changes.
      */
-    setGoal: async (envelopeId: string, amountText: string, date: string) => {
-      const amount = roundMoney(amountText);
+    setGoal: async (envelopeId: string, typed: GoalTyped) => {
+      const amount = roundMoney(typed.amount);
       if (amount === null) throw new UserFacingError("Goal: enter an amount like 1200.00");
-      const goal = checkGoalDetails({ amount, date }, todayIso());
+      const goal = checkGoalDetails({ ...typed, amount }, todayIso());
       await budget.change((store) => store.setGoal(householdId, envelopeId, goal));
       budget.notify("Goal set");
     },
