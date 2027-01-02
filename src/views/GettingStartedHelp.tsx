@@ -23,11 +23,15 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** The full guide, on the landing site (`landing/getting-started.html`). */
+const GUIDE_URL = "https://enoughmoney.app/getting-started.html";
+
 /**
  * Manage → Getting Started (v0.70.0, `docs/proposals/onboarding.md`): how
  * a new budget is set up, in order, plan first and real money after, each
  * step with a screenshot. The setup overlay walks a new budget through the
- * same steps; the landing site's `getting-started.html` says the same.
+ * same steps. Everything after setup is only in the full guide, linked at the
+ * top and the bottom (v0.76.0), so there is one place to keep up to date.
  */
 export function GettingStartedHelp() {
   return (
@@ -38,11 +42,15 @@ export function GettingStartedHelp() {
         this month, and where it should go. Then the money in your accounts is put into envelopes,
         and spending comes out of them.
       </p>
+      <p>
+        These are the steps to set up. <a href={GUIDE_URL}>The full guide</a> covers the rest of the
+        app, and needs an internet connection.
+      </p>
       <ol className="help-steps">
-        <Step title="Set your password">
+        <Step title="Accept your invite">
           <p>
-            Open the invite email and tap its link, then choose a password. You sign in with your
-            email and that password from then on.
+            Open the link in the invite email, tap Accept invite and choose a password of at least
+            12 characters. From then on you sign in with your email and that password.
           </p>
         </Step>
         <Step title="Name your budget">
@@ -96,7 +104,8 @@ export function GettingStartedHelp() {
       </ol>
       <p>
         From then on, add what you spend with the round + button, and each envelope shows what is
-        left. Each new month starts with a box to plan it.
+        left. <a href={GUIDE_URL}>The full guide</a> explains everyday use, importing from your
+        bank, credit cards, new months and sharing.
       </p>
     </section>
   );

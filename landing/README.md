@@ -23,9 +23,14 @@ v0.43.0). This README is not copied.
 - **Keep `sw.js`.** It retires the old app's service worker at the root.
   Do not add a service worker or a web app manifest to the landing page; the
   installable app is `/app/` only.
-- `getting-started.html` (v0.70.0) has the same steps as the app's
-  Manage → Getting Started (`src/views/GettingStartedHelp.tsx`); change
-  both together. Its pictures are the app's (`/app/help/`, see below).
+- `getting-started.html` is the full how-to guide (v0.76.0), the one place
+  that explains the whole app: change it whenever what it describes
+  changes. Its "Set up your budget" topics say the same as the app's
+  Manage → Getting Started (`src/views/GettingStartedHelp.tsx`, setup
+  steps only, linking here); change both together. Each topic is an
+  `<article>` with an id, listed in the same order under Contents
+  (`e2e/landing.spec.ts` checks this). Never name the theme colour
+  (purple) in its text, since people can choose their own.
 - **Do not create an `app/` folder here**; that path belongs to the app.
 - The app's icons are at `/app/icons/` and can be used here. Link to the
   app as `/app/`.
@@ -41,11 +46,14 @@ sample household. Retake them all when a pictured screen changes:
 (`landing-screenshots/shots.spec.ts`, saving nothing) and writes
 600px-wide WebP files here. A new picture: add a `shot(…)` to that spec.
 
-`getting-started.html` shows the app's own help pictures from
-`/app/help/` (`public/help/`), taken of a brand-new budget on the memory
-store: `npm run help:screenshots` (needs `cwebp`, no `.env.test`;
-`help-screenshots/shots.spec.ts`). Retake them when a pictured screen
-changes.
+`getting-started.html` shows pictures from two places, both taken on the
+memory store by `npm run help:screenshots` (needs `cwebp`, no
+`.env.test`). Retake them when a pictured screen changes.
+
+- `/app/help/` (`public/help/`), which the app shows too: a brand-new
+  budget going through setup (`help-screenshots/shots.spec.ts`).
+- `images/guide/`: the sample budget (`src/models/sampleData.ts`) on a
+  fixed day (`help-screenshots/guide.spec.ts`).
 
 `email/` holds pictures for the emails Supabase sends
 (`supabase/templates/`), as JPEG or PNG because email clients do not show
