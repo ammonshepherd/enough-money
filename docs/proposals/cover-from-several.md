@@ -1,7 +1,7 @@
 # Proposal: cover a shortfall from several places
 
-Status: **waiting for the owner's approval; nothing built.** It changes a
-budget rule, so it would be a feature version.
+Status: **approved 2027-01-01, not built yet.** It changes a budget rule, so it
+is a feature version.
 
 Picture (sample figures): `docs/mockups/cover-two-sources.png`.
 
