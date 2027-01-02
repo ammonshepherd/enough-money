@@ -285,7 +285,13 @@ test.describe("groups", () => {
   const toggle = (page: Page, name: string) =>
     group(page, name).locator(".group-heading h2").getByRole("button");
   const stored = (page: Page) =>
-    page.evaluate(() => localStorage.getItem("em.budget.collapsedGroups.memory-user"));
+    page.evaluate(() => {
+      // Per user and budget, whose id is new each time.
+      const key = Object.keys(localStorage).find((k) =>
+        k.startsWith("em.budget.collapsedGroups.memory-user."),
+      );
+      return key ? localStorage.getItem(key) : null;
+    });
 
   test.beforeEach(async ({ page }) => {
     await signInWithHousehold(page);

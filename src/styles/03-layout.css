@@ -32,6 +32,45 @@
   text-decoration: none;
 }
 
+/* With several budgets (v0.77.0) the open one's name sits under
+   "EnoughMoney", beside the icon: the brand's text moves up to make room. */
+
+.header-brand {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.header-brand:has(.budget-name) .brand span {
+  padding-block-end: 1.1rem;
+}
+
+.budget-name {
+  position: absolute;
+  inset-block-end: -0.35rem;
+  inset-inline-start: calc(30px + 0.6rem);
+  display: flex;
+  gap: 0.15rem;
+  align-items: center;
+  min-block-size: 1.6rem;
+  color: var(--brand-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.budget-name span {
+  max-inline-size: min(13rem, 48vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.budget-name svg {
+  flex: none;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+
 /* The icon is drawn on a transparent background, so no frame or shadow. */
 
 .brand img {
@@ -539,6 +578,14 @@
 .sidebar-household strong {
   color: var(--ink-2);
   font-size: 0.8125rem;
+}
+
+.sidebar-household a {
+  text-decoration: none;
+}
+
+.sidebar-household a:hover {
+  text-decoration: underline;
 }
 
 .sidebar.collapsed .sidebar-toggle svg {

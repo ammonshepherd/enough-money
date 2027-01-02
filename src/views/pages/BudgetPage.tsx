@@ -48,6 +48,7 @@ export function BudgetPage({
   const page = useBudgetPage(budget, data, month);
   const collapse = useCollapsedGroups(
     userId,
+    data.household.id,
     data.groups.map((g) => g.id),
   );
   const { view } = page;
@@ -159,7 +160,9 @@ export function BudgetPage({
   // accounts or envelopes, starting the plan.
   const notices = (
     <>
-      {page.assignNotice && <AssignNotice onDismiss={page.dismissAssignNotice} />}
+      {page.assignNotice && (
+        <AssignNotice planned={page.monthPlanned} onDismiss={page.dismissAssignNotice} />
+      )}
 
       {view.toReview.count > 0 && (
         <p className="notice compact">
@@ -488,15 +491,23 @@ export function BudgetPage({
  * After setup (v0.70.0): put the money you have into envelopes. It goes
  * once Available to Assign is $0.00, or when dismissed.
  */
-function AssignNotice({ onDismiss }: { onDismiss: () => Promise<void> }) {
+function AssignNotice({
+  planned,
+  onDismiss,
+}: {
+  /** The month has a plan, as after setup; a copied budget (v0.77.0) has none yet. */
+  planned: boolean;
+  onDismiss: () => Promise<void>;
+}) {
   const dismiss = useAsyncAction(onDismiss);
   return (
     <section className="notice assign-notice" aria-labelledby="assign-notice-title">
       <div>
         <h2 id="assign-notice-title">Now put your money in envelopes</h2>
         <p>
-          Your plan is ready. Tap Available to Assign at the top and fill in each envelope’s
-          Assigned, starting with what it needs first, until Available to Assign is $0.00.
+          {planned && "Your plan is ready. "}Tap Available to Assign at the top and fill in each
+          envelope’s Assigned, starting with what it needs first, until Available to Assign is
+          $0.00.
         </p>
         <ErrorMessage error={dismiss.error} />
       </div>

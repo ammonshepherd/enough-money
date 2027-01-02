@@ -171,7 +171,7 @@ export function AccountView({
   if (missing) {
     return (
       <p className="notice activity-notice">
-        That account is not in this household. <a href={listHref}>Back to accounts</a>
+        That account is not in this budget. <a href={listHref}>Back to accounts</a>
       </p>
     );
   }

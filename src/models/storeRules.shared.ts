@@ -1235,4 +1235,78 @@ export function storeRuleTests(makeStore: StoreFactory) {
     await rejects(store.declineInvite(crypto.randomUUID()), /Invite not found/);
     expect((await store.load())!.household.id).toBe(householdId);
   });
+  it("keeps two budgets apart, from a backup and from scratch", async () => {
+    const { store, householdId, ids, save } = await setUp(makeStore);
+    await save(ids.checking, -2_500, [[ids.a, -2_500]]);
+    const before = (await store.load(householdId))!;
+    const backup = await store.exportBackup(householdId);
+    const made: string[] = [];
+    try {
+      // From scratch: nothing of the first budget, in any list.
+      const scratch = await store.createBudget({ name: "Scratch" });
+      made.push(scratch);
+      const empty = (await store.load(scratch))!;
+      expect(empty.household.name).toBe("Scratch");
+      for (const [list, rows] of Object.entries(empty)) {
+        if (["household", "groups", "envelopes"].includes(list)) continue;
+        expect(rows, list).toEqual([]);
+      }
+      const firstGroups = new Set(before.groups.map((g) => g.id));
+      expect(empty.groups.some((g) => firstGroups.has(g.id))).toBe(false);
+
+      // From a backup: as many rows of each kind, none with the same id.
+      const copy = await store.createBudget({ name: "Copy", backup, toAssign: true });
+      made.push(copy);
+      const copied = (await store.load(copy))!;
+      expect(copied.household).toMatchObject({ name: "Copy", setupStep: "assign" });
+      for (const [list, rows] of Object.entries(before)) {
+        if (!Array.isArray(rows)) continue;
+        expect(copied[list as "accounts"], list).toHaveLength(rows.length);
+      }
+      const oldIds = new Set(before.transactions.map((t) => t.id));
+      expect(copied.transactions.some((t) => oldIds.has(t.id))).toBe(false);
+
+      // One budget's account can't spend from the other's envelope.
+      const spend = {
+        date: "2026-10-05",
+        amount: -100,
+        payee: "Shop",
+        memo: "",
+        isIncome: false,
+      };
+      const copiedAccount = copied.accounts.find((a) => a.type === "checking" && a.onBudget)!;
+      await rejects(
+        store.saveTransaction(copy, {
+          ...spend,
+          accountId: copiedAccount.id,
+          allocations: [{ envelopeId: ids.a, amount: -100 }],
+        }),
+        /./,
+      );
+
+      // Changing one leaves the other exactly as it was.
+      await store.addTag(copy, { name: `tag-${Date.now()}`, color: "red" });
+      await store.setExpectedIncome(copy, "2030-02", 5_000);
+      await store.saveTransaction(copy, {
+        ...spend,
+        accountId: copiedAccount.id,
+        allocations: [],
+      });
+      expect(await store.load(householdId)).toEqual(before);
+
+      // A broken file leaves no budget behind.
+      const broken = structuredClone(backup);
+      broken.transaction_allocations[0]!.amount += 1;
+      await rejects(store.createBudget({ name: "Broken", backup: broken }), /./);
+      const listed = await store.listBudgets();
+      expect(listed.slice(0, 2).map((b) => b.id)).toEqual([copy, scratch]);
+      expect(listed.at(-1)).toMatchObject({ id: householdId, role: "owner", people: 1 });
+      expect(listed).toHaveLength(3);
+    } finally {
+      for (const id of made) await store.deleteBudget(id);
+    }
+    expect((await store.listBudgets()).map((b) => b.id)).toEqual([householdId]);
+    expect(await store.load(made[0])).toBeNull();
+    expect(await store.load(householdId)).toEqual(before);
+  });
 }

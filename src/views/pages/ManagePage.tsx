@@ -1,22 +1,22 @@
-import { useState, type FormEvent, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { Budget } from "../../controllers/useBudget";
-import { useHousehold } from "../../controllers/useHousehold";
 import { APP_VERSION } from "../../models/appInfo";
 import type { InstallHelp } from "../../models/installHelp";
 import { manageHref, type ManageSection } from "../../models/routes";
 import { greeting } from "../../models/signInDetails";
+import type { BudgetSummary } from "../../models/household";
 import type { BudgetData } from "../../models/types";
 import { About } from "../About";
 import { GettingStartedHelp } from "../GettingStartedHelp";
 import { AppearanceSettings } from "../AppearanceSettings";
-import { BackupExport, BackupRestore } from "../Backup";
+import { BackupExport } from "../Backup";
+import { BudgetsPage } from "../Budgets";
 import { CardDebt } from "../CardDebt";
 import { ErrorMessage, Sheet } from "../components";
 import { EnvelopeGroups } from "../EnvelopeGroups";
 import { EnvelopePlanImport } from "../EnvelopePlanImport";
 import { Feedback } from "../Feedback";
-import { HouseholdPeople, IncomingInvites } from "../HouseholdPeople";
 import { IncomeRules } from "../IncomeRules";
 import { InstallApp } from "../InstallApp";
 import {
@@ -37,6 +37,7 @@ import {
   UserIcon,
   VersionIcon,
 } from "../icons";
+import { NewBudget } from "../NewBudget";
 import { MenuItem, PageMenu } from "../PageMenu";
 import { PayeeSettings } from "../PayeeSettings";
 import { AccountInfo } from "../SignInSettings";
@@ -45,13 +46,15 @@ import { TagSettings } from "../TagSettings";
 interface PageProps {
   budget: Budget;
   data: BudgetData;
+  /** All of the user's budgets, newest first. */
+  budgets: BudgetSummary[];
   userId: string;
   email: string;
   displayName: string;
   /** The browser's install offer, when it has one (Install on Phone). */
   install: (() => Promise<void>) | null;
   installHelp: InstallHelp;
-  /** On a phone, closes the option's sheet (pages that finish, like Household, call it). */
+  /** On a phone, closes the option's sheet (pages that finish, like Budgets, call it). */
   closeSheet?: () => void;
 }
 
@@ -63,27 +66,16 @@ interface Option {
   Icon: () => JSX.Element;
   /** The option's page. */
   Page: (props: PageProps) => JSX.Element;
-  /** Red, as a warning (Restore from Backup). */
-  danger?: boolean;
 }
 
-/**
- * Manage → Household: the household's name (in a phone's sheet, Save and
- * Cancel close it), its people and invites, and invites to the user.
- */
-function HouseholdPage({ budget, data, userId, closeSheet }: PageProps) {
-  const household = useHousehold(budget, data);
+/** Restore from Backup: New budget, on its backup file choice (v0.77.0). */
+function RestorePage({ closeSheet, ...props }: PageProps) {
   return (
-    <div className="stack">
-      <section className="list-card" aria-labelledby="household-title">
-        <div className="section-heading">
-          <h2 id="household-title">Household</h2>
-        </div>
-        <RenameHousehold name={household.name} onSave={household.rename} onDone={closeSheet} />
-      </section>
-      <HouseholdPeople budget={budget} data={data} userId={userId} />
-      <IncomingInvites budget={budget} data={data} />
-    </div>
+    <NewBudget
+      {...props}
+      initialStart="file"
+      onCancel={closeSheet ?? (() => window.location.replace(manageHref()))}
+    />
   );
 }
 
@@ -96,8 +88,8 @@ const ACCOUNT: Option = {
 };
 
 /**
- * Manage's list, in its groups (v0.52.0). Household's description is its
- * name, and Settings ends with Sign out and Information with the version
+ * Manage's list, in its groups (v0.52.0). Budgets' description is the
+ * open budget's name, and Settings ends with Sign out and Information with the version
  * (rows that open no page).
  */
 const GROUPS: { title: string; options: Option[] }[] = [
@@ -119,18 +111,18 @@ const GROUPS: { title: string; options: Option[] }[] = [
         Page: ({ install, installHelp }) => <InstallApp install={install} help={installHelp} />,
       },
       ACCOUNT,
-      {
-        section: "household",
-        title: "Household",
-        description: "Household name",
-        Icon: HomeIcon,
-        Page: HouseholdPage,
-      },
     ],
   },
   {
     title: "Budget",
     options: [
+      {
+        section: "budgets",
+        title: "Budgets",
+        description: "The open budget's name",
+        Icon: HomeIcon,
+        Page: BudgetsPage,
+      },
       {
         section: "groups",
         title: "Envelopes",
@@ -155,10 +147,9 @@ const GROUPS: { title: string; options: Option[] }[] = [
       {
         section: "restore",
         title: "Restore from Backup",
-        description: "Load a backup file into an empty household",
+        description: "Make a new budget from a backup file",
         Icon: RestoreIcon,
-        Page: BackupRestore,
-        danger: true,
+        Page: RestorePage,
       },
     ],
   },
@@ -229,6 +220,7 @@ const OPTIONS = GROUPS.flatMap((g) => g.options);
 export function ManagePage({
   budget,
   data,
+  budgets,
   userId,
   email,
   displayName,
@@ -240,6 +232,7 @@ export function ManagePage({
 }: {
   budget: Budget;
   data: BudgetData;
+  budgets: BudgetSummary[];
   userId: string;
   email: string;
   displayName: string;
@@ -253,7 +246,7 @@ export function ManagePage({
   const signOut = useAsyncAction(onSignOut);
   const shown = section ?? (desktop ? "groups" : null);
   const option = OPTIONS.find((o) => o.section === shown) ?? null;
-  const pageProps = { budget, data, userId, email, displayName, install, installHelp };
+  const pageProps = { budget, data, budgets, userId, email, displayName, install, installHelp };
 
   // Whether the open sheet was opened from the list here: closing it then
   // goes Back (so Back does not reopen it). Opened by a link from elsewhere
@@ -293,7 +286,7 @@ export function ManagePage({
               title={group.title}
               options={group.options}
               shown={shown}
-              household={data.household.name}
+              budgetName={data.household.name}
             >
               {group.title === "Settings" ? (
                 <li>
@@ -382,14 +375,14 @@ function OptionGroup({
   title,
   options,
   shown,
-  household,
+  budgetName,
   children,
 }: {
   title: string;
   options: Option[];
   shown: ManageSection | null;
-  /** The household's name, shown as Household's description. */
-  household: string;
+  /** The open budget's name, shown as Budgets' description. */
+  budgetName: string;
   /** Rows after the options (Sign Out, Version). */
   children?: JSX.Element;
 }) {
@@ -398,10 +391,10 @@ function OptionGroup({
     <section className="manage-group" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       <ul>
-        {options.map(({ section, title: name, description, Icon, danger }) => (
+        {options.map(({ section, title: name, description, Icon }) => (
           <li key={section}>
             <a
-              className={danger ? "manage-row danger" : "manage-row"}
+              className="manage-row"
               href={manageHref(section)}
               aria-current={section === shown ? "page" : undefined}
             >
@@ -410,7 +403,7 @@ function OptionGroup({
               </span>
               <span className="settings-row-copy">
                 <strong>{name}</strong>
-                <small>{section === "household" ? household : description}</small>
+                <small>{section === "budgets" ? budgetName : description}</small>
               </span>
               <span className="settings-row-chevron" aria-hidden="true">
                 ›
@@ -421,75 +414,5 @@ function OptionGroup({
         {children}
       </ul>
     </section>
-  );
-}
-
-/**
- * The household's name in a form. In the phone's sheet, saving or Cancel
- * closes it (`onDone`); beside the desktop list, saving says so and Cancel
- * puts the name back.
- */
-function RenameHousehold({
-  name: current,
-  onSave,
-  onDone,
-}: {
-  name: string;
-  onSave: (name: string) => Promise<void>;
-  onDone?: () => void;
-}) {
-  const [name, setName] = useState(current);
-  const [saved, setSaved] = useState(false);
-  const save = useAsyncAction(onSave);
-  const cancel = () => {
-    if (onDone) onDone();
-    else {
-      setName(current);
-      setSaved(false);
-      save.clearError();
-    }
-  };
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!(await save.run(name)).ok) return;
-    if (onDone) onDone();
-    else setSaved(true);
-  };
-
-  return (
-    <form className="form" onSubmit={submit} aria-label="Rename household">
-      <label className="field">
-        Household name
-        <input
-          value={name}
-          maxLength={100}
-          data-autofocus
-          onChange={(e) => {
-            setName(e.target.value);
-            setSaved(false);
-            save.clearError();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !onDone) {
-              e.preventDefault();
-              cancel();
-            }
-          }}
-        />
-      </label>
-      <div className="form-actions">
-        <button className="primary-button" type="submit" disabled={save.pending}>
-          Save
-        </button>
-        <button className="secondary-button" type="button" onClick={cancel}>
-          Cancel
-        </button>
-      </div>
-      <p className="feedback-status" role="status">
-        {saved && "The household’s name was saved."}
-      </p>
-      <ErrorMessage error={save.error} />
-    </form>
   );
 }

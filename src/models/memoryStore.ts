@@ -5,14 +5,7 @@
  */
 import { paymentEnvelopeName } from "./accounts";
 import { APP_VERSION } from "./appInfo";
-import {
-  BACKUP_FORMAT,
-  BACKUP_VERSION,
-  NOT_EMPTY,
-  isEmptyHousehold,
-  validateBackup,
-  withFreshIds,
-} from "./backup";
+import { BACKUP_FORMAT, BACKUP_VERSION, type Backup, validateBackup, withFreshIds } from "./backup";
 import { BATCH_MESSAGES, MAX_BATCH, MAX_PAYEE_LENGTH, cleanPayee } from "./batchEdits";
 import { UserFacingError, type DataStore, type UserSession } from "./dataStore";
 import { EXPIRED_LINK, MIN_PASSWORD_LENGTH } from "./emailLink";
@@ -21,8 +14,9 @@ import { checkDueRule, dueColumns, dueRuleFrom } from "./dueDates";
 import { cleanFeedback } from "./feedback";
 import { checkGoalDetails, checkGoalEnvelope, goalColumns, goalFrom } from "./goals";
 import {
+  BUDGET_MESSAGES,
   checkInvite,
-  JOIN_MESSAGES,
+  MAX_BUDGETS,
   sortMembers,
   type HouseholdInvite,
   type HouseholdMember,
@@ -59,6 +53,15 @@ import { MERGE_MESSAGES, planMerge, voidedCopy } from "./transactionMerge";
 import type { Cents } from "./money";
 import type { BudgetData, SetupStep, Transaction } from "./types";
 
+/** One household: its data, and who is in it besides the signed-in user. */
+interface Home {
+  data: BudgetData;
+  /** The signed-in user's role in it. */
+  role: MemberRole;
+  otherMembers: HouseholdMember[];
+  invites: HouseholdInvite[];
+}
+
 /** Same message as the import_transactions SQL function. */
 const MATCH_CHANGED =
   "A transaction to match has changed since the preview. Choose the file again.";
@@ -82,13 +85,12 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
   // The display name, kept across signing out like Supabase's user metadata.
   let displayName = "";
   const otherAccounts = new Set(["taken@example.com"]);
-  let data: BudgetData | null = null;
-  // The household's other people and invites (the signed-in user is added
-  // as owner or member when listed), and invites to emails from households
-  // the UI tests pretend exist: "joiner@example.com" has one waiting.
-  let role: MemberRole = "owner";
-  let otherMembers: HouseholdMember[] = [];
-  let invites: HouseholdInvite[] = [];
+  // The user's households, newest first, and the one loaded last, which
+  // changes by a row's id go to (the app loads a budget before changing it).
+  let homes: Home[] = [];
+  let open: Home | null = null;
+  // Invites to emails from households the UI tests pretend exist:
+  // "joiner@example.com" has one waiting.
   let incoming: (IncomingInvite & { email: string })[] = [
     {
       id: "invite-parkers",
@@ -101,8 +103,15 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
   const id = () => crypto.randomUUID();
 
   const budget = (): BudgetData => {
-    if (!session || !data) throw new UserFacingError("Sign in first");
-    return data;
+    if (!session || !open) throw new UserFacingError("Sign in first");
+    return open.data;
+  };
+  /** One of the user's households, as Row Level Security shows them: others don't exist. */
+  const homeOf = (householdId: string, missing = "Budget not found"): Home => {
+    if (!session) throw new UserFacingError("Sign in first");
+    const home = homes.find((h) => h.data.household.id === householdId);
+    if (!home) throw new UserFacingError(missing);
+    return home;
   };
   const setSession = (next: UserSession | null) => {
     session = next;
@@ -160,8 +169,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     return clean;
   };
   /** Like the SQL remember_payee trigger: lists a payee not listed yet (ignoring case). */
-  const rememberPayee = (name: string) => {
-    const b = budget();
+  const rememberPayee = (b: BudgetData, name: string) => {
     if (!findPayee(b.payees, name)) b.payees.push({ id: id(), name: name.trim() });
   };
   /** Like the month_plans table: one row per month, removed when cleared (null). */
@@ -214,11 +222,122 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     monthPlans: [],
     statements: [],
   });
-  /** The household's people, the signed-in user among them. */
-  const people = (): HouseholdPeople => {
-    budget();
+  /** Like restore_backup into a new household: what the file holds, under `name`. */
+  const fromBackup = (name: string, backup: Backup, setupStep: SetupStep): BudgetData => {
+    const file = withFreshIds(validateBackup(structuredClone(backup)));
+    const linesOf = (transactionId: string) =>
+      file.transaction_allocations
+        .filter((x) => x.transaction_id === transactionId)
+        .map((x) => ({ envelopeId: x.category_id, amount: x.amount }));
+    const tagsOf = (transactionId: string) =>
+      (file.transaction_tags ?? [])
+        .filter((x) => x.transaction_id === transactionId)
+        .map((x) => x.tag_id);
+    const data: BudgetData = {
+      household: { id: id(), name, setupStep },
+      accounts: file.accounts.map((a) => ({
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        openingBalance: a.opening_balance,
+        openingDate: a.opening_date,
+        onBudget: a.on_budget,
+        closedAt: a.closed_at,
+        importFormat: asImportFormat(a.import_format ?? null),
+      })),
+      groups: file.category_groups.map((g) => ({ id: g.id, name: g.name, position: g.position })),
+      envelopes: file.categories.map((e) => ({
+        id: e.id,
+        groupId: e.group_id,
+        name: e.name,
+        position: e.position,
+        cardAccountId: e.card_account_id,
+        due: dueRuleFrom(e),
+      })),
+      envelopeMonths: file.category_months.map((m) => ({
+        envelopeId: m.category_id,
+        month: m.month,
+        assigned: m.assigned,
+        released: m.released,
+        planned: m.planned,
+      })),
+      transactions: file.transactions
+        .map((t) => ({
+          id: t.id,
+          accountId: t.account_id,
+          date: t.date,
+          amount: t.amount,
+          payee: t.payee,
+          memo: t.memo,
+          isTransfer: t.is_transfer,
+          isIncome: t.is_income,
+          onCardDebt: t.on_card_debt ?? false,
+          transferId: t.transfer_id,
+          voided: t.voided,
+          allocations: linesOf(t.id),
+          importKey: t.import_key,
+          reconciled: t.reconciled,
+          tagIds: tagsOf(t.id),
+        }))
+        .sort((x, y) => y.date.localeCompare(x.date)),
+      incomeRules: file.income_rules.map((r) => ({
+        id: id(),
+        pattern: r.pattern,
+        accountId: r.account_id,
+      })),
+      tags: (file.tags ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color })),
+      goals: (file.envelope_goals ?? []).map((g) => ({
+        id: id(),
+        envelopeId: g.category_id,
+        ...goalFrom(g),
+        archivedAt: g.archived_at,
+      })),
+      payees: [],
+      monthPlans: (file.month_plans ?? []).map((m) => ({
+        month: m.month,
+        expectedIncome: m.expected_income,
+      })),
+      statements: (file.account_statements ?? []).map((s) => ({
+        id: id(),
+        accountId: s.account_id,
+        endDate: s.end_date,
+        balance: s.balance,
+      })),
+    };
+    // Like restore_backup: the file's own list, else the typed payees.
+    if (file.payees) {
+      data.payees = file.payees.map((p) => ({ id: id(), name: p.name }));
+    } else {
+      for (const t of file.transactions) {
+        if (
+          remembersPayee(
+            { payee: t.payee, isTransfer: t.is_transfer },
+            undefined,
+            t.source === "csv",
+          )
+        ) {
+          rememberPayee(data, t.payee);
+        }
+      }
+    }
+    return data;
+  };
+
+  /** A household's people, the signed-in user among them. */
+  const people = ({ role, otherMembers, invites }: Home): HouseholdPeople => {
     const me: HouseholdMember = { userId: session!.userId, email: session!.email, role };
     return { members: sortMembers([me, ...otherMembers]), invites };
+  };
+  /** Like private.check_budget_room. */
+  const checkBudgetRoom = () => {
+    if (homes.length >= MAX_BUDGETS) throw new UserFacingError(BUDGET_MESSAGES.tooMany);
+  };
+  const checkHouseholdName = (name: string) => {
+    // The database's check on households.name.
+    const length = name.trim().length;
+    if (length < 1 || length > 100) {
+      throw new UserFacingError("A budget name must be 1–100 characters");
+    }
   };
 
   const checkCurrentPassword = (typed: string) => {
@@ -291,81 +410,109 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       // Nothing to send; Supabase too answers the same whether or not the account exists.
     },
 
-    async load() {
+    async listBudgets() {
       if (!session) throw new UserFacingError("Sign in first");
-      // structuredClone hands out a copy, like a real network response.
-      return data && structuredClone(data);
+      return homes.map(({ data, role, otherMembers }) => ({
+        id: data.household.id,
+        name: data.household.name,
+        role,
+        people: otherMembers.length + 1,
+      }));
     },
-    async createHousehold(name) {
-      if (data) throw new UserFacingError("You already belong to a household");
-      role = "owner";
-      otherMembers = [];
-      invites = [];
+    async load(householdId) {
+      if (!session) throw new UserFacingError("Sign in first");
+      const home =
+        householdId === undefined
+          ? homes[0]
+          : homes.find((h) => h.data.household.id === householdId);
+      if (!home) return null;
+      open = home;
+      // structuredClone hands out a copy, like a real network response.
+      return structuredClone(home.data);
+    },
+    async createBudget({ name, backup, peopleOf, toAssign = false }) {
+      if (!session) throw new UserFacingError("Sign in first");
+      const sharedWith =
+        peopleOf === undefined ? [] : homeOf(peopleOf, BUDGET_MESSAGES.notMember).otherMembers;
+      checkBudgetRoom();
+      checkHouseholdName(name);
       // A new budget's setup is to do, with the starter envelopes, as
       // create_household makes it (v0.70.0); `newBudgetSetup: false` makes
-      // one as before v0.70.0.
-      data = emptyHousehold(name, newBudgetSetup ? "setup" : "done");
-      if (newBudgetSetup)
+      // one as before v0.70.0. From a backup, setup is skipped.
+      const data = backup
+        ? fromBackup(name, backup, toAssign ? "assign" : "done")
+        : emptyHousehold(name, newBudgetSetup ? "setup" : "done");
+      if (!backup && newBudgetSetup)
         STARTER_ENVELOPES.forEach((starter, groupPosition) => {
           const groupId = id();
-          data!.groups.push({ id: groupId, name: starter.group, position: groupPosition });
-          starter.envelopes.forEach((name, position) => {
-            data!.envelopes.push({
+          data.groups.push({ id: groupId, name: starter.group, position: groupPosition });
+          starter.envelopes.forEach((envelopeName, position) => {
+            data.envelopes.push({
               id: id(),
               groupId,
-              name,
+              name: envelopeName,
               position,
               cardAccountId: null,
               due: null,
             });
           });
         });
+      open = {
+        data,
+        role: "owner",
+        otherMembers: sharedWith.map((m) => ({ ...m, role: "member" as const })),
+        invites: [],
+      };
+      homes = [open, ...homes];
+      return data.household.id;
     },
-    async setSetupStep(_householdId, step) {
+    async deleteBudget(householdId) {
+      const home = homeOf(householdId, BUDGET_MESSAGES.notOwner);
+      if (home.role !== "owner") throw new UserFacingError(BUDGET_MESSAGES.notOwner);
+      homes = homes.filter((h) => h !== home);
+      if (open === home) open = null;
+    },
+    async setSetupStep(householdId, step) {
+      open = homeOf(householdId);
       budget().household.setupStep = step;
     },
 
-    async renameHousehold(_householdId, name) {
-      // The database's check on households.name.
-      const length = name.trim().length;
-      if (length < 1 || length > 100) {
-        throw new UserFacingError("A household name must be 1–100 characters");
-      }
-      budget().household.name = name;
+    async renameHousehold(householdId, name) {
+      const home = homeOf(householdId);
+      checkHouseholdName(name);
+      home.data.household.name = name;
     },
 
-    async loadPeople() {
-      return structuredClone(people());
+    async loadPeople(householdId) {
+      return structuredClone(people(homeOf(householdId, BUDGET_MESSAGES.notMember)));
     },
     // Like the invite-household-member function: the database's checks, then
     // an email unless the address already has an account.
-    async inviteMember(_householdId, text) {
-      budget();
-      const email = checkInvite(people(), session!.userId, text);
-      invites.push({ id: id(), email });
+    async inviteMember(householdId, text) {
+      const home = homeOf(householdId);
+      const email = checkInvite(people(home), session!.userId, text);
+      home.invites.push({ id: id(), email });
       return otherAccounts.has(email) ? "existingAccount" : "emailed";
     },
     async cancelInvite(inviteId) {
-      if (role !== "owner" || !invites.some((i) => i.id === inviteId)) {
-        throw new UserFacingError("Invite not found");
-      }
-      invites = invites.filter((i) => i.id !== inviteId);
+      const home = homes.find((h) => h.invites.some((i) => i.id === inviteId));
+      if (home?.role !== "owner") throw new UserFacingError(BUDGET_MESSAGES.inviteNotFound);
+      home.invites = home.invites.filter((i) => i.id !== inviteId);
     },
-    async removeMember(_householdId, userId) {
-      budget();
-      if (role !== "owner")
-        throw new UserFacingError("Only the household's owner can remove people");
-      if (!otherMembers.some((m) => m.userId === userId && m.role !== "owner")) {
+    async removeMember(householdId, userId) {
+      const home = homeOf(householdId);
+      if (home.role !== "owner")
+        throw new UserFacingError("Only the budget's owner can remove people");
+      if (!home.otherMembers.some((m) => m.userId === userId && m.role !== "owner")) {
         throw new UserFacingError("Member not found");
       }
-      otherMembers = otherMembers.filter((m) => m.userId !== userId);
+      home.otherMembers = home.otherMembers.filter((m) => m.userId !== userId);
     },
-    async leaveHousehold() {
-      budget();
-      if (role === "owner") throw new UserFacingError("The owner can't leave the household");
-      data = null;
-      otherMembers = [];
-      invites = [];
+    async leaveHousehold(householdId) {
+      const home = homeOf(householdId, BUDGET_MESSAGES.notMember);
+      if (home.role === "owner") throw new UserFacingError("The owner can't leave the budget");
+      homes = homes.filter((h) => h !== home);
+      if (open === home) open = null;
     },
     async incomingInvites() {
       if (!session) throw new UserFacingError("Sign in first");
@@ -378,21 +525,24 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
           invitedBy,
         }));
     },
-    // Like accept_household_invite: one's own household must hold no budget
-    // and nobody else. The household joined starts empty here.
+    // Like accept_household_invite: joined next to the user's own. The
+    // household joined starts empty here.
     async acceptInvite(inviteId) {
       if (!session) throw new UserFacingError("Sign in first");
       const invite = incoming.find(
         (i) => i.id === inviteId && i.email === normalizeEmail(session!.email),
       );
-      if (!invite) throw new UserFacingError(JOIN_MESSAGES.notFound);
-      if (data && otherMembers.length > 0) throw new UserFacingError(JOIN_MESSAGES.shared);
-      if (data && !isEmptyHousehold(data)) throw new UserFacingError(JOIN_MESSAGES.notEmpty);
+      if (!invite) throw new UserFacingError(BUDGET_MESSAGES.inviteNotFound);
+      checkBudgetRoom();
       incoming = incoming.filter((i) => i !== invite);
-      data = emptyHousehold(invite.householdName);
-      invites = [];
-      role = "member";
-      otherMembers = [{ userId: id(), email: invite.invitedBy, role: "owner" }];
+      open = {
+        data: emptyHousehold(invite.householdName),
+        role: "member",
+        otherMembers: [{ userId: id(), email: invite.invitedBy, role: "owner" }],
+        invites: [],
+      };
+      homes = [open, ...homes];
+      return open.data.household.id;
     },
     async declineInvite(inviteId) {
       if (!session) throw new UserFacingError("Sign in first");
@@ -400,10 +550,10 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       incoming = incoming.filter(
         (i) => !(i.id === inviteId && i.email === normalizeEmail(session!.email)),
       );
-      if (incoming.length === before) throw new UserFacingError(JOIN_MESSAGES.notFound);
+      if (incoming.length === before) throw new UserFacingError(BUDGET_MESSAGES.inviteNotFound);
     },
-
-    async addAccount(_householdId, { onBudget = true, ...account }) {
+    async addAccount(householdId, { onBudget = true, ...account }) {
+      open = homeOf(householdId);
       const b = budget();
       // Like the database check: only a checking-type account can be off budget.
       if (!onBudget && account.type !== "checking") {
@@ -479,10 +629,12 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       }
     },
 
-    async addGroup(_householdId, name, position) {
+    async addGroup(householdId, name, position) {
+      open = homeOf(householdId);
       budget().groups.push({ id: id(), name, position });
     },
-    async addEnvelope(_householdId, groupId, name, position) {
+    async addEnvelope(householdId, groupId, name, position) {
+      open = homeOf(householdId);
       budget().envelopes.push({
         id: id(),
         groupId,
@@ -544,7 +696,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       }
       Object.assign(envelope, { groupId, position });
     },
-    async reorderGroups(_householdId, groupIds) {
+    async reorderGroups(householdId, groupIds) {
+      open = homeOf(householdId);
       reorder(budget().groups, groupIds, "The groups have changed; reload and try again");
     },
     async reorderEnvelopes(groupId, envelopeIds) {
@@ -562,10 +715,12 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       envelopeMonth(fromId, month).assigned -= amount;
       envelopeMonth(toId, month).assigned += amount;
     },
-    async setPlanned(_householdId, envelopeId, month, planned) {
+    async setPlanned(householdId, envelopeId, month, planned) {
+      open = homeOf(householdId);
       envelopeMonth(envelopeId, month).planned = planned;
     },
-    async setPlannedAmounts(_householdId, month, rows) {
+    async setPlannedAmounts(householdId, month, rows) {
+      open = homeOf(householdId);
       const b = budget();
       for (const row of rows) {
         if (!b.envelopes.some((e) => e.id === row.envelopeId)) {
@@ -577,7 +732,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       }
       for (const row of rows) envelopeMonth(row.envelopeId, month).planned = row.planned;
     },
-    async importEnvelopePlan(_householdId, month, rows, expectedIncome) {
+    async importEnvelopePlan(householdId, month, rows, expectedIncome) {
+      open = homeOf(householdId);
       const b = budget();
       const byPosition = <T extends { position: number }>(items: T[]) =>
         items.toSorted((x, y) => x.position - y.position);
@@ -606,11 +762,13 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       }
       if (expectedIncome !== undefined) setExpectedIncome(month, expectedIncome);
     },
-    async setExpectedIncome(_householdId, month, amount) {
+    async setExpectedIncome(householdId, month, amount) {
+      open = homeOf(householdId);
       setExpectedIncome(month, amount);
     },
 
-    async saveTransaction(_householdId, input) {
+    async saveTransaction(householdId, input) {
+      open = homeOf(householdId);
       const b = budget();
       const lines = input.allocations;
       if (lines.some((a) => b.envelopes.find((e) => e.id === a.envelopeId)?.cardAccountId)) {
@@ -631,10 +789,11 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
         throw new UserFacingError("Income is money coming in, without an envelope");
       }
       const account = b.accounts.find((a) => a.id === input.accountId);
-      if (account && !account.onBudget && (lines.length > 0 || input.isIncome)) {
+      if (!account) throw new UserFacingError("Account not found");
+      if (!account.onBudget && (lines.length > 0 || input.isIncome)) {
         throw new UserFacingError(TRACKING_ALONE);
       }
-      const onCard = account?.type === "credit_card";
+      const onCard = account.type === "credit_card";
       if (onCard && input.amount > 0 && (lines.length > 0 || input.isIncome)) {
         throw new UserFacingError(
           "A card credit lowers what you owe; it cannot go in an envelope or be Income",
@@ -677,7 +836,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       const index = b.transactions.findIndex((t) => t.id === tx.id);
       if (index >= 0) b.transactions[index] = tx;
       else b.transactions.unshift(tx);
-      if (remembersPayee(tx, previous)) rememberPayee(tx.payee);
+      if (remembersPayee(tx, previous)) rememberPayee(budget(), tx.payee);
       b.transactions.sort((x, y) => y.date.localeCompare(x.date));
     },
     async importTransactions(accountId, format, rows) {
@@ -738,7 +897,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       account.importFormat = structuredClone(format);
       return added;
     },
-    async setGoal(_householdId, envelopeId, goal) {
+    async setGoal(householdId, envelopeId, goal) {
+      open = homeOf(householdId);
       const b = budget();
       const clean = checkGoalDetails(goal);
       checkGoalEnvelope(b.envelopes, envelopeId);
@@ -755,7 +915,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       const b = budget();
       b.goals = b.goals.filter((g) => g.id !== goalId);
     },
-    async addTag(_householdId, tag) {
+    async addTag(householdId, tag) {
+      open = homeOf(householdId);
       const tagId = id();
       budget().tags.push({ id: tagId, ...checkTag(tag) });
       return tagId;
@@ -812,7 +973,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       return changed;
     },
 
-    async addIncomeRule(_householdId, rule) {
+    async addIncomeRule(householdId, rule) {
+      open = homeOf(householdId);
       budget().incomeRules.push({ id: id(), ...rule });
     },
     async deleteIncomeRule(ruleId) {
@@ -1030,7 +1192,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       for (const t of changing) {
         const previous = { payee: t.payee };
         t.payee = name;
-        if (remembersPayee(t, previous)) rememberPayee(name);
+        if (remembersPayee(t, previous)) rememberPayee(budget(), name);
       }
       return changing.length;
     },
@@ -1046,7 +1208,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       const kept = b.transactions.find((t) => t.id === plan.keep.id)!;
       const previous = { payee: kept.payee };
       Object.assign(kept, plan.merged);
-      if (remembersPayee(kept, previous)) rememberPayee(kept.payee);
+      if (remembersPayee(kept, previous)) rememberPayee(budget(), kept.payee);
       for (const tx of plan.voided) {
         Object.assign(
           b.transactions.find((t) => t.id === tx.id)!,
@@ -1058,8 +1220,8 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
 
     // The memory store keeps no created_at or source: an import key stands
     // for "came from a bank file", as in `release` above.
-    async exportBackup() {
-      const b = budget();
+    async exportBackup(householdId) {
+      const b = homeOf(householdId, BUDGET_MESSAGES.notMember).data;
       return {
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
@@ -1146,111 +1308,6 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
         })),
       };
     },
-    async restoreBackup(_householdId, backup) {
-      const b = budget();
-      if (!isEmptyHousehold(b)) throw new UserFacingError(NOT_EMPTY);
-      const file = withFreshIds(validateBackup(structuredClone(backup)));
-      const linesOf = (transactionId: string) =>
-        file.transaction_allocations
-          .filter((x) => x.transaction_id === transactionId)
-          .map((x) => ({ envelopeId: x.category_id, amount: x.amount }));
-      const tagsOf = (transactionId: string) =>
-        (file.transaction_tags ?? [])
-          .filter((x) => x.transaction_id === transactionId)
-          .map((x) => x.tag_id);
-      data = {
-        household: {
-          id: b.household.id,
-          name: file.household.name.trim(),
-          setupStep: b.household.setupStep,
-        },
-        accounts: file.accounts.map((a) => ({
-          id: a.id,
-          name: a.name,
-          type: a.type,
-          openingBalance: a.opening_balance,
-          openingDate: a.opening_date,
-          onBudget: a.on_budget,
-          closedAt: a.closed_at,
-          importFormat: asImportFormat(a.import_format ?? null),
-        })),
-        groups: file.category_groups.map((g) => ({ id: g.id, name: g.name, position: g.position })),
-        envelopes: file.categories.map((e) => ({
-          id: e.id,
-          groupId: e.group_id,
-          name: e.name,
-          position: e.position,
-          cardAccountId: e.card_account_id,
-          due: dueRuleFrom(e),
-        })),
-        envelopeMonths: file.category_months.map((m) => ({
-          envelopeId: m.category_id,
-          month: m.month,
-          assigned: m.assigned,
-          released: m.released,
-          planned: m.planned,
-        })),
-        transactions: file.transactions
-          .map((t) => ({
-            id: t.id,
-            accountId: t.account_id,
-            date: t.date,
-            amount: t.amount,
-            payee: t.payee,
-            memo: t.memo,
-            isTransfer: t.is_transfer,
-            isIncome: t.is_income,
-            onCardDebt: t.on_card_debt ?? false,
-            transferId: t.transfer_id,
-            voided: t.voided,
-            allocations: linesOf(t.id),
-            importKey: t.import_key,
-            reconciled: t.reconciled,
-            tagIds: tagsOf(t.id),
-          }))
-          .sort((x, y) => y.date.localeCompare(x.date)),
-        incomeRules: file.income_rules.map((r) => ({
-          id: id(),
-          pattern: r.pattern,
-          accountId: r.account_id,
-        })),
-        tags: (file.tags ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color })),
-        goals: (file.envelope_goals ?? []).map((g) => ({
-          id: id(),
-          envelopeId: g.category_id,
-          ...goalFrom(g),
-          archivedAt: g.archived_at,
-        })),
-        payees: [],
-        monthPlans: (file.month_plans ?? []).map((m) => ({
-          month: m.month,
-          expectedIncome: m.expected_income,
-        })),
-        statements: (file.account_statements ?? []).map((s) => ({
-          id: id(),
-          accountId: s.account_id,
-          endDate: s.end_date,
-          balance: s.balance,
-        })),
-      };
-      // Like restore_backup: the file's own list, else the typed payees.
-      if (file.payees) {
-        data.payees = file.payees.map((p) => ({ id: id(), name: p.name }));
-      } else {
-        for (const t of file.transactions) {
-          if (
-            remembersPayee(
-              { payee: t.payee, isTransfer: t.is_transfer },
-              undefined,
-              t.source === "csv",
-            )
-          ) {
-            rememberPayee(t.payee);
-          }
-        }
-      }
-    },
-
     async sendFeedback(message) {
       // Like the send-feedback function: signed in, and a message it accepts.
       if (!session) throw new UserFacingError("Sign in to send feedback.");

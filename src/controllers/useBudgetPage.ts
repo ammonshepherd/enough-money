@@ -208,6 +208,7 @@ export function useBudgetPage(budget: Budget, data: BudgetData, month: Month) {
     month,
     /** The notice after setup to assign until Available to Assign is $0.00. */
     assignNotice: assigning && !used,
+    monthPlanned: monthHasPlan(view),
     /** Dismisses the assign notice for good. */
     dismissAssignNotice: closeAssign,
     /**

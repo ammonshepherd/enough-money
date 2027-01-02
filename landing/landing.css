@@ -400,6 +400,106 @@ p {
   align-self: end;
 }
 
+/* ---------- The guide (getting-started.html) ---------- */
+
+.guide-top {
+  padding-block-end: 1rem;
+}
+
+.guide-contents {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+
+.guide-contents h2 {
+  margin-block-end: 0.5rem;
+  font-size: 1.05rem;
+}
+
+.guide-contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Roomy enough to tap one link and not its neighbour. */
+.guide-contents a {
+  display: block;
+  padding-block: 0.35rem;
+}
+
+.guide-part {
+  padding-block: 3rem 1rem;
+}
+
+/* One topic: its words, then its pictures. */
+.guide-topic {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: 2.5rem;
+  border-block-start: 1px solid var(--border);
+  scroll-margin-block-start: 4rem;
+}
+
+.guide-text {
+  max-inline-size: 40rem;
+  font-size: 1.05rem;
+}
+
+.guide-text h3 {
+  margin-block-end: 1rem;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+  font-weight: 900;
+}
+
+.guide-text p,
+.guide-text ul,
+.guide-text ol {
+  margin-block: 0 1rem;
+}
+
+.guide-text ul,
+.guide-text ol {
+  padding-inline-start: 1.4rem;
+}
+
+.guide-text li + li {
+  margin-block-start: 0.5rem;
+}
+
+.guide-tip {
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  background: var(--tint);
+}
+
+.guide-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: start;
+  justify-content: center;
+}
+
+.guide-pictures .phone {
+  inline-size: min(100%, 15rem);
+}
+
+.guide-screen {
+  margin: 0;
+}
+
+.guide-screen img {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+}
+
 /* ---------- FAQ ---------- */
 
 .faq {
@@ -475,10 +575,43 @@ p {
     order: 2;
   }
 
+  .guide-contents {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  /* A topic's one picture sits beside its words; more, or a computer's, under them. */
+  .guide-topic.one {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 3rem;
+  }
+
+  .guide-topic .guide-pictures {
+    justify-content: start;
+  }
+
   /* Steps side by side: three or four across, by the screen's width. */
   .steps {
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     gap: 1.5rem;
+  }
+}
+
+/* Room for two pictures beside the words. */
+@media (min-width: 64rem) {
+  .guide-topic.two {
+    grid-template-columns: minmax(0, 1fr) 31.5rem;
+    gap: 3rem;
+  }
+}
+
+/* The guide's header also holds Contents: the coin alone on a phone. */
+@media (max-width: 30rem) {
+  .guide-header .brand-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

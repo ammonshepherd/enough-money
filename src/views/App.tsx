@@ -1,6 +1,7 @@
 import { Fragment, useState, type JSX, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useAppUpdate } from "../controllers/useAppUpdate";
-import { useBudget } from "../controllers/useBudget";
+import { useBudget, type Budget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
 import { usePlanMonthOpen } from "../controllers/usePlanMonth";
 import { useInstallOffer } from "../controllers/useInstallOffer";
@@ -36,7 +37,14 @@ import { ErrorMessage } from "./components";
 import { EmailLinkPage } from "./EmailLinkPage";
 import { InstallOffer } from "./InstallOffer";
 import { SetupOverlay } from "./SetupOverlay";
-import { AccountsIcon, BudgetIcon, ChevronLeftIcon, InstallIcon, ManageIcon } from "./icons";
+import {
+  AccountsIcon,
+  BudgetIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  InstallIcon,
+  ManageIcon,
+} from "./icons";
 import { AccountsPage } from "./pages/AccountsPage";
 import { BudgetPage } from "./pages/BudgetPage";
 import { ManagePage } from "./pages/ManagePage";
@@ -78,6 +86,8 @@ export function App() {
   const desktop = useDesktop() && inBudget;
   // The header's spot for the page menu (a state, so pages re-render once it exists).
   const [menuSlot, setMenuSlot] = useState<HTMLElement | null>(null);
+  // And for the open budget's name, under the brand (BudgetName).
+  const [nameSlot, setNameSlot] = useState<HTMLElement | null>(null);
 
   return (
     <MenuSlotProvider value={menuSlot}>
@@ -102,7 +112,10 @@ export function App() {
         )}
         {!desktop && (
           <header className="app-header">
-            <Brand />
+            <div className="header-brand">
+              <Brand />
+              <div className="budget-name-slot" ref={setNameSlot} />
+            </div>
             <div className="header-actions">
               {install && (
                 <button
@@ -161,10 +174,21 @@ export function App() {
             desktop={desktop}
             install={install}
             installHelp={installHelp}
+            nameSlot={nameSlot}
           />
         )}
       </div>
     </MenuSlotProvider>
+  );
+}
+
+/** The open budget's name; opens Manage → Budgets, where another can be opened. */
+function BudgetName({ name }: { name: string }) {
+  return (
+    <a className="budget-name" href={manageHref("budgets")} aria-label={`Budget: ${name}. Switch`}>
+      <span>{name}</span>
+      <ChevronDownIcon />
+    </a>
   );
 }
 
@@ -183,21 +207,44 @@ function Brand() {
   );
 }
 
-function SignedInApp({
-  session,
-  desktop,
-  install,
-  installHelp,
-}: {
+interface SignedInProps {
   session: UserSession;
   desktop: boolean;
   install: Install;
   installHelp: InstallHelp;
-}) {
+  /** The phone header's spot for the open budget's name. */
+  nameSlot: HTMLElement | null;
+}
+
+/** Holds what outlasts switching budgets: the theme, the notice and which budget is open. */
+function SignedInApp(props: SignedInProps) {
   const notice = useNotice();
-  const budget = useBudget(store, notice.show);
+  const budget = useBudget(store, props.session.userId, notice.show);
+  const theme = useTheme(props.session.userId);
+  const { state } = budget;
+  return (
+    <ThemeContext.Provider value={theme}>
+      {/* key: another budget starts fresh (v0.77.0), so no open sheet, search
+          or month of the one left behind carries over. */}
+      <OpenBudget
+        key={state.status === "ready" ? state.data.household.id : "none"}
+        {...props}
+        budget={budget}
+      />
+      <Notice notice={notice.notice} onDismiss={notice.dismiss} />
+    </ThemeContext.Provider>
+  );
+}
+
+function OpenBudget({
+  session,
+  desktop,
+  install,
+  installHelp,
+  nameSlot,
+  budget,
+}: SignedInProps & { budget: Budget }) {
   const location = useHashRoute();
-  const theme = useTheme(session.userId);
   const { state } = budget;
   // The month last shown on Budget or Accounts, so moving between pages keeps
   // it. (Updating state while rendering is React's way to follow a prop.)
@@ -205,6 +252,7 @@ function SignedInApp({
   if (location.month && location.month !== lastMonth) setLastMonth(location.month);
   const month = location.month ?? lastMonth ?? currentMonth();
   const data = state.status === "ready" ? state.data : null;
+  const budgets = state.status === "ready" ? state.budgets : [];
   // Planning a month opens over its Budget page (v0.74.0). One overlay at a
   // time: setup, then this, then the install offer.
   const planning = usePlanMonthOpen(
@@ -252,7 +300,12 @@ function SignedInApp({
     </Navigation>
   );
   const frame = (content: JSX.Element) => (
-    <ThemeContext.Provider value={theme}>
+    <>
+      {/* Only with several budgets: with one, the header stays as it was. */}
+      {nameSlot &&
+        data &&
+        budgets.length > 1 &&
+        createPortal(<BudgetName name={data.household.name} />, nameSlot)}
       {desktop && nav}
       <main className="page-content" aria-live="polite">
         {content}
@@ -270,8 +323,7 @@ function SignedInApp({
       {!desktop && data && nav}
       {data && <SetupOverlay budget={budget} data={data} />}
       <InstallOffer offer={installOffer.offer} install={install} onClose={installOffer.close} />
-      <Notice notice={notice.notice} onDismiss={notice.dismiss} />
-    </ThemeContext.Provider>
+    </>
   );
 
   if (state.status === "loading") {
@@ -279,7 +331,7 @@ function SignedInApp({
   }
   if (state.status === "error") return frame(<ErrorMessage error={state.error} />);
   if (!data) {
-    return frame(<CreateHouseholdPage budget={budget} onCreate={budget.createHousehold} />);
+    return frame(<CreateHouseholdPage budget={budget} />);
   }
 
   const pages: Record<Route, JSX.Element> = {
@@ -311,6 +363,7 @@ function SignedInApp({
       <ManagePage
         budget={budget}
         data={data}
+        budgets={budgets}
         userId={session.userId}
         email={session.email}
         displayName={session.displayName}
@@ -491,7 +544,11 @@ function SidebarFoot({
         </button>
       )}
       <p className="sidebar-household nav-label">
-        {household && <strong>{household}</strong>}
+        {household && (
+          <a href={manageHref("budgets")} aria-label={`Budget: ${household}. Your budgets`}>
+            <strong>{household}</strong>
+          </a>
+        )}
         <span>{email}</span>
       </p>
     </div>

@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { goTo, signInWithHousehold } from "./helpers";
+import { cancelSetup, goTo, signInWithHousehold } from "./helpers";
 
 // The in-memory store: "taken@example.com" already has an account, and
 // "joiner@example.com" has an invite waiting from The Parkers.
 
-async function openHousehold(page: Page) {
+async function openBudgets(page: Page) {
   await goTo(page, "Manage");
-  await page.getByRole("link", { name: /^Household/ }).click();
-  return page.getByRole("dialog", { name: "Household" });
+  await page.getByRole("link", { name: /^Budgets/ }).click();
+  return page.getByRole("dialog", { name: "Budgets" });
 }
 
 async function signInAs(page: Page, email: string) {
@@ -21,7 +21,7 @@ test("the owner invites people, up to five counting invites, and cancels an invi
   page,
 }) => {
   await signInWithHousehold(page);
-  const sheet = await openHousehold(page);
+  const sheet = await openBudgets(page);
   const members = sheet.getByRole("list", { name: "Members" });
   await expect(members.getByRole("listitem")).toHaveText(["test@example.com (you)Owner"]);
   await expect(sheet.getByText("1 of 5")).toBeVisible();
@@ -48,7 +48,7 @@ test("the owner invites people, up to five counting invites, and cancels an invi
   await email.fill("two@example.com");
   await send.click();
   await expect(form.getByRole("status")).toHaveText(
-    "The household is full: 5 people, counting invites.",
+    "The budget is full: 5 people, counting invites.",
   );
   await expect(send).toBeDisabled();
 
@@ -61,7 +61,7 @@ test("the owner invites people, up to five counting invites, and cancels an invi
   await expect(send).toBeEnabled();
 });
 
-test("an invited person joins from the household page, then can leave", async ({ page }) => {
+test("an invited person joins before having a budget, then can leave", async ({ page }) => {
   await signInAs(page, "joiner@example.com");
   await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
   const invites = page.getByRole("list", { name: "Invites to you" });
@@ -70,9 +70,9 @@ test("an invited person joins from the household page, then can leave", async ({
   await invites.getByRole("button", { name: "Join" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
 
-  const sheet = await openHousehold(page);
+  const sheet = await openBudgets(page);
   await expect(
-    sheet.getByRole("form", { name: "Rename household" }).getByLabel("Household name"),
+    sheet.getByRole("form", { name: "Rename budget" }).getByLabel("Budget name"),
   ).toHaveValue("The Parkers");
   await expect(sheet.getByRole("list", { name: "Members" }).getByRole("listitem")).toHaveText([
     "pat@example.comOwner",
@@ -83,7 +83,7 @@ test("an invited person joins from the household page, then can leave", async ({
   await expect(sheet.getByRole("button", { name: "Remove" })).toHaveCount(0);
 
   page.once("dialog", (dialog) => void dialog.accept());
-  await sheet.getByRole("button", { name: "Leave household" }).click();
+  await sheet.getByRole("button", { name: "Leave budget" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Name your budget" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Invites to you" })).toHaveCount(0);
 });
@@ -96,4 +96,33 @@ test("an invite can be declined", async ({ page }) => {
   await page.getByLabel("Budget name").fill("Our Own");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Budget" })).toBeVisible();
+});
+
+test("joining keeps the budget one already has; leaving opens it again", async ({ page }) => {
+  await signInAs(page, "joiner@example.com");
+  await page.getByLabel("Budget name").fill("Our Own");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await cancelSetup(page);
+  // One budget: the header is as it always was.
+  await expect(page.locator(".budget-name")).toHaveCount(0);
+
+  let sheet = await openBudgets(page);
+  await sheet
+    .getByRole("list", { name: "Invites to you" })
+    .getByRole("button", { name: "Join" })
+    .click();
+  await expect(page.locator(".notice-toast")).toContainText("Joined The Parkers");
+  await expect(page.locator(".budget-name")).toHaveText("The Parkers");
+
+  sheet = await openBudgets(page);
+  await expect(sheet.getByRole("list", { name: "Your budgets" }).getByRole("listitem")).toHaveText([
+    /The Parkers.*Open.*Shared with 1 person/,
+    /Our Own.*Only you/,
+  ]);
+  // Not the owner: no Delete.
+  await expect(sheet.getByRole("button", { name: /^Delete this budget/ })).toHaveCount(0);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await sheet.getByRole("button", { name: "Leave budget" }).click();
+  await expect(page.locator(".budget-name")).toHaveCount(0);
+  await expect(page.getByText("Groceries", { exact: true })).toBeVisible();
 });

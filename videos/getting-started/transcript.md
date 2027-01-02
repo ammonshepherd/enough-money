@@ -6,6 +6,10 @@
   (household "Rivera Home")
 - **Status:** first draft, 2026-12-02. Synthetic voice (flite) and generated
   music; waiting for the owner's review.
+- **Out of date (2027-01-01):** chapters 4 to 8 no longer match the app.
+  Since v0.70.0 a new budget is named, then opens setup steps with
+  ready-made envelopes, and accounts come last. Re-record it using
+  `landing/getting-started.html` as the script.
 - **Captions:** `captions.vtt` in this folder (WebVTT, timed to this cut)
 
 Timestamps are where each chapter starts in the video.

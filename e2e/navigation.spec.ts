@@ -108,8 +108,8 @@ test("Manage lists its options; each opens its own page, and Back returns to the
     "Appearance",
     "Install on Phone",
     "Account Info",
-    "Household",
     "Sign Out",
+    "Budgets",
     "Envelopes",
     "Import Envelope Plan",
     "Backup",
@@ -122,8 +122,8 @@ test("Manage lists its options; each opens its own page, and Back returns to the
     "Give Feedback",
     "Version",
   ]);
-  // Restore is red, as a warning.
-  await expect(list.getByRole("link", { name: /^Restore from Backup/ })).toHaveClass(/danger/);
+  // Restore makes a new budget (v0.77.0), so it is no longer red as a warning.
+  await expect(list.getByRole("link", { name: /^Restore from Backup/ })).not.toHaveClass(/danger/);
   // Bank CSVs are imported from each account, not here.
   await expect(list).not.toContainText("Import transactions");
 
@@ -167,41 +167,48 @@ test("Manage lists its options; each opens its own page, and Back returns to the
   await expect(page.getByRole("region", { name: "About EnoughMoney" })).toContainText(
     /Version \d+\.\d+\.\d+/,
   );
+
+  // Getting Started has the setup steps and links to the full guide.
+  await page.evaluate(() => (location.hash = "#manage/getting-started"));
+  const help = page.getByRole("region", { name: "Getting started" });
+  await expect(help.getByRole("listitem")).toHaveCount(8);
+  await expect(help.getByRole("link", { name: "The full guide" }).first()).toHaveAttribute(
+    "href",
+    "https://enoughmoney.app/getting-started.html",
+  );
 });
 
-test("Manage → Household renames the household; Save and Cancel close its sheet", async ({
-  page,
-}) => {
+test("Manage → Budgets renames the budget; Save and Cancel close its sheet", async ({ page }) => {
   await signInWithHousehold(page);
   await goTo(page, "Manage");
-  const household = page.getByRole("link", { name: /^Household/ });
-  await expect(household).toContainText("Test Home");
-  await household.click();
-  await expect(page).toHaveURL(/#manage\/household$/);
-  const sheet = page.getByRole("dialog", { name: "Household" });
-  const form = sheet.getByRole("form", { name: "Rename household" });
+  const budgets = page.getByRole("link", { name: /^Budgets/ });
+  await expect(budgets).toContainText("Test Home");
+  await budgets.click();
+  await expect(page).toHaveURL(/#manage\/budgets$/);
+  const sheet = page.getByRole("dialog", { name: "Budgets" });
+  const form = sheet.getByRole("form", { name: "Rename budget" });
   // The list stays behind the sheet; Escape closes it.
   await expect(page.getByRole("navigation", { name: "Manage options" })).toBeAttached();
-  await form.getByLabel("Household name").fill("Nope");
-  await form.getByLabel("Household name").press("Escape");
+  await form.getByLabel("Budget name").fill("Nope");
+  await form.getByLabel("Budget name").press("Escape");
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/#manage$/);
-  await expect(household).toContainText("Test Home");
+  await expect(budgets).toContainText("Test Home");
 
-  await household.click();
-  await form.getByLabel("Household name").fill("   ");
+  await budgets.click();
+  await form.getByLabel("Budget name").fill("   ");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Household name is required");
-  await form.getByLabel("Household name").fill("  The Smiths ");
+  await expect(form.getByRole("alert")).toHaveText("Budget name is required");
+  await form.getByLabel("Budget name").fill("  The Smiths ");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toBeHidden();
-  await expect(household).toContainText("The Smiths");
+  await expect(budgets).toContainText("The Smiths");
 
   // Cancel closes it too, and Back after opening it returns to the list.
-  await household.click();
+  await budgets.click();
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(sheet).toBeHidden();
-  await household.click();
+  await budgets.click();
   await page.goBack();
   await expect(sheet).toBeHidden();
 });

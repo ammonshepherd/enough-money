@@ -136,7 +136,7 @@ export function usePlanMonth(budget: Budget, data: BudgetData, month: Month, use
      * could take the steps off the screen, and saving again is harmless.
      */
     save: async (replace: boolean): Promise<boolean> => {
-      const fresh = await budget.query((store) => store.load());
+      const fresh = await budget.query((store) => store.load(householdId));
       if (!fresh) throw new UserFacingError("Budget not found");
       if (!replace && plannedByOthers(opened, fresh, month, draft, plan)) return false;
       const income = incomeTyped(draft.income);

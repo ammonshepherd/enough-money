@@ -1,6 +1,8 @@
 /**
  * DataStore backed by Supabase. Row Level Security on every table limits
- * each user to their own household, so these queries need no household filter.
+ * each user to the households they belong to. That can be several (v0.77.0),
+ * so every query that lists rows filters by household_id too: without it,
+ * two budgets would mix. Changes by a row's own id need no filter.
  */
 import {
   createClient,
@@ -106,6 +108,18 @@ export function createSupabaseStore(
     );
   };
 
+  /** The id of the user's newest household, or null when they have none. */
+  const newestHousehold = async (): Promise<string | null> => {
+    const { data, error } = await db()
+      .from("households")
+      .select("id")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(1);
+    check(error);
+    return data?.[0]?.id ?? null;
+  };
+
   /** One month_plans row per month; clearing (null) deletes it. */
   const setExpectedIncome = async (householdId: string, month: string, amount: Cents | null) => {
     checkExpectedIncome(month, amount);
@@ -208,15 +222,35 @@ export function createSupabaseStore(
       if (error) throw new UserFacingError(error.message);
     },
 
-    async load() {
-      const household = await db().from("households").select("id, name, setup_step").maybeSingle();
-      check(household.error);
-      if (!household.data) return null;
+    async listBudgets() {
+      const { data: auth } = await db().auth.getSession();
+      const userId = auth.session?.user.id;
+      const { data, error } = await db()
+        .from("households")
+        .select("id, name, household_members(user_id, role)")
+        .order("created_at", { ascending: false })
+        .order("id");
+      check(error);
+      return (data ?? []).map((h) => ({
+        id: h.id,
+        name: h.name,
+        role:
+          h.household_members.find((m) => m.user_id === userId)?.role === "owner"
+            ? ("owner" as const)
+            : ("member" as const),
+        people: h.household_members.length,
+      }));
+    },
+
+    async load(householdId) {
+      const id = householdId ?? (await newestHousehold());
+      if (id === null) return null;
 
       // Each query is paged, so each ends its order on a unique key: rows
       // tied on the earlier columns then keep their place between pages.
       const exact = { count: "exact" } as const;
       const [
+        household,
         accounts,
         groups,
         envelopes,
@@ -229,22 +263,36 @@ export function createSupabaseStore(
         plans,
         statements,
       ] = await Promise.all([
+        db().from("households").select("id, name, setup_step").eq("id", id).maybeSingle(),
         fetchAll(
           (from, to) =>
             db()
               .from("accounts")
               .select("*", exact)
+              .eq("household_id", id)
               .order("created_at")
               .order("id")
               .range(from, to),
           check,
         ),
         fetchAll(
-          (from, to) => db().from("category_groups").select("*", exact).order("id").range(from, to),
+          (from, to) =>
+            db()
+              .from("category_groups")
+              .select("*", exact)
+              .eq("household_id", id)
+              .order("id")
+              .range(from, to),
           check,
         ),
         fetchAll(
-          (from, to) => db().from("categories").select("*", exact).order("id").range(from, to),
+          (from, to) =>
+            db()
+              .from("categories")
+              .select("*", exact)
+              .eq("household_id", id)
+              .order("id")
+              .range(from, to),
           check,
         ),
         fetchAll(
@@ -252,6 +300,7 @@ export function createSupabaseStore(
             db()
               .from("category_months")
               .select("*", exact)
+              .eq("household_id", id)
               .order("category_id")
               .order("month")
               .range(from, to),
@@ -265,6 +314,7 @@ export function createSupabaseStore(
                 "*, transaction_allocations(category_id, amount), transaction_tags(tag_id)",
                 exact,
               )
+              .eq("household_id", id)
               .order("date", { ascending: false })
               .order("created_at", { ascending: false })
               .order("id", { ascending: false })
@@ -276,6 +326,7 @@ export function createSupabaseStore(
             db()
               .from("income_rules")
               .select("id, pattern, account_id", exact)
+              .eq("household_id", id)
               .order("created_at")
               .order("id")
               .range(from, to),
@@ -283,7 +334,12 @@ export function createSupabaseStore(
         ),
         fetchAll(
           (from, to) =>
-            db().from("tags").select("id, name, color", exact).order("id").range(from, to),
+            db()
+              .from("tags")
+              .select("id, name, color", exact)
+              .eq("household_id", id)
+              .order("id")
+              .range(from, to),
           check,
         ),
         fetchAll(
@@ -291,12 +347,19 @@ export function createSupabaseStore(
             db()
               .from("envelope_goals")
               .select("id, category_id, kind, amount, goal_date, repeat_months, archived_at", exact)
+              .eq("household_id", id)
               .order("id")
               .range(from, to),
           check,
         ),
         fetchAll(
-          (from, to) => db().from("payees").select("id, name", exact).order("id").range(from, to),
+          (from, to) =>
+            db()
+              .from("payees")
+              .select("id, name", exact)
+              .eq("household_id", id)
+              .order("id")
+              .range(from, to),
           check,
         ),
         fetchAll(
@@ -304,6 +367,7 @@ export function createSupabaseStore(
             db()
               .from("month_plans")
               .select("month, expected_income", exact)
+              .eq("household_id", id)
               .order("month")
               .range(from, to),
           check,
@@ -313,11 +377,14 @@ export function createSupabaseStore(
             db()
               .from("account_statements")
               .select("id, account_id, end_date, balance", exact)
+              .eq("household_id", id)
               .order("id")
               .range(from, to),
           check,
         ),
       ]);
+      check(household.error);
+      if (!household.data) return null;
 
       return {
         household: {
@@ -394,8 +461,21 @@ export function createSupabaseStore(
       };
     },
 
-    async createHousehold(name) {
-      check((await db().rpc("create_household", { p_name: name })).error);
+    async createBudget({ name, backup, peopleOf, toAssign }) {
+      const { data, error } = await db().rpc("create_budget", {
+        p_name: name,
+        ...(backup && {
+          p_backup: withFreshIds(validateBackup(structuredClone(backup))) as unknown as Json,
+        }),
+        ...(peopleOf && { p_people_of: peopleOf }),
+        ...(toAssign && { p_to_assign: true }),
+      });
+      check(error);
+      return data!;
+    },
+
+    async deleteBudget(householdId) {
+      check((await db().rpc("delete_budget", { p_household_id: householdId })).error);
     },
 
     async setSetupStep(householdId, step) {
@@ -405,7 +485,7 @@ export function createSupabaseStore(
         .eq("id", householdId)
         .select("id");
       check(error);
-      if (!data?.length) throw new UserFacingError("Household not found");
+      if (!data?.length) throw new UserFacingError("Budget not found");
     },
 
     async renameHousehold(householdId, name) {
@@ -415,7 +495,7 @@ export function createSupabaseStore(
         .eq("id", householdId)
         .select("id");
       check(error);
-      if (!data?.length) throw new UserFacingError("Household not found");
+      if (!data?.length) throw new UserFacingError("Budget not found");
     },
 
     async loadPeople(householdId) {
@@ -481,7 +561,9 @@ export function createSupabaseStore(
     },
 
     async acceptInvite(inviteId) {
-      check((await db().rpc("accept_household_invite", { p_invite_id: inviteId })).error);
+      const { data, error } = await db().rpc("accept_household_invite", { p_invite_id: inviteId });
+      check(error);
+      return data!;
     },
 
     async declineInvite(inviteId) {
@@ -926,14 +1008,6 @@ export function createSupabaseStore(
       // Not checked here: saving the data must never be blocked. The file is
       // checked when it is chosen for a restore.
       return { ...(data as unknown as Backup), app_version: APP_VERSION };
-    },
-
-    async restoreBackup(householdId, backup) {
-      const { error } = await db().rpc("restore_backup", {
-        p_household_id: householdId,
-        p_backup: withFreshIds(validateBackup(backup)) as unknown as Json,
-      });
-      check(error);
     },
 
     async sendFeedback(message) {

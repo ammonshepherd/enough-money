@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#4b2a68" />
     <meta
       name="description"
-      content="How to set up an EnoughMoney budget, step by step: plan first, then your real money."
+      content="How to use EnoughMoney: set up a budget, add what you spend, import from your bank and plan each month."
     />
     <link rel="icon" href="/app/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/app/icons/favicon-32.png" type="image/png" sizes="32x32" />
@@ -16,8 +16,8 @@
     <title>Getting started · EnoughMoney</title>
   </head>
   <body>
-    <a class="skip" href="#steps">Skip to content</a>
-    <header class="site-header">
+    <a class="skip" href="#contents">Skip to content</a>
+    <header class="site-header guide-header">
       <div class="wrap">
         <a class="brand" href="/"
           ><img src="/app/icons/icon.svg" alt="" width="36" height="36" /><span class="brand-name"
@@ -25,39 +25,103 @@
           ></a
         >
         <nav class="site-nav" aria-label="Page">
-          <a class="hide-small" href="/">Home</a>
+          <a class="hide-small" href="/">Home</a><a href="#contents">Contents</a>
           <a class="button small" href="/app/">Open the app</a>
         </nav>
       </div>
     </header>
 
     <main>
-      <!-- The same steps as the app's Manage → Getting Started
-           (src/views/GettingStartedHelp.tsx); keep them in step. Pictures
-           come from npm run help:screenshots (public/help/). -->
-      <section class="section" id="steps" aria-labelledby="steps-title">
+      <!-- The full guide (v0.76.0), the one place that explains the whole app. The
+app's Manage → Getting Started (src/views/GettingStartedHelp.tsx) has only
+the setup steps and links here. Pictures come from npm run help:screenshots.
+Don't name the brand colour: people can choose their own. -->
+      <section class="section guide-top" id="contents" aria-labelledby="guide-title">
         <div class="wrap">
-          <h1 id="steps-title" class="section-title">Getting started</h1>
+          <h1 id="guide-title" class="section-title">Getting started</h1>
           <p class="lead">
             EnoughMoney is for making a plan before you deal with real money: what you expect to
             earn, and where it should go. Then your accounts' money is assigned to envelopes, and
-            spending comes out of them.
+            spending comes out of them. Start at the top, or go to what you need.
           </p>
-
-          <h2 class="stage">Before you start</h2>
-          <ol class="steps">
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Set your password.</strong> Open the invite email and tap its link, then
-                  choose a password. You sign in with your email and that password from then on.
-                </p>
-              </div>
-            </li>
-            <li class="step">
-              <div class="step-text">
-                <p><strong>Name your budget.</strong> Everyone you share it with sees this name.</p>
-              </div>
+          <nav class="guide-contents" aria-label="Contents">
+            <div>
+              <h2>Set up your budget</h2>
+              <ul>
+                <li><a href="#before-you-start">Before you start</a></li>
+                <li><a href="#make-a-plan">Make a plan</a></li>
+                <li><a href="#accounts">Add your accounts</a></li>
+                <li><a href="#assign">Put your money in envelopes</a></li>
+                <li><a href="#install">Install the app</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Every day</h2>
+              <ul>
+                <li><a href="#read-an-envelope">Read an envelope</a></li>
+                <li><a href="#add-a-transaction">Add a transaction</a></li>
+                <li><a href="#not-enough">When an envelope doesn't have enough</a></li>
+                <li><a href="#move-money">Move money between envelopes</a></li>
+                <li><a href="#saved">Saved: money in reserve</a></li>
+                <li><a href="#credit-cards">Credit cards</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Your bank</h2>
+              <ul>
+                <li><a href="#import">Import from your bank</a></li>
+                <li><a href="#review">Review what came in</a></li>
+                <li><a href="#reconcile">Match your bank statement</a></li>
+                <li><a href="#find-and-fix">Find and fix transactions</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Each month and beyond</h2>
+              <ul>
+                <li><a href="#new-month">Start a new month</a></li>
+                <li><a href="#goals-and-due-dates">Goals and due dates</a></li>
+                <li><a href="#share">Share your budget</a></li>
+                <li><a href="#budgets">Have more than one budget</a></li>
+                <li><a href="#manage">Backups and the rest of Manage</a></li>
+                <li><a href="#on-a-computer">On a computer</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+      </section>
+      <section class="section guide-part" aria-labelledby="setup-title">
+        <div class="wrap">
+          <h2 id="setup-title" class="section-title">Set up your budget</h2>
+          <article
+            class="guide-topic one"
+            id="before-you-start"
+            aria-labelledby="before-you-start-title"
+          >
+            <div class="guide-text">
+              <h3 id="before-you-start-title">Before you start</h3>
+              <p>EnoughMoney is by invitation, so there is no sign-up page.</p>
+              <ol>
+                <li>
+                  <strong>Accept your invite.</strong> Open the link in the invite email, tap
+                  <strong>Accept invite</strong> and choose a password of at least 12 characters.
+                  From then on you sign in with your email and that password.
+                </li>
+                <li>
+                  <strong>Name your budget.</strong> Everyone you share it with sees this name.
+                </li>
+              </ol>
+              <p>
+                Forgot your password? Tap <strong>Forgot password?</strong> on the sign-in page and
+                open the link you're sent.
+              </p>
+              <p>
+                <strong>Joining someone else's budget?</strong> If their invite shows, tap
+                <strong>Join</strong> instead of naming a new one. If you've already started a
+                budget of your own, tap <strong>Cancel setup</strong> and go to
+                <strong>Manage → Budgets</strong>. Yours stays too.
+              </p>
+            </div>
+            <div class="guide-pictures">
               <figure class="phone">
                 <img
                   src="/app/help/name-your-budget.webp"
@@ -67,21 +131,33 @@
                   alt="The Name your budget screen."
                 />
               </figure>
-            </li>
-          </ol>
-
-          <h2 class="stage">Make a plan</h2>
-          <p>
-            A new budget opens a short setup, one step at a time, with Back and Next at the bottom.
-          </p>
-          <ol class="steps" start="3">
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Set this month's Expected income.</strong> How much you expect to earn
-                  this month: every paycheck and any other income.
-                </p>
-              </div>
+            </div>
+          </article>
+          <article class="guide-topic" id="make-a-plan" aria-labelledby="make-a-plan-title">
+            <div class="guide-text">
+              <h3 id="make-a-plan-title">Make a plan</h3>
+              <p>
+                A new budget opens a short setup, one step at a time, with Back and Next at the
+                bottom.
+              </p>
+              <ol>
+                <li>
+                  <strong>Set this month's Expected income.</strong> Every paycheck and any other
+                  income you expect this month.
+                </li>
+                <li>
+                  <strong>Look over your envelopes.</strong> Every budget starts with Monthly
+                  (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General). Rename
+                  them, delete the ones you don't need, add your own, and use the arrows to put them
+                  in order.
+                </li>
+                <li>
+                  <strong>Plan where it goes.</strong> Type how much each envelope needs this month,
+                  until Left to plan is $0.00.
+                </li>
+              </ol>
+            </div>
+            <div class="guide-pictures">
               <figure class="phone">
                 <img
                   src="/app/help/setup-income.webp"
@@ -91,16 +167,6 @@
                   alt="Setup step 1: Expected income."
                 />
               </figure>
-            </li>
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Look over your envelopes.</strong> Every budget starts with Monthly
-                  (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General). Rename
-                  them, delete the ones you don't need, add your own, and use the arrows to put them
-                  in order.
-                </p>
-              </div>
               <figure class="phone">
                 <img
                   src="/app/help/setup-envelopes.webp"
@@ -110,14 +176,6 @@
                   alt="Setup step 2: the envelopes in their groups, each with arrows and a delete button."
                 />
               </figure>
-            </li>
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Plan where it goes.</strong> Type how much each envelope needs this month,
-                  until Left to plan is $0.00.
-                </p>
-              </div>
               <figure class="phone">
                 <img
                   src="/app/help/setup-plan.webp"
@@ -127,19 +185,43 @@
                   alt="Setup step 3: Planned for each envelope, with nothing left to plan."
                 />
               </figure>
-            </li>
-          </ol>
-
-          <h2 class="stage">Then your real money</h2>
-          <ol class="steps" start="6">
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Add your accounts.</strong> Your checking account with today's balance,
-                  then any others: savings, credit cards with what you owe today, or loans to track.
-                  No history is needed.
-                </p>
-              </div>
+            </div>
+          </article>
+          <article class="guide-topic two" id="accounts" aria-labelledby="accounts-title">
+            <div class="guide-text">
+              <h3 id="accounts-title">Add your accounts</h3>
+              <p>
+                Setup ends with your accounts. No history is needed, only today's balances. Pick a
+                kind for each:
+              </p>
+              <ul>
+                <li>
+                  <strong>Checking</strong> (savings or cash too): its balance becomes Available to
+                  Assign.
+                </li>
+                <li>
+                  <strong>Credit card</strong>: enter what you owe as a positive amount. The card
+                  gets its own payment envelope.
+                </li>
+                <li>
+                  <strong>Tracking</strong>: a loan or investment you want to watch without it
+                  touching your budget. Enter a loan as a negative balance.
+                </li>
+              </ul>
+              <p>
+                To add one later, open <strong>Accounts</strong>, tap ☰ and choose
+                <strong>Add account</strong>.
+              </p>
+              <p class="guide-tip">
+                <strong>Tip:</strong> if you plan to import older transactions, set the opening date
+                just before the first one and use that day's balance.
+              </p>
+              <p>
+                Accounts are closed, not deleted, so their history stays. Open the account, tap its
+                pencil and choose <strong>Close account</strong>. Its balance must be $0.00.
+              </p>
+            </div>
+            <div class="guide-pictures">
               <figure class="phone">
                 <img
                   src="/app/help/setup-accounts.webp"
@@ -149,32 +231,89 @@
                   alt="Setup step 4: a checking account and a credit card added."
                 />
               </figure>
-            </li>
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Put your money in envelopes.</strong> Finish takes you to the Budget page.
-                  Tap the green Available to Assign banner and fill in each envelope's Assigned
-                  until Available to Assign is $0.00.
-                </p>
-              </div>
               <figure class="phone">
                 <img
-                  src="/app/help/assign.webp"
+                  src="/images/guide/accounts.webp"
                   width="600"
-                  height="1299"
+                  height="1298"
                   loading="lazy"
-                  alt="The Budget page with the note to put money in envelopes."
+                  alt="The Accounts page: a checking account, a credit card and a car loan being tracked, each with its balance."
                 />
               </figure>
-            </li>
-            <li class="step">
-              <div class="step-text">
-                <p>
-                  <strong>Install the app.</strong> Then EnoughMoney offers to install itself. Tap
-                  Install, or on an iPhone, Show me how.
-                </p>
-              </div>
+            </div>
+          </article>
+          <article class="guide-topic two" id="assign" aria-labelledby="assign-title">
+            <div class="guide-text">
+              <h3 id="assign-title">Put your money in envelopes</h3>
+              <p>
+                The green <strong>Available to Assign</strong> banner is money that isn't in an
+                envelope yet. Assign it until it reaches $0.00 and the banner disappears.
+              </p>
+              <ul>
+                <li>
+                  <strong>From the banner:</strong> tap it, enter the amount, then pick the
+                  envelope. It's added to what the envelope already has.
+                </li>
+                <li>
+                  <strong>From an envelope:</strong> tap its name, then Assigned. On a phone a
+                  number pad opens. Type a new total, or use + and − to change what's there.
+                </li>
+              </ul>
+              <p>
+                You can't assign more than is available. If income you already assigned is later
+                changed or deleted, the banner turns red and says <strong>Over Assigned</strong>.
+                Tap it to take some back from an envelope.
+              </p>
+              <p class="guide-tip">
+                <strong>Typing amounts:</strong> cents fill in first, so 1, 2, 3 shows 1.23. Type a
+                period to enter dollars instead.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone short">
+                <img
+                  src="/images/guide/available.webp"
+                  width="600"
+                  height="515"
+                  loading="lazy"
+                  alt="The top of the Budget page with the Available to Assign banner showing $4,010.00."
+                />
+              </figure>
+              <figure class="phone">
+                <img
+                  src="/images/guide/assign-dialog.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Assign to an envelope box that opens from the banner: an amount, then an envelope."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="install" aria-labelledby="install-title">
+            <div class="guide-text">
+              <h3 id="install-title">Install the app</h3>
+              <p>
+                EnoughMoney offers to install itself once your budget is set up. You can also do it
+                any time from <strong>Manage → Install on Phone</strong>.
+              </p>
+              <ul>
+                <li>
+                  <strong>iPhone or iPad (Safari):</strong> tap Share, then
+                  <strong>Add to Home Screen</strong>, then Add.
+                </li>
+                <li>
+                  <strong>Android (Chrome):</strong> tap <strong>Install</strong>, or Chrome's menu,
+                  then Add to Home screen.
+                </li>
+                <li><strong>Computer (Chrome or Edge):</strong> click Install.</li>
+              </ul>
+              <p>
+                When a new version is ready, a banner says what's new and offers
+                <strong>Refresh</strong>. The app never reloads by itself.
+              </p>
+            </div>
+            <div class="guide-pictures">
               <figure class="phone">
                 <img
                   src="/app/help/install.webp"
@@ -184,12 +323,666 @@
                   alt="The Install EnoughMoney box."
                 />
               </figure>
-            </li>
-          </ol>
-          <p>
-            From then on, add what you spend with the round + button, and each envelope shows what
-            is left. <a href="/app/">Open the app</a>
-          </p>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="section guide-part" aria-labelledby="daily-title">
+        <div class="wrap">
+          <h2 id="daily-title" class="section-title">Every day</h2>
+          <article
+            class="guide-topic two"
+            id="read-an-envelope"
+            aria-labelledby="read-an-envelope-title"
+          >
+            <div class="guide-text">
+              <h3 id="read-an-envelope-title">Read an envelope</h3>
+              <p>The large number on the right is what's left to spend this month. Under it:</p>
+              <ul>
+                <li>
+                  <strong>Saved:</strong> money this envelope keeps in reserve, left over from
+                  earlier months or moved there by you.
+                </li>
+                <li><strong>Planned:</strong> what you expect to use. Tap it to change it.</li>
+                <li>
+                  <strong>Spent:</strong> what has gone out this month. It turns orange when it
+                  passes Planned.
+                </li>
+              </ul>
+              <p>
+                Tap the envelope's name for everything else: how this month's money adds up,
+                Assigned, its due date and goal, and this month's transactions.
+              </p>
+              <p>
+                Tap a group's name to fold it away, or its + to add an envelope. Envelopes you
+                haven't used this month are behind
+                <strong>Show envelopes not used this month</strong>. One that still holds money
+                always shows.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/envelopes.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Envelopes on the Budget page, each with what is left and its Saved, Planned and Spent."
+                />
+              </figure>
+              <figure class="phone">
+                <img
+                  src="/images/guide/envelope-sheet.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Groceries envelope open: what is left, this month's money flow, Planned, Assigned, Spent and its due date."
+                />
+              </figure>
+            </div>
+          </article>
+          <article
+            class="guide-topic one"
+            id="add-a-transaction"
+            aria-labelledby="add-a-transaction-title"
+          >
+            <div class="guide-text">
+              <h3 id="add-a-transaction-title">Add a transaction</h3>
+              <p>Tap the round <strong>+</strong> on Budget or Accounts.</p>
+              <ol>
+                <li>
+                  Choose <strong>Outflow</strong> (money out) or <strong>Inflow</strong> (money in).
+                </li>
+                <li>Enter the amount and the payee. Payees you've used before are suggested.</li>
+                <li>Type part of an envelope's name and pick it. Each one shows what it has.</li>
+                <li>
+                  Check the account and date, add a memo or tags if you like, and
+                  <strong>Save</strong>. A short pop-up shows what's left in the envelope.
+                </li>
+              </ol>
+              <p>The Envelope list also offers:</p>
+              <ul>
+                <li><strong>Income</strong>, for a paycheck or other money to budget.</li>
+                <li>
+                  <strong>Transfer</strong>, for money moving between your own accounts. One entry
+                  records both sides.
+                </li>
+                <li>
+                  <strong>Split across envelopes</strong>, for one purchase that belongs to several.
+                </li>
+              </ul>
+              <p>To change or delete a transaction, tap its payee in any list.</p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/add-transaction.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Add a transaction form filled in: $175.00 for Concert tickets from Dining out."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="not-enough" aria-labelledby="not-enough-title">
+            <div class="guide-text">
+              <h3 id="not-enough-title">When an envelope doesn't have enough</h3>
+              <p>
+                An envelope can't go below $0.00. If a transaction needs more than the envelope has,
+                the app asks where the rest should come from before it saves:
+              </p>
+              <ol>
+                <li><strong>Available to Assign</strong>, when it can cover the whole amount.</li>
+                <li>
+                  Otherwise this envelope's <strong>Saved</strong>, then another envelope or
+                  whatever Available to Assign has.
+                </li>
+              </ol>
+              <p>
+                You can pick a different source. Tap <strong>Cover and save</strong>, or
+                <strong>Back</strong> to change the transaction.
+              </p>
+              <p>
+                If nothing can cover it, go back and save it as Uncategorized, or add income first.
+                An emergency on a credit card can be <strong>Put on card debt</strong> instead. A
+                payment to a card has to wait until its payment envelope has enough.
+              </p>
+              <p>
+                The app asks the same thing if you delete or change a refund the envelope has
+                already used.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/cover.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Before saving, the app says Dining out would be $83.50 short and asks where that comes from."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="move-money" aria-labelledby="move-money-title">
+            <div class="guide-text">
+              <h3 id="move-money-title">Move money between envelopes</h3>
+              <p>
+                Plans change. Tap the amount left in an envelope to open
+                <strong>Move money</strong>.
+              </p>
+              <ol>
+                <li>Enter how much. It starts at everything that can be moved.</li>
+                <li>
+                  Choose where it goes: this envelope's own <strong>Saved</strong>, another
+                  envelope, or back to Available to Assign.
+                </li>
+                <li>Tap <strong>Move</strong>.</li>
+              </ol>
+              <p>
+                You can move up to what's left, in this month or a later one. Money in a card's
+                payment envelope can't be moved this way.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/move-money.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Move from Groceries: an amount, and a list of places it can go, this envelope's Saved first."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="saved" aria-labelledby="saved-title">
+            <div class="guide-text">
+              <h3 id="saved-title">Saved: money in reserve</h3>
+              <p>
+                Whatever is left in an envelope at the end of a month moves into its
+                <strong>Saved</strong>, which keeps growing month after month. It's still that
+                envelope's money, but you can't spend it until you say so.
+              </p>
+              <p>
+                To set money aside sooner, open the envelope and tap
+                <strong>Move some into Saved…</strong>, then enter an amount. You can do this in
+                this month or a later one.
+              </p>
+              <p>
+                To use some, open the envelope and tap <strong>Move some into Remaining…</strong>,
+                then enter an amount. Either way, Available to Assign doesn't change, because the
+                money never leaves the envelope.
+              </p>
+              <p class="guide-tip">
+                <strong>Why a reserve?</strong> Using savings becomes a choice you make on purpose.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/saved.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Saved panel inside Groceries, with buttons to move some into Saved or into Remaining."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="credit-cards" aria-labelledby="credit-cards-title">
+            <div class="guide-text">
+              <h3 id="credit-cards-title">Credit cards</h3>
+              <p>
+                Each card has its own payment envelope, at the top of the Budget page. It fills
+                itself:
+              </p>
+              <ul>
+                <li>
+                  When you buy something with the card and pick an envelope, that money moves into
+                  the card's payment envelope, ready for the bill.
+                </li>
+                <li>When you pay the card, the money comes back out.</li>
+                <li>Refunds and statement credits lower what you owe.</li>
+              </ul>
+              <p>
+                The large number is <strong>Available to pay</strong>.
+                <strong>Remaining debt</strong> is what you owe beyond that, often from before you
+                started. Assign money to the payment envelope to pay it down.
+              </p>
+              <p>
+                Tap <strong>Pay card</strong> to fill in the payment as a transfer, check it, and
+                save. This records the payment; you still pay the card at your bank.
+              </p>
+              <p>
+                For an emergency no envelope can cover, turn on <strong>Put on card debt</strong> in
+                the transaction, and add a tag or memo to say what it was for.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/budget.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Budget page: the card's payment envelope shows Available to pay, Remaining debt and a Pay card button."
+                />
+              </figure>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="section guide-part" aria-labelledby="bank-title">
+        <div class="wrap">
+          <h2 id="bank-title" class="section-title">Your bank</h2>
+          <article class="guide-topic one" id="import" aria-labelledby="import-title">
+            <div class="guide-text">
+              <h3 id="import-title">Import from your bank</h3>
+              <p>
+                EnoughMoney never connects to your bank. Download a CSV file from your bank's
+                website, then:
+              </p>
+              <ol>
+                <li>
+                  Open the account in <strong>Accounts</strong> and tap <strong>Import CSV</strong>.
+                  On a computer it's in the side panel.
+                </li>
+                <li>
+                  Choose the file. The first time, check the date, description and amount columns.
+                  The setup is remembered for that account.
+                </li>
+                <li>Read the preview, then import.</li>
+              </ol>
+              <p>The preview shows what will happen before anything is saved:</p>
+              <ul>
+                <li>
+                  Transactions you've already imported are skipped, and so are ones you deleted or
+                  merged.
+                </li>
+                <li>
+                  A row that matches one you typed in (same amount, within 10 days) is matched to
+                  it, not added twice. Deselect <strong>Match</strong> to import it as new.
+                </li>
+                <li>
+                  Rows from before the account's opening date are skipped, and rows it can't read
+                  are listed with the reason.
+                </li>
+              </ul>
+              <p>
+                Imported and matched transactions are marked reconciled, because the bank lists
+                them. Ones dated within a statement you already finished wait for your next one.
+              </p>
+              <p class="guide-tip">
+                <strong>Card files:</strong> if spending shows as positive, select the box that
+                flips the signs.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/import-preview.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The import preview: three new transactions, and one matched to a paycheck already entered."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="review" aria-labelledby="review-title">
+            <div class="guide-text">
+              <h3 id="review-title">Review what came in</h3>
+              <p>
+                Imported transactions arrive <strong>Uncategorized</strong> and wait under
+                <strong>To review</strong> in All accounts and in each account. They don't count in
+                your envelopes or Available to Assign until you decide what they are.
+              </p>
+              <ul>
+                <li>
+                  <strong>Money out:</strong> tap it and pick an envelope, or make it a Transfer.
+                </li>
+                <li>
+                  <strong>Money in:</strong> tap <strong>Mark as Income</strong> for a paycheck, or
+                  pick an envelope if it's a refund.
+                </li>
+              </ul>
+              <p>
+                <strong>Manage → Income Rules</strong> can mark paychecks for you. Add a word from
+                the description, such as "payroll", and matching deposits are marked when they're
+                imported.
+              </p>
+              <p>
+                Refunds and credits on a credit card don't need reviewing. They lower what you owe.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/review.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="All accounts with a To review card listing four Uncategorized transactions."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="reconcile" aria-labelledby="reconcile-title">
+            <div class="guide-text">
+              <h3 id="reconcile-title">Match your bank statement</h3>
+              <p>Reconciling checks that the app and your bank agree.</p>
+              <ol>
+                <li>Open the account and tap <strong>Reconcile</strong>.</li>
+                <li>
+                  Enter the statement's end date and ending balance. For a card, enter what you owe.
+                </li>
+                <li>
+                  Select each transaction that's on the statement. Imported ones are already
+                  counted, so often only ones you typed in are left.
+                </li>
+                <li>When the difference is $0.00, tap <strong>Finish</strong>.</li>
+              </ol>
+              <p>
+                If it doesn't match, the app suggests transactions that would explain the
+                difference. Reconciled transactions have a green bank icon. You can still edit them,
+                but the app warns you first.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/reconcile.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Reconcile sheet with every transaction on the statement selected and a difference of $0.00."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic one" id="find-and-fix" aria-labelledby="find-and-fix-title">
+            <div class="guide-text">
+              <h3 id="find-and-fix-title">Find and fix transactions</h3>
+              <p>
+                In any account, the search field finds a payee, memo or amount. You can also pick an
+                envelope, a tag, or a kind such as Income or Not reconciled. On a phone, ☰ changes
+                the sort order.
+              </p>
+              <p>
+                Select the boxes beside several transactions in one account to change them together:
+                envelope, payee, date, tags, or move and delete them.
+              </p>
+              <p>
+                <strong>Merge</strong> turns duplicates of the same transaction into one. It can't
+                be undone.
+              </p>
+              <p class="guide-tip">
+                <strong>Deleting imported transactions:</strong> they stay deleted, even if you
+                import the same dates again. If you delete one by mistake, type it in again.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/select-rows.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="A checking account with two transactions selected and the tools that change them together."
+                />
+              </figure>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="section guide-part" aria-labelledby="month-title">
+        <div class="wrap">
+          <h2 id="month-title" class="section-title">Each month and beyond</h2>
+          <article class="guide-topic" id="new-month" aria-labelledby="new-month-title">
+            <div class="guide-text">
+              <h3 id="new-month-title">Start a new month</h3>
+              <p>
+                Use the arrow beside the month's name at the top of the Budget page to go to the new
+                month. If it has no plan yet, three steps open to help you make one:
+              </p>
+              <ol>
+                <li>
+                  <strong>Expected income.</strong> Tap a suggestion from earlier months, or type
+                  it.
+                </li>
+                <li>
+                  <strong>Your envelopes.</strong> The ones you used last time are selected. Leave
+                  out any you don't need, or add new ones.
+                </li>
+                <li>
+                  <strong>Plan where it goes.</strong> Amounts start from your last plan. You can
+                  fill them from what you spent or an average, or start blank.
+                  <strong>Goals</strong> fills in only the envelopes that have one. Beside each
+                  envelope you see what it spent before and what its goal needs.
+                </li>
+              </ol>
+              <p>
+                Tap <strong>Save plan</strong> when you're done. Your plan can't add up to more than
+                your Expected income, but money may be left to plan.
+              </p>
+              <p>
+                Not ready? Tap <strong>Not now</strong>, and use the <strong>Plan</strong> button on
+                the Budget page later. You can also upload a plan as a CSV file. To change a saved
+                plan, tap an envelope's Planned amount.
+              </p>
+              <p>
+                Then assign money as it comes in. Last month's leftovers are already in each
+                envelope's Saved.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/new-month-income.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Planning step 1: Expected income, with last month's as a suggestion."
+                />
+              </figure>
+              <figure class="phone">
+                <img
+                  src="/images/guide/new-month-envelopes.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Planning step 2: the envelopes used last month, selected."
+                />
+              </figure>
+              <figure class="phone">
+                <img
+                  src="/images/guide/new-month-amounts.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Planning step 3: an amount for each envelope beside what it spent before."
+                />
+              </figure>
+            </div>
+          </article>
+          <article
+            class="guide-topic two"
+            id="goals-and-due-dates"
+            aria-labelledby="goals-and-due-dates-title"
+          >
+            <div class="guide-text">
+              <h3 id="goals-and-due-dates-title">Goals and due dates</h3>
+              <p>Open an envelope to set either one.</p>
+              <p>Tap <strong>Set a goal…</strong> and choose a kind:</p>
+              <ul>
+                <li>
+                  <strong>By a date:</strong> have an amount in the envelope by a date. For a bill
+                  that returns, such as car insurance, set <strong>Repeats</strong> to every 2, 3, 4
+                  or 6 months, or every year. After the month it's due, the goal starts on the next
+                  one.
+                </li>
+                <li>
+                  <strong>Set aside monthly:</strong> assign the same amount every month. What's
+                  left over builds up.
+                </li>
+                <li>
+                  <strong>Refill monthly:</strong> bring the envelope back up to an amount every
+                  month. What's left over counts, so you assign only the difference.
+                </li>
+              </ul>
+              <p>
+                The envelope shows what to assign this month. Until you've assigned it, its row on
+                the Budget page says how much is left, such as "Goal: $96.45 left to assign".
+              </p>
+              <p>
+                <strong>Due date</strong> is for when a bill is due: monthly, every few months,
+                weekly, twice a month, yearly or once. It shows beside the envelope's name and turns
+                amber a few days before.
+              </p>
+              <p>
+                Both are reminders. They don't move any money, and the app doesn't track whether a
+                bill was paid.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/goal.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Emergency fund's goal: $1,000.00 by June 1, 2027, with $600.00 to go."
+                />
+              </figure>
+              <figure class="phone">
+                <img
+                  src="/images/guide/goal-kinds.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="Setting a goal: By a date, Set aside monthly or Refill monthly."
+                />
+              </figure>
+            </div>
+          </article>
+          <article class="guide-topic" id="share" aria-labelledby="share-title">
+            <div class="guide-text">
+              <h3 id="share-title">Share your budget</h3>
+              <p>
+                Up to 5 people can share one budget, counting invites. Everyone sees and can change
+                everything in it.
+              </p>
+              <ol>
+                <li>
+                  The person who made the budget opens <strong>Manage → Budgets</strong>, enters an
+                  email and taps <strong>Send invite</strong>.
+                </li>
+                <li>
+                  The other person opens the email, chooses a password and taps
+                  <strong>Join</strong>. Someone who already uses EnoughMoney gets no email; they
+                  see the invite in the app.
+                </li>
+              </ol>
+              <p>
+                Joining adds their budget to your own, if you have one. Nothing is ever combined.
+              </p>
+            </div>
+          </article>
+          <article class="guide-topic" id="budgets" aria-labelledby="budgets-title">
+            <div class="guide-text">
+              <h3 id="budgets-title">Have more than one budget</h3>
+              <p>
+                You can start a new budget, each year for example, and keep the old one to look back
+                at. Each has its own accounts, envelopes and people. Go to
+                <strong>Manage → Budgets</strong>, tap <strong>New budget</strong> and choose how it
+                starts:
+              </p>
+              <ul>
+                <li><strong>From scratch:</strong> a few envelopes, then the setup steps.</li>
+                <li>
+                  <strong>Copy my accounts and envelopes:</strong> the same accounts with their
+                  balances on a day you choose, and the same envelopes, empty. All the money in your
+                  bank accounts is ready to assign again.
+                </li>
+                <li><strong>From a backup file:</strong> everything in the file, as it was.</li>
+              </ul>
+              <p>
+                To switch, tap the budget's name at the top of your phone (bottom left on a
+                computer), then the one you want.
+              </p>
+            </div>
+          </article>
+          <article class="guide-topic one" id="manage" aria-labelledby="manage-title">
+            <div class="guide-text">
+              <h3 id="manage-title">Backups and the rest of Manage</h3>
+              <p>
+                <strong>Manage → Backup</strong> saves your whole budget to one file. Keep a copy
+                from time to time. <strong>Restore from Backup</strong> makes a new budget from that
+                file, and leaves the ones you have as they are.
+              </p>
+              <p>Also in Manage:</p>
+              <ul>
+                <li><strong>Envelopes:</strong> add, rename and reorder groups and envelopes.</li>
+                <li>
+                  <strong>Payees</strong> and <strong>Tags:</strong> rename, merge or delete payees,
+                  and make labels for your transactions.
+                </li>
+                <li><strong>Appearance:</strong> light, dark, or your own colour.</li>
+                <li><strong>Account Info:</strong> your display name, email and password.</li>
+                <li><strong>Give Feedback:</strong> report a problem or suggest an idea.</li>
+              </ul>
+            </div>
+            <div class="guide-pictures">
+              <figure class="phone">
+                <img
+                  src="/images/guide/manage.webp"
+                  width="600"
+                  height="1298"
+                  loading="lazy"
+                  alt="The Manage page with its list of options."
+                />
+              </figure>
+            </div>
+          </article>
+          <article
+            class="guide-topic wide"
+            id="on-a-computer"
+            aria-labelledby="on-a-computer-title"
+          >
+            <div class="guide-text">
+              <h3 id="on-a-computer-title">On a computer</h3>
+              <p>
+                On a wide screen, a sidebar lists every account with its balance, and a panel on the
+                right holds whatever you open: an envelope, a transaction, or the month's summary.
+              </p>
+              <p>
+                <strong>Add transaction</strong> is at the top of that panel, with
+                <strong>Import CSV</strong> and <strong>Reconcile</strong> under it in an account.
+                Type Assigned right in its row; it accepts sums such as +50.00. The panel can be
+                collapsed, and so can the sidebar on wider screens.
+              </p>
+            </div>
+            <div class="guide-pictures">
+              <figure class="guide-screen">
+                <img
+                  src="/images/guide/desktop.webp"
+                  width="1400"
+                  height="875"
+                  loading="lazy"
+                  alt="The Budget page on a computer: accounts on the left, envelopes in the middle and the Groceries envelope open on the right."
+                />
+              </figure>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="closing" aria-label="Open the app">
+        <div class="wrap">
+          <p class="closing-line">No matter how much money you make, it is enough.</p>
+          <a class="button light" href="/app/">Open the app</a>
         </div>
       </section>
     </main>

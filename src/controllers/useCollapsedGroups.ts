@@ -7,11 +7,11 @@ import {
 
 /**
  * Which Budget page groups are collapsed, remembered on this device for this
- * user (across reloads, pages and months). New groups start expanded.
+ * user and budget (across reloads, pages and months). New groups start expanded.
  */
-export function useCollapsedGroups(userId: string, groupIds: string[]) {
+export function useCollapsedGroups(userId: string, householdId: string, groupIds: string[]) {
   const [collapsed, setCollapsed] = useState(
-    () => new Set(loadCollapsedGroups(browserStorage(), userId)),
+    () => new Set(loadCollapsedGroups(browserStorage(), userId, householdId)),
   );
 
   const setGroup = (groupId: string, collapse: boolean) => {
@@ -19,7 +19,7 @@ export function useCollapsedGroups(userId: string, groupIds: string[]) {
     if (collapse) next.add(groupId);
     else next.delete(groupId);
     setCollapsed(next);
-    saveCollapsedGroups(browserStorage(), userId, next, groupIds);
+    saveCollapsedGroups(browserStorage(), userId, householdId, next, groupIds);
   };
 
   return {
@@ -38,7 +38,7 @@ export function useCollapsedGroups(userId: string, groupIds: string[]) {
         else next.delete(id);
       }
       setCollapsed(next);
-      saveCollapsedGroups(browserStorage(), userId, next, groupIds);
+      saveCollapsedGroups(browserStorage(), userId, householdId, next, groupIds);
     },
   };
 }
