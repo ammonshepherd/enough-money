@@ -276,6 +276,11 @@
   font-size: 0.82rem;
 }
 
+.text-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .text-button.danger {
   color: var(--danger-text);
 }

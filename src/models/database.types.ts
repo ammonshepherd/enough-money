@@ -684,9 +684,21 @@ export type Database = {
         Args: { p_invite_id: string }
         Returns: undefined
       }
+      delete_account_data: {
+        Args: { p_choices: Json; p_user_id: string }
+        Returns: undefined
+      }
       delete_budget: { Args: { p_household_id: string }; Returns: undefined }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
       delete_transactions: { Args: { p_ids: string[] }; Returns: number }
+      deleted_households_to_purge: {
+        Args: never
+        Returns: {
+          deleted_at: string
+          household_id: string
+          name_shared: boolean
+        }[]
+      }
       export_backup: { Args: { p_household_id: string }; Returns: Json }
       finish_statement: {
         Args: {
@@ -696,6 +708,10 @@ export type Database = {
           p_ids: string[]
         }
         Returns: string
+      }
+      forget_deleted_household: {
+        Args: { p_household_id: string }
+        Returns: undefined
       }
       household_people: {
         Args: { p_household_id: string }

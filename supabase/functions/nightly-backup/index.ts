@@ -1,6 +1,8 @@
 /**
  * Nightly backup: exports every household, encrypts each file and uploads it
- * to a private Cloudflare R2 bucket (docs/proposals/nightly-backups.md).
+ * to a private Cloudflare R2 bucket (docs/proposals/nightly-backups.md), then
+ * deletes the old copies of budgets deleted in the app
+ * (docs/proposals/delete-account.md).
  *
  * Runs on Supabase Edge Functions (Deno). The database starts it each night
  * (`private.schedule_nightly_backup`). Its address is public and it takes no
@@ -21,7 +23,14 @@ import { Encrypter } from "npm:age-encryption@0.4.0";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 import { keyHeaders, pickKey } from "../invite-household-member/invite.ts";
 import { birdHost } from "../send-feedback/email.ts";
-import { type HouseholdBackup, ownerEmail, readListing, runBackup } from "./backup.ts";
+import {
+  type DeletedHousehold,
+  type HouseholdBackup,
+  ownerEmail,
+  readAllPages,
+  readListing,
+  runBackup,
+} from "./backup.ts";
 
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -36,24 +45,44 @@ function setting(name: string): string {
   return value;
 }
 
-/** Every household's backup, or null when the start password is wrong. */
-async function exportHouseholds(secret: string): Promise<HouseholdBackup[] | null> {
+/** Calls one of the database's functions with the project's secret key. */
+function callDatabase(name: string, args: Record<string, unknown>): Promise<Response> {
   const key = pickKey(
     Deno.env.get("SUPABASE_SECRET_KEYS"),
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
   );
   if (!key) throw new Error("The project's secret key is missing");
-  const response = await fetch(`${setting("SUPABASE_URL")}/rest/v1/rpc/nightly_backup_export`, {
+  return fetch(`${setting("SUPABASE_URL")}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { ...keyHeaders(key), "Content-Type": "application/json" },
-    body: JSON.stringify({ p_secret: secret }),
+    body: JSON.stringify(args),
   });
+}
+
+/** Every household's backup, or null when the start password is wrong. */
+async function exportHouseholds(secret: string): Promise<HouseholdBackup[] | null> {
+  const response = await callDatabase("nightly_backup_export", { p_secret: secret });
   if (response.ok) return (await response.json()) as HouseholdBackup[];
   const { code } = (await response.json().catch(() => ({}))) as { code?: string };
   if (code === "28P01") return null; // the database refused the start password
   // Only the code: a database message could quote someone's data.
   throw new Error(`The export failed (${response.status} ${code ?? "no code"})`);
 }
+
+/** The list of deleted budgets whose copies are still to go. */
+const deletedList = {
+  deletedHouseholds: async () => {
+    const response = await callDatabase("deleted_households_to_purge", {});
+    if (!response.ok) throw new Error(`The database answered ${response.status}`);
+    return (await response.json()) as DeletedHousehold[];
+  },
+  forget: async (householdId: string) => {
+    const response = await callDatabase("forget_deleted_household", {
+      p_household_id: householdId,
+    });
+    if (!response.ok) throw new Error(`The database answered ${response.status}`);
+  },
+};
 
 /** Reading and writing the R2 bucket through its S3-compatible API. */
 function r2Bucket() {
@@ -69,15 +98,27 @@ function r2Bucket() {
     Deno.env.get("R2_ENDPOINT") ?? `https://${setting("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`;
   const url = `${endpoint}/${setting("R2_BUCKET")}`;
 
-  const list = async (prefix: string) => {
-    const query = new URLSearchParams({ "list-type": "2", delimiter: "/", prefix });
-    const response = await client.fetch(`${url}?${query}`);
-    if (!response.ok) throw new Error(`R2 answered ${response.status} to a list`);
-    return readListing(await response.text());
-  };
+  /** With `delimiter` "/", only what is directly under the prefix. */
+  const list = (prefix: string, delimiter?: "/") =>
+    readAllPages(async (next) => {
+      const query = new URLSearchParams({
+        "list-type": "2",
+        prefix,
+        ...(delimiter && { delimiter }),
+        ...(next !== null && { "continuation-token": next }),
+      });
+      const response = await client.fetch(`${url}?${query}`);
+      if (!response.ok) throw new Error(`R2 answered ${response.status} to a list`);
+      return readListing(await response.text());
+    });
   return {
-    listFolders: async (prefix: string) => (await list(prefix)).folders,
-    listFiles: async (prefix: string) => (await list(prefix)).files,
+    listFolders: async (prefix: string) => (await list(prefix, "/")).folders,
+    listFiles: async (prefix: string) => (await list(prefix, "/")).files,
+    listAllFiles: async (prefix: string) => (await list(prefix)).files,
+    remove: async (key: string) => {
+      const response = await client.fetch(`${url}/${key}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(`R2 answered ${response.status} to a deletion`);
+    },
     put: async (key: string, body: Uint8Array) => {
       const response = await client.fetch(`${url}/${key}`, {
         method: "PUT",
@@ -127,12 +168,16 @@ Deno.serve(async (request) => {
       now: new Date(),
       encrypt: (text) => encrypter.encrypt(text),
       ...r2Bucket(),
+      ...deletedList,
     });
-    const { saved, savedMonthly, problems } = result;
-    console.log(`nightly-backup: ${saved} daily, ${savedMonthly} monthly`, problems);
+    const { saved, savedMonthly, purged, problems } = result;
+    console.log(
+      `nightly-backup: ${saved} daily, ${savedMonthly} monthly, ${purged} old copies deleted`,
+      problems,
+    );
     const email = ownerEmail(result);
     if (email) await sendEmail(email);
-    return reply(problems.length ? 500 : 200, { saved, savedMonthly, problems });
+    return reply(problems.length ? 500 : 200, { saved, savedMonthly, purged, problems });
   } catch (error) {
     const problem = error instanceof Error ? error.message : "unknown error";
     console.error("nightly-backup:", problem);

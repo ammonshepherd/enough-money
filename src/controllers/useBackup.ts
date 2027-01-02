@@ -25,6 +25,18 @@ function download(fileName: string, contents: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Saves everything in one of the user's budgets to a JSON file. */
+export async function downloadBackup(
+  budget: Budget,
+  householdId: string,
+): Promise<{ fileName: string; summary: BackupSummary }> {
+  const backup = await budget.query((store) => store.exportBackup(householdId));
+  const fileName = backupFileName(todayIso());
+  download(fileName, `${JSON.stringify(backup, null, 2)}\n`);
+  budget.notify("Backup downloaded");
+  return { fileName, summary: summarizeBackup(backup) };
+}
+
 /** Manage → Backup: saves everything in the open budget to one JSON file. */
 export function useBackup(budget: Budget, data: BudgetData) {
   const [exported, setExported] = useState<{ fileName: string; summary: BackupSummary } | null>(
@@ -33,13 +45,7 @@ export function useBackup(budget: Budget, data: BudgetData) {
 
   return {
     exported,
-    exportAll: async () => {
-      const backup = await budget.query((store) => store.exportBackup(data.household.id));
-      const fileName = backupFileName(todayIso());
-      download(fileName, `${JSON.stringify(backup, null, 2)}\n`);
-      setExported({ fileName, summary: summarizeBackup(backup) });
-      budget.notify("Backup downloaded");
-    },
+    exportAll: async () => setExported(await downloadBackup(budget, data.household.id)),
   };
 }
 

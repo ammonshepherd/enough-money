@@ -3,6 +3,7 @@
  * (`VITE_DATA_STORE=memory`), so Playwright can exercise every screen without
  * a real Supabase project. It mirrors the database rules the UI relies on.
  */
+import { DELETE_ACCOUNT_MESSAGES, nameMatches } from "./deleteAccount";
 import { paymentEnvelopeName } from "./accounts";
 import { APP_VERSION } from "./appInfo";
 import { BACKUP_FORMAT, BACKUP_VERSION, type Backup, validateBackup, withFreshIds } from "./backup";
@@ -99,7 +100,7 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       invitedBy: "pat@example.com",
     },
   ];
-  const listeners = new Set<(s: UserSession | null) => void>();
+  const listeners = new Set<(s: UserSession | null, signedOut: boolean) => void>();
   const id = () => crypto.randomUUID();
 
   const budget = (): BudgetData => {
@@ -114,8 +115,9 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
     return home;
   };
   const setSession = (next: UserSession | null) => {
+    const signedOut = session !== null && next === null;
     session = next;
-    listeners.forEach((listener) => listener(next));
+    listeners.forEach((listener) => listener(next, signedOut));
   };
   const nextPosition = (items: { position: number }[]) =>
     items.reduce((max, item) => Math.max(max, item.position + 1), 0);
@@ -405,6 +407,40 @@ export function createMemoryStore({ newBudgetSetup = true } = {}): DataStore {
       if (!session) throw new UserFacingError("Sign in first");
       displayName = cleanDisplayName(name);
       setSession({ ...session, displayName });
+    },
+    // Like delete_account_data, after the function's password check.
+    async deleteAccount(typed, choices) {
+      checkCurrentPassword(typed);
+      const owned = homes.filter((h) => h.role === "owner");
+      const chosen = new Map(choices.map((c) => [c.householdId, c]));
+      if (
+        chosen.size !== choices.length ||
+        chosen.size !== owned.length ||
+        !owned.every((h) => chosen.has(h.data.household.id))
+      ) {
+        throw new UserFacingError(DELETE_ACCOUNT_MESSAGES.changed);
+      }
+      for (const home of owned) {
+        const choice = chosen.get(home.data.household.id)!;
+        if ("giveTo" in choice) {
+          if (!home.otherMembers.some((m) => m.userId === choice.giveTo)) {
+            throw new UserFacingError(DELETE_ACCOUNT_MESSAGES.notShared);
+          }
+        } else if (!nameMatches(choice.name, home.data.household.name)) {
+          throw new UserFacingError(DELETE_ACCOUNT_MESSAGES.name);
+        }
+      }
+      const email = normalizeEmail(session!.email);
+      incoming = incoming.filter((i) => i.email !== email);
+      homes = [];
+      open = null;
+      password = null;
+      pendingEmail = null;
+      displayName = "";
+      setSession(null);
+    },
+    async accountGone() {
+      return false; // there is no other device
     },
     async sendPasswordReset() {
       // Nothing to send; Supabase too answers the same whether or not the account exists.

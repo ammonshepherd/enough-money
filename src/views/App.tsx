@@ -5,13 +5,16 @@ import { useBudget, type Budget } from "../controllers/useBudget";
 import { useHashRoute } from "../controllers/useHashRoute";
 import { usePlanMonthOpen } from "../controllers/usePlanMonth";
 import { useInstallOffer } from "../controllers/useInstallOffer";
-import { browserStorage } from "../models/collapsedGroups";
-import { clearPlanDrafts } from "../models/monthPlanning";
 import { showSetup } from "../models/setup";
 import { useInstallPrompt } from "../controllers/useInstallPrompt";
 import type { InstallHelp } from "../models/installHelp";
 import { useNotice } from "../controllers/useNotice";
 import { useEmailLink } from "../controllers/useEmailLink";
+import {
+  useAccountDeletion,
+  useAccountGone,
+  type DeleteAccount,
+} from "../controllers/useDeleteAccount";
 import { useDesktop, useSidebar } from "../controllers/useLayout";
 import { useSession } from "../controllers/useSession";
 import { ThemeContext, useTheme } from "../controllers/useTheme";
@@ -34,6 +37,7 @@ import {
 import { store } from "../models/store";
 import { CreateHouseholdPage } from "./CreateHouseholdPage";
 import { ErrorMessage } from "./components";
+import { AccountDeletedPage } from "./DeleteAccount";
 import { EmailLinkPage } from "./EmailLinkPage";
 import { InstallOffer } from "./InstallOffer";
 import { SetupOverlay } from "./SetupOverlay";
@@ -78,6 +82,7 @@ export function App() {
     store,
     session.status === "signedIn" ? session.session.userId : null,
   );
+  const deletion = useAccountDeletion(store);
   const { install, help: installHelp } = useInstallPrompt();
   const update = useAppUpdate();
   // The budget itself shows only once the email link (if any) is dealt with.
@@ -148,11 +153,15 @@ export function App() {
         {session.status === "error" && <Message error={session.error} />}
         {session.status === "signedOut" && !linkOpen && (
           <main className="page-content">
-            <SignInPage
-              onSignIn={emailLink.signIn}
-              onSendReset={store.sendPasswordReset}
-              linkError={emailLink.state.status === "failed" ? emailLink.state.error : null}
-            />
+            {deletion.backupsBy ? (
+              <AccountDeletedPage backupsBy={deletion.backupsBy} onDone={deletion.dismiss} />
+            ) : (
+              <SignInPage
+                onSignIn={emailLink.signIn}
+                onSendReset={store.sendPasswordReset}
+                linkError={emailLink.state.status === "failed" ? emailLink.state.error : null}
+              />
+            )}
           </main>
         )}
         {session.status === "signedIn" && emailLink.passwordNeeded && (
@@ -162,7 +171,7 @@ export function App() {
               kind={emailLink.passwordNeeded}
               email={session.session.email}
               onSave={emailLink.setPassword}
-              onSignOut={signOut}
+              onSignOut={store.signOut}
             />
           </main>
         )}
@@ -171,6 +180,9 @@ export function App() {
           <SignedInApp
             key={session.session.userId}
             session={session.session}
+            onDeleteAccount={(password, choices) =>
+              deletion.deleteAccount(session.session.userId, password, choices)
+            }
             desktop={desktop}
             install={install}
             installHelp={installHelp}
@@ -192,12 +204,6 @@ function BudgetName({ name }: { name: string }) {
   );
 }
 
-/** Signs out and forgets plans not saved yet, whose amounts are kept on the device. */
-async function signOut() {
-  await store.signOut();
-  clearPlanDrafts(browserStorage());
-}
-
 function Brand() {
   return (
     <a className="brand" href="#budget" aria-label="EnoughMoney home">
@@ -209,6 +215,7 @@ function Brand() {
 
 interface SignedInProps {
   session: UserSession;
+  onDeleteAccount: DeleteAccount;
   desktop: boolean;
   install: Install;
   installHelp: InstallHelp;
@@ -222,6 +229,7 @@ function SignedInApp(props: SignedInProps) {
   const budget = useBudget(store, props.session.userId, notice.show);
   const theme = useTheme(props.session.userId);
   const { state } = budget;
+  useAccountGone(store, props.session.userId, state.status === "noHousehold");
   return (
     <ThemeContext.Provider value={theme}>
       {/* key: another budget starts fresh (v0.77.0), so no open sheet, search
@@ -238,6 +246,7 @@ function SignedInApp(props: SignedInProps) {
 
 function OpenBudget({
   session,
+  onDeleteAccount,
   desktop,
   install,
   installHelp,
@@ -331,7 +340,7 @@ function OpenBudget({
   }
   if (state.status === "error") return frame(<ErrorMessage error={state.error} />);
   if (!data) {
-    return frame(<CreateHouseholdPage budget={budget} />);
+    return frame(<CreateHouseholdPage budget={budget} onDeleteAccount={onDeleteAccount} />);
   }
 
   const pages: Record<Route, JSX.Element> = {
@@ -367,7 +376,8 @@ function OpenBudget({
         userId={session.userId}
         email={session.email}
         displayName={session.displayName}
-        onSignOut={signOut}
+        onSignOut={store.signOut}
+        onDeleteAccount={onDeleteAccount}
         desktop={desktop}
         section={manageOpen}
         install={install}

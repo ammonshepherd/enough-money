@@ -13,7 +13,7 @@ test("Account Info holds the display name, email and password", async ({ page })
   await expect(page).toHaveURL(/#manage\/account$/);
   await expect(
     page.getByRole("dialog", { name: "Account Info" }).getByRole("heading", { level: 2 }),
-  ).toHaveText(["Display name", "Change email", "Change password"]);
+  ).toHaveText(["Display name", "Change email", "Change password", "Delete account"]);
   // The old Change password and Change email links open it too.
   for (const old of ["password", "email"]) {
     await page.evaluate((hash) => (location.hash = hash), `#manage/${old}`);

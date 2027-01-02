@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
+import type { DeleteAccount } from "../controllers/useDeleteAccount";
 import { MIN_PASSWORD_LENGTH } from "../models/emailLink";
 import {
   checkNewEmail,
@@ -9,25 +10,52 @@ import {
   MAX_DISPLAY_NAME,
 } from "../models/signInDetails";
 import { ErrorMessage } from "./components";
+import { DeleteAccountForm } from "./DeleteAccount";
 
 /**
  * Manage → Account Info (v0.52.0): the user's display name, email and
- * password, one card each.
+ * password, one card each, then Delete account (v0.79.0), whose form takes
+ * the page's place while it is open.
  */
 export function AccountInfo({
   budget,
   email,
   displayName,
+  onDeleteAccount,
 }: {
   budget: Budget;
   email: string;
   displayName: string;
+  onDeleteAccount: DeleteAccount;
 }) {
+  const [deleting, setDeleting] = useState(false);
+  if (deleting) {
+    return (
+      <div className="stack account-info">
+        <DeleteAccountForm
+          budget={budget}
+          onDelete={onDeleteAccount}
+          onCancel={() => setDeleting(false)}
+        />
+      </div>
+    );
+  }
   return (
     <div className="stack account-info">
       <ChangeDisplayName budget={budget} displayName={displayName} />
       <ChangeEmail budget={budget} email={email} />
       <ChangePassword budget={budget} email={email} />
+      <section className="list-card" aria-labelledby="delete-account-title">
+        <div className="section-heading">
+          <h2 id="delete-account-title">Delete account</h2>
+        </div>
+        <p className="budget-note">Deletes your sign-in and your budgets for good.</p>
+        <div className="button-row">
+          <button className="text-button danger" type="button" onClick={() => setDeleting(true)}>
+            Delete account…
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -225,7 +253,7 @@ function ChangeEmail({ budget, email }: { budget: Budget; email: string }) {
   );
 }
 
-function PasswordField({
+export function PasswordField({
   label,
   autoComplete,
   value,

@@ -4,6 +4,7 @@
  * by UI tests are interchangeable ("dependency injection").
  */
 import type { Backup } from "./backup";
+import type { BudgetChoice } from "./deleteAccount";
 import type { DueRule } from "./dueDates";
 import type { EmailLink } from "./emailLink";
 import type { EnvelopePlanRow, PlannedAmount } from "./envelopePlan";
@@ -79,8 +80,12 @@ export interface TransactionInput {
 
 export interface DataStore {
   getSession(): Promise<UserSession | null>;
-  /** Calls back on sign-in and sign-out; returns an unsubscribe function. */
-  onSessionChange(callback: (session: UserSession | null) => void): () => void;
+  /**
+   * Calls back on sign-in and sign-out; returns an unsubscribe function.
+   * `signedOut` is true when a session just ended, here or because Supabase
+   * no longer accepts it (not when there was none to begin with).
+   */
+  onSessionChange(callback: (session: UserSession | null, signedOut: boolean) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   /**
@@ -110,6 +115,18 @@ export interface DataStore {
    * the change. The name is checked by cleanDisplayName.
    */
   setDisplayName(name: string): Promise<void>;
+  /**
+   * Manage → Account Info → Delete account (v0.79.0): checks the password, then deletes
+   * the signed-in person, all or nothing, and signs them out. `choices` says
+   * what happens to each budget they own (budgetChoices in deleteAccount.ts);
+   * refused when it no longer fits those budgets.
+   */
+  deleteAccount(password: string, choices: BudgetChoice[]): Promise<void>;
+  /**
+   * Whether the signed-in account was deleted, on another device: its
+   * sign-in here keeps working for up to an hour, but reaches nothing.
+   */
+  accountGone(): Promise<boolean>;
   /** Emails a Reset password link. Says nothing about whether the account exists. */
   sendPasswordReset(email: string): Promise<void>;
 

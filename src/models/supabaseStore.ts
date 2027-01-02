@@ -143,8 +143,8 @@ export function createSupabaseStore(
     },
 
     onSessionChange(callback) {
-      const { data } = db().auth.onAuthStateChange((_event, session) =>
-        callback(toSession(session?.user)),
+      const { data } = db().auth.onAuthStateChange((event, session) =>
+        callback(toSession(session?.user), event === "SIGNED_OUT"),
       );
       return () => data.subscription.unsubscribe();
     },
@@ -214,6 +214,20 @@ export function createSupabaseStore(
         data: { display_name: cleanDisplayName(name) },
       });
       if (error) throw new UserFacingError(error.message);
+    },
+
+    async deleteAccount(password, choices) {
+      const { error } = await db().functions.invoke("delete-account", {
+        body: { password, choices },
+      });
+      if (error) await functionError(error, "Your account couldn't be deleted.");
+      // Supabase no longer knows this session; "local" only removes it here.
+      await db().auth.signOut({ scope: "local" });
+    },
+
+    async accountGone() {
+      const { error } = await db().auth.getUser();
+      return error?.code === "user_not_found";
     },
 
     async sendPasswordReset(email) {
