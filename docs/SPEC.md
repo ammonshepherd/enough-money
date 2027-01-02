@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.77.0.
+Version described: 0.78.0.
 
 ## 1. Purpose
 
@@ -342,13 +342,18 @@ These are implemented in `budgetMath.ts` and the controllers:
   sources all use that limit, and the cover prompt asks to cover the rest
   (from another envelope or Available to Assign; releasing this month's Saved
   does not help), with a line saying which later month released the money.
-  When this month itself is not short and every later month that is short
-  still holds the released money unspent (typically a transaction redated
-  from that month to an earlier one), the picker's first and default choice
-  is "Undo $X of ⟨month⟩'s release from Saved" ("Undo releases from Saved
-  in ⟨months⟩" for several; v0.41.0 as "Release less", renamed in v0.42.0;
-  `laterReleaseCuts`): each such month releases what it is short of less, so its Saved stays at $0.00 and
-  its Remaining drops by the same; no money moves between envelopes.
+  What those later months released and still hold unspent (typically because
+  a transaction was redated from one of them to an earlier month) can go
+  back instead: the prompt offers it first, as "⟨Envelope⟩ in ⟨month⟩" ("in
+  ⟨months⟩" for several; v0.41.0 for a whole shortfall, part of one since
+  v0.78.0). Each later month is short by what its Saved would fall below
+  $0.00 (`laterShorts`) and can give back the smaller of what it released and
+  its Remaining. Other money added to the short month helps every later month
+  too, so the most they can give together (`laterGives`) is the shortfall less
+  the largest need none of them can meet: what this month itself lacks after
+  its Saved, or what a later month has spent. `releaseCutsFor` turns an amount
+  into how much less each month releases; its Saved stays at $0.00 and its
+  Remaining drops by the same, and no money moves between envelopes.
 - **Release from Saved:** amount above 0 and at most Saved.
 - **Move to Saved** (v0.73.0, `savableFrom` in `budgetMath.ts`,
   `docs/proposals/move-to-saved.md`): Remaining into the envelope's own
@@ -399,27 +404,38 @@ These are implemented in `budgetMath.ts` and the controllers:
   $0.00).
 - **Cover prompt** (spending into an envelope, or a card payment from its payment
   envelope, that would make Remaining negative): title "⟨Envelope⟩ would be $X
-  short in ⟨Month⟩". After the undo above (when offered), the "Cover $X
-  from" picker lists Available to Assign first whenever `assignable` allows,
-  and chooses it (v0.42.0; edited transactions too, so also imported ones
-  given an envelope, since v0.71.0). When it can cover the whole shortfall,
-  choosing it assigns all of it and leaves Saved alone; the picker then also
-  offers "Release from Saved" when Saved alone covers it. When it can cover
-  only what Saved leaves, or another envelope is chosen, this envelope's
-  Saved is released first ("Release $X from ⟨Envelope⟩'s Saved"), and the
-  picker ("Then cover $X from") covers the rest from Available to Assign
-  (assigned) or another envelope with enough to give this month (moved;
-  never a card's payment envelope, v0.68.3, `coverSources`: that money is
-  set aside to pay the card, so taking it would only add card debt).
-  Available to Assign is listed last, disabled, when it cannot cover. A card
-  payment always uses its payment envelope's own Saved first, since that
-  money was set aside for the card and its row shows Saved only inside
-  Available to pay: Saved that covers what Remaining lacks is released with
-  no prompt (v0.64.0, `quietRelease`); Saved that covers only part is
-  released and the prompt covers the rest, Available to Assign first.
-  If neither can cover it, saving is blocked with an explanation (card
-  payments never suggest Uncategorized). Cover actions happen in the
-  transaction's month.
+  short in ⟨Month⟩". Since v0.78.0 each line is a place
+  and an amount, like a split's (`CoverCard`, planned in `coverPlan.ts`):
+  - The places are this envelope in a later month (above), Available to
+    Assign (`assignable`), this envelope's own Saved ("Gifts’ Saved") and every
+    other envelope with something to give this month (`coverSources`; never
+    a card's payment envelope, v0.68.3: that money is set aside to pay the
+    card, so taking it would only add card debt). The list shows what each
+    has, the ones that cover everything still needed first; a place on
+    another line is not listed again.
+  - Choosing a place fills in the most it can give, up to what is still
+    short; the amount can be changed. While money is short another empty line
+    follows, and the total says "$X still to cover", then "Covers all $X".
+    "⟨Place⟩ has $X." or "$X too much" keeps Cover and save off. A line with
+    no amount goes away when its field is left.
+  - It opens filled in (`suggestedLines`): with Available to Assign when it
+    covers the whole shortfall and no later month can give money back
+    (v0.42.0; edited transactions too, so also imported ones given an
+    envelope, since v0.71.0), which leaves Saved alone. Otherwise with Saved,
+    then the later month, then the first single place that covers all that is
+    left, Available to Assign before envelopes; when none does, that is left
+    to choose.
+  - A card payment always uses its payment envelope's own Saved first, since
+    that money was set aside for the card and its row shows Saved only inside
+    Available to pay: Saved that covers what Remaining lacks is released with
+    no prompt (v0.64.0, `quietRelease`); Saved that covers only part is a
+    sentence above the lines, which cover the rest.
+
+  When all the places together can't cover it, saving is blocked with an
+  explanation (card payments never suggest Uncategorized). Money is assigned,
+  moved and released in the transaction's month, except what a later month
+  gives back.
+
 - **Money taken back** (decided in v0.72.0, `takenBackShortfalls` in
   `budgetMath.ts`): the same prompt runs when changing or deleting one
   transaction takes back money it gave an envelope and that leaves the
@@ -429,7 +445,7 @@ These are implemented in `budgetMath.ts` and the controllers:
   envelope, a purchase (or cash advance) already paid off that is deleted,
   lowered, made Uncategorized, moved off the card or put on card debt. It asks
   only for the part further short, with the same choices in the same order,
-  the undo of later releases included, worked out as the budget would be after
+  money later months still hold included, worked out as the budget would be after
   the change (so a refund made Income can itself cover it). Deleting asks
   "Delete this transaction?" first and then ends in "Cover and delete"; Back
   leaves the transaction as it was. When nothing can cover it, it says to
@@ -1499,7 +1515,8 @@ choice back. Escape closes the list only. Pressing the list anywhere but a
 match (its scrollbar, a group name) keeps it open (v0.68.1), so it can be
 scrolled with the mouse. The chosen envelope shows its "has
 $X" in the field, which leaves room for it so a long name ends in "…"
-(v0.42.0); split lines are too narrow, so they show it only in the list.
+(v0.42.0); split lines and the cover prompt's lines are too narrow, so they
+show it only in the list.
 
 Envelope choices: Uncategorized; Income (to Available to Assign) — disabled for
 outflows; Split across envelopes; Transfer — needs two open budget accounts
@@ -2032,8 +2049,6 @@ Decided or wanted, but not in the app:
   undoing an older statement, a list of every past statement, and closing
   a budget month ("October is done"). A separate cleared status was
   dropped (2026-12-10): one mark, reconciled or not, is enough.
-- A cover that mixes undoing a later month's release with another envelope
-  is not offered.
 - Reports: nothing built. What they will need is gathered in
   `docs/proposals/reports.md`.
 - Assign up to Planned: one tap that assigns each envelope its Planned

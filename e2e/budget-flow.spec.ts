@@ -50,10 +50,10 @@ test("add an account, envelopes, assign, spend, and cover a shortfall", async ({
   await addTransaction(page, { amount: "400", payee: "Big shop", envelope: "Groceries" });
   const cover = page.getByRole("alertdialog");
   await expect(cover).toContainText("Groceries would be $150.00 short");
-  const choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  const choices = await pickerChoices(cover.getByLabel("Cover from 1"));
   await expect(choices.filter({ hasText: "Available to Assign" })).toHaveCount(1);
-  await expect(choices.filter({ hasText: "Fun" })).toHaveCount(0); // Fun has only $100
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Available to Assign");
+  await expect(choices.filter({ hasText: "Fun has $100.00" })).toHaveCount(1); // enough for a part
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(activityRow(page, "Big shop")).toContainText("−$400.00");
 

@@ -135,7 +135,8 @@ A transaction left **Uncategorized** (an imported purchase, deposit or refund) i
 **to review**: it counts toward nothing until you decide what it is. Giving it an
 envelope takes the money from (or, for a refund, adds it to) that envelope and never
 changes Available to Assign. If the envelope is short, the cover prompt can take the
-rest from Available to Assign, which then goes down by exactly that much. The Budget
+rest from Available to Assign, which then goes down by exactly that much, or from
+other envelopes, an amount from each. The Budget
 page shows how many transactions wait, and Accounts lists them under **To review**
 (All accounts, or each account for its own) with **Mark as Income** for inflows.
 

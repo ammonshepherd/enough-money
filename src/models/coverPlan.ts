@@ -9,6 +9,7 @@ import {
   buildBudgetMonth,
   coverSources,
   givable,
+  releaseCutsFor,
   takenBackShortfalls,
   transactionShortfalls,
   type EnvelopeMonthChange,
@@ -17,8 +18,8 @@ import {
   type TransactionShortfall,
 } from "./budgetMath";
 import { UserFacingError, type TransactionInput } from "./dataStore";
-import type { Month } from "./month";
-import type { Cents } from "./money";
+import { monthName, type Month } from "./month";
+import { centsToInput, formatCents, parseCents, type Cents } from "./money";
 import { transferPartner, type TransferInput } from "./transfers";
 import type { BudgetData, Transaction } from "./types";
 
@@ -29,22 +30,35 @@ export type PendingSave =
   | { kind: "delete"; tx: Transaction };
 
 /**
- * How to cover the shortfall: Available to Assign (the whole shortfall when
- * it can, else what Saved leaves), "saved" (only Saved, when it covers it
- * all), another envelope (after releasing Saved), or (when only later months
- * are short) releasing less in those months.
+ * Where a part of a shortfall can come from: this envelope's own Saved, what
+ * later months still have unspent of it, Available to Assign, or (any other
+ * id) another envelope.
  */
-export type CoverChoice =
-  { fromEnvelopeId: string } | { releaseCuts: ReleaseCut[] } | "available" | "saved" | null;
+export const SAVED = "saved";
+export const LATER = "later";
+export const AVAILABLE = "available";
+
+/** A place the cover prompt offers, and the most it can give. */
+export interface CoverPlace {
+  /** SAVED, LATER, AVAILABLE or an envelope's id. */
+  id: string;
+  name: string;
+  has: Cents;
+}
+
+/** One part of a cover: this much from this place. */
+export interface CoverPart {
+  from: string;
+  amount: Cents;
+}
 
 /** How one short envelope was covered, before anything is saved. */
 export interface Cover {
   envelopeId: string;
   month: Month;
-  fromSaved: Cents;
-  stillShort: Cents;
-  /** Where stillShort came from (null when nothing was left after Saved). */
-  choice: Exclude<CoverChoice, "saved">;
+  parts: CoverPart[];
+  /** What later months release less, when LATER is one of the parts. */
+  releaseCuts: ReleaseCut[];
 }
 
 /**
@@ -67,18 +81,16 @@ export interface CoverPlan extends TransactionShortfall {
   /** A purchase on a credit card: one nothing can cover can be put on card debt. */
   isCardPurchase: boolean;
   envelopeName: string;
-  /** Step 2 choices: envelopes with enough Remaining this month. */
-  sources: { id: string; name: string; remaining: number }[];
-  /** Available to Assign can cover what is still short after releasing Saved. */
-  canUseAvailable: boolean;
   /**
-   * Available to Assign can cover the whole shortfall, so no Saved is
-   * released when it is chosen. Never for a card's payment envelope with
-   * Saved to release: that money was set aside to pay the card, so it is
-   * used first and Available to Assign covers only the rest.
+   * Every place with something to give, in the order the prompt suggests
+   * them. Empty when all of them together cannot cover the shortfall.
    */
-  availableCoversAll: boolean;
-  available: number;
+  places: CoverPlace[];
+  /**
+   * A card's payment envelope with Saved to release: that money was set aside
+   * to pay the card, so it is always used first (v0.64.0).
+   */
+  savedFirst: boolean;
 }
 
 /** What saving adds or changes, as the budget math sees it. */
@@ -115,22 +127,18 @@ export function removedBy(data: BudgetData, save: PendingSave): string[] {
 
 /** Month changes that make the given covers, in the order they are saved. */
 export function coverChanges(covers: readonly Cover[]): EnvelopeMonthChange[] {
-  return covers.flatMap(({ envelopeId, month, fromSaved, stillShort, choice }) => {
-    const changes: EnvelopeMonthChange[] = [];
-    if (fromSaved > 0) changes.push({ envelopeId, month, released: fromSaved });
-    if (stillShort === 0 || !choice) return changes;
-    if (typeof choice === "object" && "releaseCuts" in choice) {
-      for (const cut of choice.releaseCuts) {
-        changes.push({ envelopeId, month: cut.month, released: -cut.amount });
+  return covers.flatMap(({ envelopeId, month, parts, releaseCuts }) =>
+    parts.flatMap(({ from, amount }): EnvelopeMonthChange[] => {
+      if (from === SAVED) return [{ envelopeId, month, released: amount }];
+      if (from === LATER) {
+        return releaseCuts.map((cut) => ({ envelopeId, month: cut.month, released: -cut.amount }));
       }
-      return changes;
-    }
-    if (choice !== "available") {
-      changes.push({ envelopeId: choice.fromEnvelopeId, month, assigned: -stillShort });
-    }
-    changes.push({ envelopeId, month, assigned: stillShort });
-    return changes;
-  });
+      const assigned = { envelopeId, month, assigned: amount };
+      return from === AVAILABLE
+        ? [assigned]
+        : [{ envelopeId: from, month, assigned: -amount }, assigned];
+    }),
+  );
 }
 
 /**
@@ -155,7 +163,18 @@ export function planCover(data: BudgetData, save: PendingSave, covered: Cover[])
   const view = buildBudgetMonth(after, short.month);
   const envelope = data.envelopes.find((e) => e.id === short.envelopeId);
   const isCardPayment = Boolean(envelope?.cardAccountId);
-  const ownSavedFirst = isCardPayment && short.fromSaved > 0;
+  const envelopeName = envelope?.name ?? "This envelope";
+  const giving = short.later.filter((m) => m.canGive > 0).map((m) => m.month);
+  const places = [
+    { id: LATER, name: `${envelopeName} in ${monthNames(giving)}`, has: short.laterGives },
+    { id: AVAILABLE, name: "Available to Assign", has: view.assignable },
+    { id: SAVED, name: `${possessive(envelopeName)} Saved`, has: short.fromSaved },
+    ...coverSources(view, short.envelopeId).map((e) => ({
+      id: e.id,
+      name: e.name,
+      has: givable(e),
+    })),
+  ].filter((place) => place.has > 0);
   return {
     ...short,
     save,
@@ -167,27 +186,26 @@ export function planCover(data: BudgetData, save: PendingSave, covered: Cover[])
       save.kind === "transaction" &&
       save.input.amount < 0 &&
       data.accounts.find((a) => a.id === save.input.accountId)?.type === "credit_card",
-    envelopeName: envelope?.name ?? "This envelope",
-    sources:
-      short.stillShort > 0
-        ? coverSources(view, short.envelopeId, short.stillShort).map((e) => ({
-            id: e.id,
-            name: e.name,
-            remaining: givable(e),
-          }))
-        : [],
-    canUseAvailable: short.stillShort > 0 && short.stillShort <= view.assignable,
-    availableCoversAll: !ownSavedFirst && short.shortfall <= view.assignable,
-    available: view.assignable,
+    envelopeName,
+    places: places.reduce((sum, p) => sum + p.has, 0) >= short.shortfall ? places : [],
+    savedFirst: isCardPayment && short.fromSaved > 0,
   };
+}
+
+/** "Food" → "Food’s", "Gifts" → "Gifts’". */
+export const possessive = (name: string): string => name + (/s$/i.test(name) ? "’" : "’s");
+
+/** Month names joined for a sentence: "November", "November and December". */
+export function monthNames(months: readonly Month[]): string {
+  const names = months.map(monthName);
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 /**
  * A card payment its payment envelope's own Saved covers in full (and not a
  * later month's shortfall): released without asking (v0.64.0).
  */
-export const quietRelease = (plan: CoverPlan): boolean =>
-  plan.isCardPayment && !plan.releaseCuts && plan.fromSaved > 0 && plan.stillShort === 0;
+export const quietRelease = (plan: CoverPlan): boolean => plan.savedFirst && plan.stillShort === 0;
 
 /**
  * The cover prompt the user must answer next (see planCover), or null, with
@@ -203,32 +221,89 @@ export function nextCover(
 ): { plan: CoverPlan | null; covered: Cover[] } {
   let plan = planCover(data, save, covered);
   while (plan && quietRelease(plan)) {
-    const { envelopeId, month, fromSaved } = plan;
-    covered = [...covered, { envelopeId, month, fromSaved, stillShort: 0, choice: null }];
+    covered = [...covered, coverFor(plan, [{ from: SAVED, amount: plan.fromSaved }])];
     plan = planCover(data, save, covered);
   }
   return { plan, covered };
 }
 
+/** One line of the cover prompt as typed: a place ("" = not chosen yet) and an amount. */
+export interface CoverLine {
+  from: string;
+  amount: string;
+}
+
+/** Cents a typed line amount stands for; 0 while it is blank or not a number yet. */
+const lineCents = (line: CoverLine): Cents => Math.max(0, parseCents(line.amount) ?? 0);
+
+/** How much of the shortfall the lines leave uncovered (negative = too much). */
+export function leftToCover(plan: CoverPlan, lines: readonly CoverLine[]): Cents {
+  return lines.reduce((left, line) => left - lineCents(line), plan.shortfall);
+}
+
+/** A line from `from`, filled in with the most it can give toward `left`. */
+export function lineFrom(plan: CoverPlan, from: string, left: Cents): CoverLine {
+  const has = plan.places.find((place) => place.id === from)?.has ?? 0;
+  return { from, amount: centsToInput(Math.min(has, Math.max(0, left))) };
+}
+
 /**
- * The cover an answer to the prompt makes, in CLAUDE.md order: Available
- * to Assign covering the whole shortfall leaves Saved alone; any other
- * choice releases this envelope's Saved first and covers only the rest.
- * Throws when the answer leaves money uncovered.
+ * The lines the prompt opens with, in CLAUDE.md order. Available to Assign
+ * covering it all leaves Saved alone, unless later months still have money to
+ * give back, which uses none. Otherwise Saved, then those months, then the
+ * first place that covers the rest (Available to Assign before envelopes).
+ * When no single place does, the rest is left for the user to choose.
  */
-export function coverFor(plan: CoverPlan, choice: CoverChoice): Cover {
-  if (plan.stillShort > 0 && !choice) {
-    throw new UserFacingError("Choose where the rest of the money comes from.");
+export function suggestedLines(plan: CoverPlan): CoverLine[] {
+  const has = (id: string) => plan.places.find((place) => place.id === id)?.has ?? 0;
+  if (plan.laterGives === 0 && !plan.savedFirst && has(AVAILABLE) >= plan.shortfall) {
+    return [lineFrom(plan, AVAILABLE, plan.shortfall)];
   }
-  if (choice === "saved" && plan.stillShort > 0) {
-    throw new UserFacingError("Saved can’t cover all of this. Choose where the rest comes from.");
+  const lines: CoverLine[] = [];
+  for (const id of [SAVED, LATER]) {
+    if (has(id) > 0) lines.push(lineFrom(plan, id, leftToCover(plan, lines)));
   }
-  const allFromAvailable = choice === "available" && plan.availableCoversAll;
+  const left = leftToCover(plan, lines);
+  const rest = plan.places.find((p) => p.id !== SAVED && p.id !== LATER && p.has >= left);
+  return left > 0 && rest ? [...lines, lineFrom(plan, rest.id, left)] : lines;
+}
+
+/** The parts the lines stand for, or what is wrong with them, said to the user. */
+export function partsOf(lines: readonly CoverLine[]): CoverPart[] {
+  return lines.map((line) => {
+    if (!line.from) throw new UserFacingError("Choose where the rest of the money comes from.");
+    if (parseCents(line.amount) === null) throw new UserFacingError("Enter an amount like 12.34.");
+    return { from: line.from, amount: lineCents(line) };
+  });
+}
+
+/**
+ * The cover that takes `parts` (each place once), all of the shortfall and no
+ * more. Throws when a place has less than is taken from it, when the parts do
+ * not add up, or when a card payment leaves its own Saved unused.
+ */
+export function coverFor(plan: CoverPlan, parts: readonly CoverPart[]): Cover {
+  for (const { from, amount } of parts) {
+    const place = plan.places.find((p) => p.id === from);
+    if (!place || parts.filter((p) => p.from === from).length > 1) {
+      throw new UserFacingError("Choose each place once.");
+    }
+    if (amount <= 0) throw new UserFacingError("Enter an amount above $0.00.");
+    if (amount > place.has) {
+      throw new UserFacingError(`${place.name} has ${formatCents(place.has)}.`);
+    }
+  }
+  const left = parts.reduce((sum, part) => sum - part.amount, plan.shortfall);
+  if (left > 0) throw new UserFacingError(`${formatCents(left)} is still to cover.`);
+  if (left < 0) throw new UserFacingError(`That is ${formatCents(-left)} too much.`);
+  const amountFrom = (id: string) => parts.find((part) => part.from === id)?.amount ?? 0;
+  if (plan.savedFirst && amountFrom(SAVED) !== plan.fromSaved) {
+    throw new UserFacingError(`${possessive(plan.envelopeName)} own Saved is used first.`);
+  }
   return {
     envelopeId: plan.envelopeId,
     month: plan.month,
-    fromSaved: allFromAvailable ? 0 : plan.fromSaved,
-    stillShort: allFromAvailable ? plan.shortfall : plan.stillShort,
-    choice: choice === "saved" ? null : choice,
+    parts: [...parts],
+    releaseCuts: amountFrom(LATER) > 0 ? releaseCutsFor(plan, amountFrom(LATER)) : [],
   };
 }
