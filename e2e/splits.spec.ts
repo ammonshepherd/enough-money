@@ -116,21 +116,21 @@ test("a split that overdraws two envelopes covers them one at a time", async ({ 
   await expect(cover).toContainText("Envelope 1 of 2 to cover");
   await expect(cover).toContainText("Groceries would be $30.00 short");
   // Available to Assign has money, so it comes first and is chosen.
-  await expect(cover.getByLabel(/cover .* from/i)).toHaveValue("Available to Assign");
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue("Available to Assign");
   // Fun is spent by this same split, so it has nothing to give.
-  let choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  let choices = await pickerChoices(cover.getByLabel("Cover from 1"));
   await expect(choices.first()).toContainText("Available to Assign");
   await expect(choices.filter({ hasText: "Fun" })).toHaveCount(0);
   await expect(choices.filter({ hasText: "Gifts has $200.00" })).toHaveCount(1);
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Gifts");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Gifts");
   await cover.getByRole("button", { name: "Cover and continue" }).click();
 
   await expect(cover).toContainText("Envelope 2 of 2 to cover");
   await expect(cover).toContainText("Fun would be $30.00 short");
   // Gifts already gave $30 to Groceries.
-  choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  choices = await pickerChoices(cover.getByLabel("Cover from 1"));
   await expect(choices.filter({ hasText: "Gifts has $170.00" })).toHaveCount(1);
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Available to Assign");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(dialog).toBeHidden();
 

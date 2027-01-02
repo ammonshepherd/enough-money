@@ -7,7 +7,8 @@ import {
   goalProgress,
   goalsLeftToAssign,
   laterReserve,
-  laterReleaseCuts,
+  laterShorts,
+  releaseCutsFor,
   computeEnvelopeHistory,
   computeEnvelopeMonth,
   envelopeAsOf,
@@ -423,7 +424,7 @@ describe("envelopeLeft and groupLeft", () => {
   });
 });
 
-describe("laterReleaseCuts", () => {
+describe("laterShorts and releaseCutsFor", () => {
   /** October leaves $100 over; November releases it and spends `novSpent`. */
   const history = (novSpent: number, decReleased = 0) =>
     computeEnvelopeHistory([
@@ -432,46 +433,51 @@ describe("laterReleaseCuts", () => {
       { month: "2026-12", assigned: 0, released: decReleased, spent: 0 },
     ]);
 
-  it("releases less in the later month that has the money unspent", () => {
-    expect(laterReleaseCuts(history(0), "2026-10", 6_000)).toEqual([
-      { month: "2026-11", amount: 6_000 },
+  it("says how short each later month would be and what it can give back", () => {
+    expect(laterShorts(history(0), "2026-10", 6_000)).toEqual([
+      { month: "2026-11", short: 6_000, canGive: 10_000 },
+    ]);
+    // November spent $50.00 of the $100.00 it released.
+    expect(laterShorts(history(5_000), "2026-10", 6_000)).toEqual([
+      { month: "2026-11", short: 6_000, canGive: 5_000 },
+      // December starts with the $50.00 November left, $10.00 too little.
+      { month: "2026-12", short: 1_000, canGive: 0 },
     ]);
   });
 
-  it("is null when the later month already spent what it released", () => {
-    expect(laterReleaseCuts(history(5_000), "2026-10", 6_000)).toBeNull();
-    expect(laterReleaseCuts(history(4_000), "2026-10", 6_000)).toEqual([
-      { month: "2026-11", amount: 6_000 },
-    ]);
-  });
-
-  it("cuts only what each later month is short of", () => {
+  it("counts each later month on its own", () => {
     // November keeps $40 in Saved; December releases what November left over.
     const h = computeEnvelopeHistory([
       { month: "2026-10", assigned: 10_000, released: 0, spent: 0 },
       { month: "2026-11", assigned: 0, released: 6_000, spent: 0 },
       { month: "2026-12", assigned: 0, released: 10_000, spent: 0 },
     ]);
-    expect(laterReleaseCuts(h, "2026-10", 5_000)).toEqual([
+    const later = laterShorts(h, "2026-10", 5_000);
+    expect(releaseCutsFor({ later, stillShort: 5_000 }, 5_000)).toEqual([
       { month: "2026-11", amount: 1_000 },
       { month: "2026-12", amount: 5_000 },
     ]);
+    // $20.00 from elsewhere helps both months, so each gives back $20.00 less.
+    expect(releaseCutsFor({ later, stillShort: 5_000 }, 3_000)).toEqual([
+      { month: "2026-12", amount: 3_000 },
+    ]);
   });
 
-  it("never undoes money a later month moved into Saved", () => {
-    // November moved $30 of its own $30 into Saved; October gives up $120.
+  it("never gives back money a later month moved into Saved", () => {
+    // November moved $30 of its own $30 into Saved; October gives up $120 or $140.
     const h = computeEnvelopeHistory([
       { month: "2026-10", assigned: 10_000, released: 0, spent: 0 },
       { month: "2026-11", assigned: 3_000, released: -3_000, spent: 0 },
     ]);
-    // November's $130 in Saved can lose $120, but not $140.
-    expect(laterReleaseCuts(h, "2026-10", 12_000)).toBeNull();
-    expect(laterReleaseCuts(h, "2026-10", 14_000)).toBeNull();
+    expect(laterShorts(h, "2026-10", 12_000)).toEqual([]);
+    expect(laterShorts(h, "2026-10", 14_000)).toEqual([
+      { month: "2026-11", short: 1_000, canGive: 0 },
+    ]);
   });
 
-  it("is null when no later month needs it", () => {
-    expect(laterReleaseCuts(history(0), "2026-11", 6_000)).toBeNull();
-    expect(laterReleaseCuts(history(0), "2026-12", 6_000)).toBeNull();
+  it("is empty when no later month needs it", () => {
+    expect(laterShorts(history(0), "2026-11", 6_000)).toEqual([]);
+    expect(laterShorts(history(0), "2026-12", 6_000)).toEqual([]);
   });
 });
 

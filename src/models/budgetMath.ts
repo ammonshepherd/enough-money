@@ -166,45 +166,73 @@ export function laterReserve(history: readonly EnvelopeMonth[], month: Month): L
   return lowest;
 }
 
-/** Releasing less from Saved in one later month (see laterReleaseCuts). */
+/** Releasing less from Saved in one later month (see releaseCutsFor). */
 export interface ReleaseCut {
   month: Month;
   /** How much less that month releases (positive). */
   amount: Cents;
 }
 
+/** A later month that would have released Saved it no longer has. */
+export interface LaterShort {
+  month: Month;
+  /** How far below $0.00 its Saved would go. */
+  short: Cents;
+  /** How much of it that month can give back: released from Saved and still unspent. */
+  canGive: Cents;
+}
+
 /**
- * The other way to keep later months' Saved at $0.00 or more when `amount`
- * more leaves `month` (decided in v0.41.0): release less in the later months
- * that count on it. Spending $X in `month` lowers every later month's Saved
- * by $X; a later month whose Saved after releases is below $X releases the
- * difference less, so its Saved stays at $0.00 and its Remaining drops by
- * the same (months after it are unchanged by the cut: Saved carried on is
- * Saved + Remaining). Possible only when every such month released that
- * much and has it unspent in Remaining, as when a transaction moves from
- * the month that released the money to an earlier one. Null when it is not
- * possible or no later month needs it.
+ * The later months left short when `amount` more leaves `month`. Spending $X
+ * in `month` lowers every later month's Saved by $X, so a month whose Saved
+ * after releases is below $X is short of the difference.
  */
-export function laterReleaseCuts(
+export function laterShorts(
   history: readonly EnvelopeMonth[],
   month: Month,
   amount: Cents,
-): ReleaseCut[] | null {
-  return cutReleases(
+): LaterShort[] {
+  return shortMonths(
     history
       .filter((row) => row.month > month)
       .map((row) => ({ row, short: amount - Math.max(0, row.saved) })),
   );
 }
 
+/** Only the months that are short, with what each can give back. */
+const shortMonths = (months: readonly { row: EnvelopeMonth; short: Cents }[]): LaterShort[] =>
+  months
+    .filter((m) => m.short > 0)
+    .map(({ row, short }) => ({
+      month: row.month,
+      short,
+      canGive: Math.max(0, Math.min(row.released, row.remaining)),
+    }));
+
 /**
- * Each short month releasing that much less; null when one did not release
- * that much, or has spent it, or when no month is short.
+ * The most later months can give toward `stillShort` by releasing less from
+ * Saved (v0.41.0; part of a shortfall since v0.78.0). Their Saved then stays
+ * at $0.00 and their Remaining drops by the same. Money added to the short
+ * month helps it and every later month, so what must come from elsewhere is
+ * the largest need none of them can meet: `ownShort`, which the short month
+ * itself lacks once its Saved is released, or what a later month has spent.
  */
-function cutReleases(months: readonly { row: EnvelopeMonth; short: Cents }[]): ReleaseCut[] | null {
-  const short = months.filter((m) => m.short > 0);
-  if (short.some((m) => m.short > m.row.released || m.short > m.row.remaining)) return null;
-  return short.length > 0 ? short.map((m) => ({ month: m.row.month, amount: m.short })) : null;
+function laterMonthsGive(later: readonly LaterShort[], ownShort: Cents, stillShort: Cents): Cents {
+  return stillShort - Math.max(ownShort, 0, ...later.map((m) => m.short - m.canGive));
+}
+
+/**
+ * How much less each later month releases when together they give `amount`
+ * (at most `laterGives`) of a shortfall and the rest of it comes from
+ * elsewhere: only what that rest still leaves each of them short.
+ */
+export function releaseCutsFor(
+  { later, stillShort }: Pick<TransactionShortfall, "later" | "stillShort">,
+  amount: Cents,
+): ReleaseCut[] {
+  return later
+    .map((m) => ({ month: m.month, amount: m.short - (stillShort - amount) }))
+    .filter((cut) => cut.amount > 0);
 }
 
 /** Totals needed for Available to Assign, each counted through the end of a month. */
@@ -935,11 +963,10 @@ export interface PendingTransaction {
 export interface TransactionShortfall extends SpendCheck {
   envelopeId: string;
   month: Month;
-  /**
-   * Set when only later months are short and they can release less instead
-   * of more being covered (see laterReleaseCuts); null otherwise.
-   */
-  releaseCuts: ReleaseCut[] | null;
+  /** The later months left short (empty when none is). */
+  later: LaterShort[];
+  /** The most those months can give toward stillShort (see laterMonthsGive). */
+  laterGives: Cents;
 }
 
 /**
@@ -969,10 +996,10 @@ export function transactionShortfalls(
       laterReserve(history, month),
     );
     if (result.shortfall === 0) return;
-    // Releasing less later only helps when this month itself is not short.
-    const onlyLater = result.remainingAfter + result.fromSaved >= 0;
-    const releaseCuts = onlyLater ? laterReleaseCuts(history, month, additionalSpent) : null;
-    shortfalls.push({ ...result, envelopeId, month, releaseCuts });
+    const later = laterShorts(history, month, additionalSpent);
+    const ownShort = Math.max(0, -result.remainingAfter - result.fromSaved);
+    const laterGives = laterMonthsGive(later, ownShort, result.stillShort);
+    shortfalls.push({ ...result, envelopeId, month, later, laterGives });
   };
 
   for (const tx of pending) {
@@ -1025,10 +1052,12 @@ export function takenBackShortfalls(
     const further = (now: Cents, was: Cents) => Math.max(0, Math.max(0, -now) - Math.max(0, -was));
     const row = envelopeAsOf(newRows, month);
     const ownShort = further(row.remaining, envelopeAsOf(oldRows, month).remaining);
-    const later = newRows
-      .filter((r) => r.month > month)
-      .map((r) => ({ row: r, short: further(r.saved, envelopeAsOf(oldRows, r.month).saved) }));
-    const worst = later.reduce<(typeof later)[number] | null>(
+    const later = shortMonths(
+      newRows
+        .filter((r) => r.month > month)
+        .map((r) => ({ row: r, short: further(r.saved, envelopeAsOf(oldRows, r.month).saved) })),
+    );
+    const worst = later.reduce<LaterShort | null>(
       (most, l) => (l.short > (most?.short ?? 0) ? l : most),
       null,
     );
@@ -1043,8 +1072,9 @@ export function takenBackShortfalls(
       shortfall: fromSaved + stillShort,
       fromSaved,
       stillShort,
-      heldBy: laterShort > ownShort - fromSaved ? worst!.row.month : null,
-      releaseCuts: ownShort === fromSaved ? cutReleases(later) : null,
+      heldBy: laterShort > ownShort - fromSaved ? worst!.month : null,
+      later,
+      laterGives: laterMonthsGive(later, ownShort - fromSaved, stillShort),
     });
   }
   return shortfalls;
@@ -1270,18 +1300,15 @@ export function batchShortfalls(
 }
 
 /**
- * Envelopes that could give `amount` in `month` without going negative
- * (cover step 3). Never a card's payment envelope (v0.68.3): its money is
- * set aside to pay the card, so taking it would only leave more card debt.
+ * Envelopes that can give something in `month` without going negative, for
+ * covering another envelope (a part each, since v0.78.0). Never a card's
+ * payment envelope (v0.68.3): its money is set aside to pay the card, so
+ * taking it would only leave more card debt.
  */
-export function coverSources(
-  view: BudgetMonthView,
-  excludeId: string,
-  amount: Cents,
-): EnvelopeRow[] {
+export function coverSources(view: BudgetMonthView, excludeId: string): EnvelopeRow[] {
   return view.groups
     .flatMap((g) => g.envelopes)
-    .filter((e) => e.id !== excludeId && !e.card && givable(e) >= amount);
+    .filter((e) => e.id !== excludeId && !e.card && givable(e) > 0);
 }
 
 /**

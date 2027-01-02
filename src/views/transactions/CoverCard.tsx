@@ -1,33 +1,31 @@
 import { useState } from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import {
-  type CoverChoice,
+  type CoverLine,
   type CoverPlan,
   type TransactionEntryState as Entry,
 } from "../../controllers/useTransactionEntry";
-import { formatCents } from "../../models/money";
-import { formatMonth } from "../../models/month";
+import {
+  leftToCover,
+  lineFrom,
+  monthNames,
+  possessive,
+  SAVED,
+  suggestedLines,
+} from "../../models/coverPlan";
+import { formatCents, parseCents } from "../../models/money";
+import { formatMonth, monthName } from "../../models/month";
+import { AmountInput } from "../AmountInput";
 import { ErrorMessage, Money } from "../components";
 import { EnvelopePicker } from "../EnvelopePicker";
 
-/** The CoverChoices "Cover from" options stand for, besides envelopes. */
-const AVAILABLE = "available";
-const SAVED = "saved";
-/** The option that undoes later months' releases from Saved (plan.releaseCuts). */
-const RELEASE_LESS = "release-less";
-
-/** Month names joined for a sentence: "November", "November and December". */
-const monthList = (months: string[]) =>
-  months.length < 2 ? months.join("") : `${months.slice(0, -1).join(", ")} and ${months.at(-1)}`;
-
 /**
  * The cover prompt: the transaction would leave its envelope short, or
- * changing or deleting it takes back money an envelope has used. An undo
- * of later months' releases from Saved, when offered, comes first (it uses
- * no money). Available to Assign comes next whenever it has enough, for new
- * and edited transactions alike (v0.71.0), and covering it all leaves Saved
- * alone. Otherwise release Saved, then move from another envelope. A card's
- * payment envelope always releases its own Saved first (v0.64.0).
+ * changing or deleting it takes back money an envelope has used. Each line is
+ * a place and how much comes from it, like a split (v0.78.0); while money is
+ * still short, another empty line follows. It opens filled in when it can be
+ * (`suggestedLines`). A card's payment envelope always uses its own Saved
+ * first (v0.64.0), so that is a sentence, not a line to change.
  */
 export function CoverCard({
   entry,
@@ -43,71 +41,45 @@ export function CoverCard({
   onDone: () => void;
   onBack: () => void;
 }) {
-  const cuts = plan.releaseCuts;
-  const cutMonths = monthList((cuts ?? []).map((cut) => formatMonth(cut.month)));
-  // The undo names its amount when only one month gives it back.
-  const onlyCut = cuts?.length === 1 ? cuts[0] : null;
-  const undoLabel = onlyCut
-    ? `Undo ${formatCents(onlyCut.amount)} of ${cutMonths}’s release from Saved`
-    : `Undo releases from Saved in ${cutMonths}`;
-  // First whenever it can cover what is left to cover; else last, disabled.
-  const availableFirst = plan.availableCoversAll || plan.canUseAvailable;
-  const [choice, setChoice] = useState<CoverChoice>(() =>
-    cuts
-      ? { releaseCuts: cuts }
-      : availableFirst
-        ? AVAILABLE
-        : plan.stillShort > 0 && plan.sources[0]
-          ? { fromEnvelopeId: plan.sources[0].id }
-          : null,
-  );
+  const [lines, setLines] = useState<CoverLine[]>(() => suggestedLines(plan));
   const cover = useAsyncAction(entry.coverAndSave);
-  const noWayToCover =
-    plan.stillShort > 0 && !cuts && plan.sources.length === 0 && !plan.canUseAvailable;
-  // Available to Assign covering it all, or Saved alone: one choice covers the whole shortfall.
-  const coversAll = (choice === AVAILABLE && plan.availableCoversAll) || choice === SAVED;
-  const releasesSaved = plan.fromSaved > 0 && !coversAll;
-  const showPicker = (plan.stillShort > 0 && !noWayToCover) || plan.availableCoversAll;
-  const pickerValue =
-    choice === AVAILABLE || choice === SAVED
-      ? choice
-      : choice && "releaseCuts" in choice
-        ? RELEASE_LESS
-        : (choice?.fromEnvelopeId ?? "");
-  const availableOption = {
-    value: AVAILABLE,
-    label: "Available to Assign",
-    detail: `${formatCents(plan.available)} free`,
-    disabled: !availableFirst,
+  const noWayToCover = plan.places.length === 0;
+  const left = leftToCover(plan, lines);
+  // What later months have spent of the money needed back (this month's own shortfall aside).
+  const spentLater =
+    plan.remainingAfter + plan.fromSaved >= 0 ? plan.stillShort - plan.laterGives : 0;
+  // The first line that takes more than its place has.
+  const over = plan.places.find((place) =>
+    lines.some((line) => line.from === place.id && (parseCents(line.amount) ?? 0) > place.has),
+  );
+  const unfinished = lines.some((line) => (parseCents(line.amount) ?? 0) <= 0);
+  const unused = plan.places.some((place) => !lines.some((line) => line.from === place.id));
+  // While money is still short, an empty line to choose the next place on.
+  const shown = left > 0 && unused ? [...lines, { from: "", amount: "" }] : lines;
+  const change = (next: CoverLine[]) => {
+    setLines(next);
+    cover.clearError();
   };
-  const options = [
-    ...(cuts
-      ? [
-          {
-            value: RELEASE_LESS,
-            // No detail: a long label would run under it (the line above explains).
-            label: undoLabel,
-          },
-        ]
-      : []),
-    ...(availableFirst ? [availableOption] : []),
-    // Saved alone covers it: offered as the other choice to Available to Assign.
-    ...(plan.stillShort === 0 && plan.fromSaved > 0
-      ? [
-          {
-            value: SAVED,
-            label: "Release from Saved",
-            detail: formatCents(plan.fromSaved),
-          },
-        ]
-      : []),
-    ...plan.sources.map((source) => ({
-      value: source.id,
-      label: source.name,
-      detail: `has ${formatCents(source.remaining)}`,
-    })),
-    ...(availableFirst ? [] : [availableOption]),
-  ];
+  /** Chooses a line's place, filled in with the most it can give. */
+  const choose = (index: number, from: string) => {
+    const others = lines.filter((_, i) => i !== index);
+    const line = lineFrom(plan, from, leftToCover(plan, others));
+    change(index < lines.length ? lines.map((l, i) => (i === index ? line : l)) : [...lines, line]);
+  };
+  /** The places a line can choose: not used on another line, the ones that cover it all first. */
+  const optionsFor = (index: number) => {
+    const others = lines.filter((_, i) => i !== index);
+    const need = leftToCover(plan, others);
+    const free = plan.places.filter((place) => !others.some((line) => line.from === place.id));
+    return [
+      ...free.filter((place) => place.has >= need),
+      ...free.filter((place) => place.has < need),
+    ].map((place) => ({
+      value: place.id,
+      label: place.name,
+      detail: `has ${formatCents(place.has)}`,
+    }));
+  };
   const deleting = plan.save.kind === "delete";
   const step = plan.covered.length + 1;
   const steps = step + plan.moreShort;
@@ -125,39 +97,66 @@ export function CoverCard({
       </h3>
       {plan.heldBy && (
         <p className="empty-state">
-          {formatMonth(plan.heldBy)} has already released, from Saved, the money {plan.envelopeName}{" "}
-          leaves over in {formatMonth(plan.month)}.
-          {cuts && ` It hasn’t spent it, so that release can be undone instead.`}
+          What {plan.envelopeName} had left in {monthName(plan.month)} was carried into{" "}
+          {monthNames(plan.later.map((m) => m.month))}.{" "}
+          {plan.laterGives === 0
+            ? "It is already spent there."
+            : spentLater > 0
+              ? `${formatCents(spentLater)} of it is spent and ${formatCents(plan.laterGives)} is still there.`
+              : `${formatCents(plan.laterGives)} of it is still there.`}
         </p>
       )}
       <p className="empty-state">Envelopes can’t go negative. Cover the difference:</p>
-      <ol>
-        {releasesSaved && (
-          <li>
-            Release <Money cents={plan.fromSaved} /> from {plan.envelopeName}’s Saved.
-          </li>
-        )}
-        {showPicker && (
-          <li>
-            <EnvelopePicker
-              label={`${releasesSaved ? "Then cover" : "Cover"} ${formatCents(
-                coversAll ? plan.shortfall : plan.stillShort,
-              )} from`}
-              value={pickerValue}
-              options={options}
-              onChange={(value) =>
-                setChoice(
-                  value === AVAILABLE || value === SAVED
-                    ? value
-                    : value === RELEASE_LESS && cuts
-                      ? { releaseCuts: cuts }
-                      : { fromEnvelopeId: value },
-                )
-              }
-            />
-          </li>
-        )}
-      </ol>
+      {!noWayToCover && (
+        <>
+          {plan.savedFirst && (
+            <p className="cover-saved">
+              <Money cents={plan.fromSaved} /> comes from {possessive(plan.envelopeName)} own Saved
+              first.
+            </p>
+          )}
+          {shown.map((line, index) => {
+            const number = index + (plan.savedFirst ? 0 : 1);
+            return plan.savedFirst && line.from === SAVED ? null : (
+              <div className="split-line cover-line" key={index}>
+                <EnvelopePicker
+                  label={`Cover from ${number}`}
+                  hideLabel
+                  className="split-envelope"
+                  placeholder="Choose envelope"
+                  value={line.from}
+                  options={optionsFor(index)}
+                  onChange={(from) => choose(index, from)}
+                />
+                <AmountInput
+                  aria-label={`Amount ${number}`}
+                  value={line.amount}
+                  placeholder="0.00"
+                  disabled={!line.from}
+                  onChange={(amount) =>
+                    change(lines.map((l, i) => (i === index ? { ...l, amount } : l)))
+                  }
+                  // An amount of nothing takes its line away.
+                  onBlur={() => {
+                    if (line.from && !parseCents(line.amount)) {
+                      change(lines.filter((_, i) => i !== index));
+                    }
+                  }}
+                />
+              </div>
+            );
+          })}
+          <p role="status" className={left === 0 && !over ? "cover-total done" : "cover-total"}>
+            {over
+              ? `${over.name} has ${formatCents(over.has)}.`
+              : left > 0
+                ? `${formatCents(left)} still to cover`
+                : left < 0
+                  ? `${formatCents(-left)} too much`
+                  : `Covers all ${formatCents(plan.shortfall)}`}
+          </p>
+        </>
+      )}
       {noWayToCover &&
         (plan.takesBack ? (
           <p className="error-message">
@@ -185,9 +184,9 @@ export function CoverCard({
         <button
           className="primary-button"
           type="button"
-          disabled={cover.pending || noWayToCover}
+          disabled={cover.pending || noWayToCover || left !== 0 || Boolean(over) || unfinished}
           onClick={async () => {
-            const result = await cover.run(plan, choice);
+            const result = await cover.run(plan, lines);
             if (!result.ok) return;
             if (result.value.kind === "cover") onNext(result.value.plan);
             else onDone();

@@ -123,8 +123,8 @@ test("a payment the card's Saved partly covers takes only the rest from Availabl
   await form.getByLabel("Amount").fill("300");
   await form.getByRole("button", { name: "Save", exact: true }).click();
   const cover = page.getByRole("alertdialog");
-  await expect(cover).toContainText("Release $200.00 from Visa payment’s Saved.");
-  await expect(cover.getByLabel("Then cover $100.00 from")).toHaveValue("Available to Assign");
+  await expect(cover).toContainText("$200.00 comes from Visa payment’s own Saved first.");
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue("Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
   await expect(available(page)).toContainText("$700.00");
