@@ -1,8 +1,7 @@
 # Proposal: delete your account and everything in it
 
-Status: **both questions decided 2027-01-01, waiting for the owner's go-ahead to
-build.** Written
-2027-01-02 against v0.77.0.
+Status: **approved 2027-01-02, not built yet.** Written 2027-01-02 against
+v0.77.0.
 
 Picture (made-up people): `docs/mockups/delete-account.png`.
 
