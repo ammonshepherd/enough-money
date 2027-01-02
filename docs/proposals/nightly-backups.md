@@ -46,6 +46,8 @@ MB](https://supabase.com/docs/guides/functions/limits), plenty at today's size.
 - **Daily copies:** deleted after 35 days, so at least 30 are always there
   and the monthly email can count the whole month before.
 - **Monthly copies:** deleted after 366 days, so 12 are always there.
+- **A deleted budget's copies** (v0.79.0, `delete-account.md`): each deleted
+  once it is 30 days old, all within 31 days.
 - **Bucket lock:** for its first 30 days no copy can be
   [overwritten or deleted](https://developers.cloudflare.com/r2/buckets/bucket-locks/),
   even with the function's own R2 key. The owner can still remove the lock

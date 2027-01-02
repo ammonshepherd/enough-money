@@ -13,7 +13,14 @@ encrypted before it leaves Supabase. Why it works this way:
   3. It encrypts each file with the public key and uploads it to
      `daily/<date>/`, and to `monthly/<month>/` when that household has no
      copy this month.
-  4. It emails the owner when something failed or the night before has no
+  4. It deletes the copies of budgets that were deleted (v0.79.0), from
+     `daily/` and `monthly/`, once each copy is 30 days old and its lock has
+     ended. It works only from the database's list of deleted budgets
+     (`deleted_households_to_purge`), never from a budget being missing, and
+     takes a budget off the list when its last copy is gone. File names hold
+     only the start of a budget's id: if another budget shares it, nothing is
+     deleted and the owner is emailed.
+  5. It emails the owner when something failed or the night before has no
      copy, and on the 1st with last month's count. Emails and logs hold only
      counts, dates and the start of a household's id.
 - `backup.ts`: the pure parts, unit-tested by `backup.test.ts` with Vitest.
@@ -93,7 +100,8 @@ order by id desc limit 1;
 ```
 
 Merge only when `status_code` is 200, `saved` is the number of households
-and `problems` is empty. The files join that day's `daily/` folder, with the
+and `problems` is empty. `purged` counts deleted budgets' old copies cleaned up
+by that run, usually 0. The files join that day's `daily/` folder, with the
 time (UTC) in their names, and are deleted after 35 days like the others.
 
 ## If the public key is lost

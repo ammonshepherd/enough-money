@@ -11,6 +11,10 @@ Backup files are in three places:
 | `.backups/` in the enough-money folder on the Mac | Before every merge, the newest 5 runs                                          | No        |
 | Your downloads                                    | Files you saved with Manage → Backup                                           | No        |
 
+The copies of a deleted budget go sooner (v0.79.0): each one in R2 is deleted
+once it is 30 days old, so all are gone within 31 days. Until then a budget
+deleted by mistake can still be restored from its newest copy.
+
 For a file that is not encrypted, skip "Open the file" below.
 
 Never paste the private key into a chat, and use a terminal window of your

@@ -23,21 +23,21 @@ It wipes everything about them stored anywhere, except on the owner's Mac.
 
 ## Where a person's data is, and what happens to it
 
-| Where                                                                | Today, if only the sign-in is deleted                   | With this                                                                                                                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Their budgets (Supabase)                                             | **Stay**, with nobody able to open them                 | Deleted at once, or given to someone who shares them                                                                               |
-| Sign-in: email, password, display name, sessions with IP and browser | Deleted                                                 | Deleted at once                                                                                                                    |
-| Leftover sign-in codes (`auth.flow_state`)                           | **Stay**, with the person's id                          | Deleted at once                                                                                                                    |
-| Invites sent to their email                                          | **Stay**                                                | Deleted at once                                                                                                                    |
-| Budgets someone else owns                                            | They leave; the budget stays                            | The same                                                                                                                           |
-| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Each copy deleted the day its 30-day lock ends: all gone within 31 days                                                            |
-| This device: open budget, layout, theme, unsaved plan                | Stay                                                    | Deleted at once                                                                                                                    |
-| Their other devices                                                  | Stay                                                    | Deleted the next time the app opens there and finds them gone                                                                      |
-| Feedback and support emails (owner's inbox)                          | Stay                                                    | Deleted by the owner, whom an email reminds                                                                                        |
-| Bird (sends the emails)                                              | Expire by themselves                                    | The same: email content and traffic data after 72 hours, by [its terms](https://bird.com/legal/dpa). Usage records may stay longer |
-| Supabase's logs                                                      | [1 day](https://supabase.com/docs/guides/platform/logs) | The same                                                                                                                           |
-| The owner's Mac (`.backups/`)                                        | Until 5 newer runs replace them                         | The same                                                                                                                           |
-| Backup files the person saved                                        | Stay                                                    | The same: they are the person's own, and the last screen says so                                                                   |
+| Where                                                                | Today, if only the sign-in is deleted                   | With this                                                                                                                                                               |
+| -------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Their budgets (Supabase)                                             | **Stay**, with nobody able to open them                 | Deleted at once, or given to someone who shares them                                                                                                                    |
+| Sign-in: email, password, display name, sessions with IP and browser | Deleted                                                 | Deleted at once                                                                                                                                                         |
+| Leftover sign-in codes (`auth.flow_state`)                           | **Stay**, with the person's id                          | Deleted at once                                                                                                                                                         |
+| Invites sent to their email                                          | **Stay**                                                | Deleted at once                                                                                                                                                         |
+| Budgets someone else owns                                            | They leave; the budget stays                            | The same                                                                                                                                                                |
+| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Each copy deleted the day its 30-day lock ends: all gone within 31 days                                                                                                 |
+| This device: open budget, layout, theme, unsaved plan                | Stay                                                    | Deleted at once                                                                                                                                                         |
+| Their other devices                                                  | Stay                                                    | Unsaved plans deleted when the sign-in there ends (within an hour of use). Display choices too if the app opens within that hour; otherwise they stay under a random id |
+| Feedback and support emails (owner's inbox)                          | Stay                                                    | Deleted by the owner, whom an email reminds                                                                                                                             |
+| Bird (sends the emails)                                              | Expire by themselves                                    | The same: email content and traffic data after 72 hours, by [its terms](https://bird.com/legal/dpa). Usage records may stay longer                                      |
+| Supabase's logs                                                      | [1 day](https://supabase.com/docs/guides/platform/logs) | The same                                                                                                                                                                |
+| The owner's Mac (`.backups/`)                                        | Until 5 newer runs replace them                         | The same                                                                                                                                                                |
+| Backup files the person saved                                        | Stay                                                    | The same: they are the person's own, and the last screen says so                                                                                                        |
 
 Checked on production: Supabase keeps no sign-in history in the database
 (`auth.audit_log_entries` is empty), and no files are stored in Supabase
@@ -107,12 +107,15 @@ Decided 2027-01-01: A.
 1. Checks the sign-in and the password with Supabase Auth. It is checked here
    and not only in the browser, so an unlocked phone is not enough.
 2. Calls one SQL function that, all or nothing, deletes or hands over the
-   budgets, and removes memberships, invites and leftover codes.
-3. Deletes the sign-in through Supabase Auth's admin API.
-4. Emails the owner.
+   budgets, and removes memberships, invites, leftover codes and the sign-in.
+3. Emails the owner.
 
-If step 3 fails, the person is still signed in, with no budget, and can press
-Delete again. If step 4 fails, the deletion still counts.
+If step 2 fails, nothing has changed. If step 3 fails, the deletion still
+counts.
+
+Changed while building: the sign-in was to be deleted afterwards through
+Supabase Auth's admin API. In the same database step, nobody can be left half
+deleted.
 
 **Database (one migration, no existing rows change)**
 
@@ -150,6 +153,9 @@ message kept about them.
   rules.
 - Clearing a device removes every saved setting with the person's id, and the
   unsaved plan draft. Sign out keeps today's behaviour.
+- Another device can't tell a deleted account from any other ended sign-in
+  once its token has run out, so then it forgets only unsaved plans, which
+  hold amounts (found while building).
 - After a deletion, a token on another device works for up to an hour, but it
   reaches nothing: Row Level Security finds no budget for it.
 

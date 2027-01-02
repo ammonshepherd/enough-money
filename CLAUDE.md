@@ -85,14 +85,17 @@ always describes the app as of that version (including §9, not built yet).
   holds the Bird key and addresses as function secrets. The browser never
   calls Bird. `invite-household-member` (v0.60.0, deployed by hand, README
   there) uses the project's own secret key, which Supabase gives every
-  function; it never reaches the browser.
+  function; it never reaches the browser. `delete-account` (v0.79.0, deployed
+  by hand, README there) uses it too, and emails the owner through Bird.
 - Nightly backups (after v0.72.0, `docs/proposals/nightly-backups.md`): the
   `nightly-backup` Edge Function (deployed by hand, README there), started
   by the database's timer, saves every household to a private Cloudflare
   R2 bucket, encrypted before it leaves Supabase. Only the owner has the
   private key that opens the files: never ask for it, print it or store
   it. On in production since 2026-12-25. They don't replace the backups
-  before a merge (Development process). When the owner asks how to check or
+  before a merge (Development process). A deleted budget's copies are
+  deleted as their 30-day bucket lock ends, all within 31 days (v0.79.0), only
+  from the list the database keeps (`private.deleted_households`). When the owner asks how to check or
   restore a backup, give the full steps from `docs/backups.md` in chat.
 
 ## Architecture: keep MVC
@@ -803,6 +806,17 @@ non-card budget balances − all envelope money (P included)`.
   user's own (v0.77.0; their own had to be empty and was deleted before). No data
   is ever merged, and membership changes no budget math. Backup carries
   neither members nor invites.
+- Delete account (decided in v0.79.0, `docs/proposals/delete-account.md`,
+  `src/models/deleteAccount.ts`; no budget math): Manage → Account Info, or
+  Name your budget without one. The person types the name of each budget that
+  is deleted and their password; for each shared budget they own they choose
+  to give it to a member or delete it for everyone, nothing chosen
+  beforehand; other people's budgets they only leave. Everything in the
+  database goes at once, in one transaction (`delete_account_data`, sign-in
+  included), with no undo; backup copies within 31 days. A new table or
+  outside service that holds anything about a person must be covered by it.
+  Supabase Auth's setting to write audit logs to the database stays off,
+  since that table would outlive the person.
 - A card payment the cover prompt cannot cover is never suggested as Uncategorized
   (that would hide the cash it spent): assign or add income first.
 
@@ -837,7 +851,7 @@ writes go through SQL functions (`create_household`, `create_budget`, `delete_bu
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transaction`, `delete_transactions`,
 `move_transactions`, `redate_transactions`, `remove_setup_account`, `set_transactions_envelope`, `set_transactions_payee`, `merge_transactions`, `finish_statement`, `undo_statement`, `rename_payee`, `merge_payees`, `reorder_category_groups`, `reorder_categories`,
-`export_backup`, `restore_backup`, `nightly_backup_export` (service role only), and the household people functions
+`export_backup`, `restore_backup`, `nightly_backup_export`, `delete_account_data`, `deleted_households_to_purge` and `forget_deleted_household` (service role only), and the household people functions
 `invite_household_member`, `cancel_household_invite`, `household_people`,
 `my_household_invites`, `accept_household_invite`,
 `decline_household_invite`, `remove_household_member`, `leave_household`,
