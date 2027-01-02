@@ -1,6 +1,7 @@
 # Proposal: delete your account and everything in it
 
-Status: **waiting for the owner's approval, with one open question.** Written
+Status: **both questions decided 2027-01-01, waiting for the owner's go-ahead to
+build.** Written
 2027-01-02 against v0.77.0.
 
 Picture (made-up people): `docs/mockups/delete-account.png`.
@@ -30,7 +31,7 @@ It wipes everything about them stored anywhere, except on the owner's Mac.
 | Leftover sign-in codes (`auth.flow_state`)                           | **Stay**, with the person's id                          | Deleted at once                                                                                                                    |
 | Invites sent to their email                                          | **Stay**                                                | Deleted at once                                                                                                                    |
 | Budgets someone else owns                                            | They leave; the budget stays                            | The same                                                                                                                           |
-| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Question 1                                                                                                                         |
+| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Each copy deleted the day its 30-day lock ends: all gone within 31 days                                                            |
 | This device: open budget, layout, theme, unsaved plan                | Stay                                                    | Deleted at once                                                                                                                    |
 | Their other devices                                                  | Stay                                                    | Deleted the next time the app opens there and finds them gone                                                                      |
 | Feedback and support emails (owner's inbox)                          | Stay                                                    | Deleted by the owner, whom an email reminds                                                                                        |
@@ -64,9 +65,11 @@ a deletion.
 
 They can come back later only if invited again, as a new person.
 
-## Open questions
+## Decided
 
 ### 1. How fast should the backups go?
+
+Decided 2027-01-01: A.
 
 The lock is there so that nobody, not even someone who steals the function's
 key, can destroy the backups. So nothing can delete a copy in its first 30
@@ -74,7 +77,7 @@ days without weakening that.
 
 | Option                                                           | Everything gone within | What it costs                                                                     |
 | ---------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| **A. Keep the 30-day lock, delete each copy the day it unlocks** | **31 days**            | **Nothing. Recommended**                                                          |
+| **A. Keep the 30-day lock, delete each copy the day it unlocks** | **31 days**            | **Nothing**                                                                       |
 | B. Shorten the lock to 7 days, then the same                     | 8 days                 | An attack or a bad bug not noticed for a week could cost every budget its backups |
 | C. Remove the lock and delete the copies at once                 | The same day           | A stolen key could delete every budget's backups                                  |
 | D. Change nothing                                                | 366 days               | Not what was asked for                                                            |
