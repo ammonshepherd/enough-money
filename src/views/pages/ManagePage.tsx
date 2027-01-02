@@ -1,6 +1,7 @@
 import { useState, type JSX } from "react";
 import { useAsyncAction } from "../../controllers/useAsyncAction";
 import type { Budget } from "../../controllers/useBudget";
+import type { DeleteAccount } from "../../controllers/useDeleteAccount";
 import { APP_VERSION } from "../../models/appInfo";
 import type { InstallHelp } from "../../models/installHelp";
 import { manageHref, type ManageSection } from "../../models/routes";
@@ -56,6 +57,7 @@ interface PageProps {
   installHelp: InstallHelp;
   /** On a phone, closes the option's sheet (pages that finish, like Budgets, call it). */
   closeSheet?: () => void;
+  onDeleteAccount: DeleteAccount;
 }
 
 interface Option {
@@ -225,6 +227,7 @@ export function ManagePage({
   email,
   displayName,
   onSignOut,
+  onDeleteAccount,
   desktop = false,
   section = null,
   install,
@@ -237,6 +240,7 @@ export function ManagePage({
   email: string;
   displayName: string;
   onSignOut: () => Promise<void>;
+  onDeleteAccount: DeleteAccount;
   desktop?: boolean;
   /** The open option, from the URL; null shows only the list. */
   section?: ManageSection | null;
@@ -246,7 +250,17 @@ export function ManagePage({
   const signOut = useAsyncAction(onSignOut);
   const shown = section ?? (desktop ? "groups" : null);
   const option = OPTIONS.find((o) => o.section === shown) ?? null;
-  const pageProps = { budget, data, budgets, userId, email, displayName, install, installHelp };
+  const pageProps = {
+    budget,
+    data,
+    budgets,
+    userId,
+    email,
+    displayName,
+    onDeleteAccount,
+    install,
+    installHelp,
+  };
 
   // Whether the open sheet was opened from the list here: closing it then
   // goes Back (so Back does not reopen it). Opened by a link from elsewhere

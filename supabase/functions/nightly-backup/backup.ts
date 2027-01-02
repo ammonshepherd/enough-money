@@ -11,6 +11,14 @@ export interface HouseholdBackup {
   backup: unknown;
 }
 
+/** A deleted budget that may still have copies, from `deleted_households_to_purge`. */
+export interface DeletedHousehold {
+  household_id: string;
+  deleted_at: string;
+  /** A living budget's copies carry the same name, so none may be deleted. */
+  name_shared: boolean;
+}
+
 /** What a run needs from outside: the bucket, the encryption and the clock. */
 export interface BackupTools {
   now: Date;
@@ -21,6 +29,14 @@ export interface BackupTools {
   listFolders: (prefix: string) => Promise<string[]>;
   /** The names of the files under a prefix. */
   listFiles: (prefix: string) => Promise<string[]>;
+  /** Every file under a prefix, in its folders too. */
+  listAllFiles: (prefix: string) => Promise<string[]>;
+  /** Deletes one file; throws when it can't (the bucket lock refuses a young one). */
+  remove: (key: string) => Promise<void>;
+  /** The deleted budgets whose copies are still to go. */
+  deletedHouseholds: () => Promise<readonly DeletedHousehold[]>;
+  /** Takes one off that list: its last copy is gone. */
+  forget: (householdId: string) => Promise<void>;
 }
 
 export interface BackupResult {
@@ -28,13 +44,23 @@ export interface BackupResult {
   saved: number;
   /** Monthly copies saved tonight: 0 once the month has them all. */
   savedMonthly: number;
+  /** Copies of deleted budgets deleted tonight. */
+  purged: number;
   /** What went wrong, in words for the owner; empty when all is well. */
   problems: string[];
   /** The monthly summary, on the 1st only. */
   report: string | null;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * How old a deleted budget's copy must be to be deleted: the bucket lock's
+ * 30 days, and an hour more because a run's files arrive a little after the
+ * time in their names. So the last copy goes on the 31st night at the latest.
+ */
+const LOCKED_MS = 30 * DAY_MS + HOUR_MS;
 
 /** The date in UTC, "2026-12-25". */
 export const dayOf = (date: Date) => date.toISOString().slice(0, 10);
@@ -58,17 +84,98 @@ function tagValues(xml: string, tag: string): string[] {
   return [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g"))].map((m) => m[1] ?? "");
 }
 
-/** The files and folders in an S3 "list objects" answer (XML). */
-export function readListing(xml: string): { files: string[]; folders: string[] } {
+export interface ListingPage {
+  files: string[];
+  folders: string[];
+  /** Asks for the next page; null on the last. */
+  next: string | null;
+}
+
+/** One page (up to 1,000 names) of an S3 "list objects" answer (XML). */
+export function readListing(xml: string): ListingPage {
   if (!xml.includes("<ListBucketResult")) throw new Error("R2 sent an unexpected list");
-  // One page holds 1,000 names. Stopping is safer than judging by part of it.
-  if (tagValues(xml, "IsTruncated")[0] === "true") throw new Error("R2's list is too long to read");
+  const next = tagValues(xml, "NextContinuationToken")[0]?.replaceAll("&amp;", "&") || null;
+  // Stopping is safer than judging by part of a list.
+  if (tagValues(xml, "IsTruncated")[0] === "true" && !next) {
+    throw new Error("R2's list is missing its next page");
+  }
   return {
+    next,
     files: tagValues(xml, "Key"),
     folders: [...xml.matchAll(/<CommonPrefixes>(.*?)<\/CommonPrefixes>/gs)].flatMap((m) =>
       tagValues(m[1] ?? "", "Prefix"),
     ),
   };
+}
+
+/** Every page of a list, put together. `fetchPage` gets the page to ask for, null for the first. */
+export async function readAllPages(
+  fetchPage: (next: string | null) => Promise<ListingPage>,
+): Promise<{ files: string[]; folders: string[] }> {
+  const files: string[] = [];
+  const folders: string[] = [];
+  let next: string | null = null;
+  do {
+    const page: ListingPage = await fetchPage(next);
+    files.push(...page.files);
+    folders.push(...page.folders);
+    if (page.next !== null && page.next === next) throw new Error("R2 repeated a page of its list");
+    next = page.next;
+  } while (next !== null);
+  return { files, folders };
+}
+
+/** When a copy was made, from its name; null when it isn't a name of ours. */
+export function copyTime(key: string): Date | null {
+  const stamp = /\/enough-money-(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)(\d\d)-[0-9a-f]{8}\.json\.age$/.exec(
+    key,
+  );
+  const time = stamp && new Date(`${stamp[1]}T${stamp[2]}:${stamp[3]}:${stamp[4]}Z`);
+  return time && !Number.isNaN(+time) ? time : null;
+}
+
+/**
+ * Deletes the copies of deleted budgets that are past the bucket lock
+ * (docs/proposals/delete-account.md). Works only from the list of deleted
+ * budgets, never from "this budget is missing", so an emptied database can't
+ * make it delete backups.
+ */
+async function purgeDeleted(tools: BackupTools, problems: string[]): Promise<number> {
+  const { now, listAllFiles, remove, deletedHouseholds, forget } = tools;
+  let purged = 0;
+  try {
+    const deleted = await deletedHouseholds();
+    if (!deleted.length) return 0;
+    const files = [...(await listAllFiles("daily/")), ...(await listAllFiles("monthly/"))];
+    for (const { household_id, deleted_at, name_shared } of deleted) {
+      const copies = files.filter((file) => file.endsWith(`-${shortId(household_id)}.json.age`));
+      if (name_shared && copies.length) {
+        problems.push(
+          `Deleted household ${shortId(household_id)} shares its start with another, so its copies weren't deleted.`,
+        );
+        continue;
+      }
+      try {
+        let left = copies.length;
+        for (const copy of copies) {
+          const made = copyTime(copy);
+          if (!made || +now - +made < LOCKED_MS) continue;
+          await remove(copy);
+          left--;
+          purged++;
+        }
+        // Not in its first day: a run already under way may still add a copy.
+        if (left === 0 && +now - +new Date(deleted_at) > DAY_MS) await forget(household_id);
+      } catch (error) {
+        problems.push(
+          `Deleted household ${shortId(household_id)} still has old copies (${reason(error)}).`,
+        );
+      }
+    }
+  } catch (error) {
+    problems.push(`The copies of deleted households couldn't be checked (${reason(error)}).`);
+  }
+  return purged;
 }
 
 /** The nights of the month before `now`, and which of them have a copy. */
@@ -93,7 +200,8 @@ export function monthlyReport(nights: ReadonlySet<string>, now: Date): string {
  * `daily/<date>/`, and under `monthly/<month>/` when this month has no copy
  * of it yet (so a failed 1st is made up the next night). One household
  * failing doesn't stop the others. Also reports a missing previous night,
- * which a run that never started could not report itself.
+ * which a run that never started could not report itself. Last, the copies
+ * of deleted budgets that are old enough go.
  */
 export async function runBackup(
   households: readonly HouseholdBackup[],
@@ -140,9 +248,11 @@ export async function runBackup(
   if (hasEarlier && !nights.has(yesterday)) {
     problems.push(`The night before (${yesterday}) has no backup.`);
   }
+  const purged = await purgeDeleted(tools, problems);
   return {
     saved,
     savedMonthly,
+    purged,
     problems,
     report: now.getUTCDate() === 1 && nights ? monthlyReport(nights, now) : null,
   };
