@@ -14,23 +14,24 @@ transaction can be blocked even though the money is there, in two places.
 
 ## Example
 
-Gifts left $50.00 over in November. December released that $50.00 from Saved
-and has spent $20.00 of it. Now a $50.00 gift bought in November is entered.
+Gifts had $50.00 left in November. It was carried into December as Saved, and
+December moved it from Saved into Remaining and has spent $20.00 of it. Now a
+$50.00 gift bought in November is entered, so November needs its $50.00 back.
 
-- December still holds $30.00 of what it released, so $30.00 of the release
-  can be undone. The other $20.00 is spent and needs money from elsewhere.
-- **Today** the undo isn't offered, because it can't cover all $50.00.
+- December still has $30.00 of that money, unspent. It can go back.
+- The other $20.00 is spent, so it must come from somewhere else.
+- **Today** the $30.00 isn't offered, because it can't cover all $50.00.
   Available to Assign or one other envelope must have the whole $50.00.
   With $12.00 Available to Assign, $15.00 in Clothes and $9.50 in Gas, the
   prompt says there isn't enough money.
-- **Proposed:** undo $30.00, then $12.00 from Available to Assign, then
-  $8.00 from Clothes.
+- **Proposed:** take $30.00 from Gifts in December, $12.00 from Available to
+  Assign and $8.00 from Clothes.
 
 ## The rule
 
-1. **The undo can cover part.** Each later month undoes as much of its
-   release as it released and still has unspent. Only what the undo can't
-   reach needs other money.
+1. **Unspent money in a later month can cover part.** Each later month gives
+   back what it released from Saved and still has unspent (the code calls this
+   undoing the release). Only what is already spent needs other money.
 2. **Any place can cover part.** Available to Assign and every envelope with
    something to give can be chosen. Each gives what it has, up to what is
    still short, and the prompt asks for the rest.
@@ -43,7 +44,8 @@ What stays the same:
   uses its own Saved first (v0.64.0).
 - Available to Assign covering everything leaves Saved alone; otherwise this
   envelope's Saved is released first.
-- When one place can cover everything, the prompt looks and starts as today.
+- When one place can cover everything, the prompt opens with the same choice as
+  today, on one line.
 - Selected rows changed together still never prompt (a batch is refused).
 
 ### The math
@@ -69,10 +71,16 @@ enough, and it matched today's undo wherever today's is offered.
 
 ## The prompt
 
-- It stays a numbered list. Each line names a place and how much it gives.
-  While money is still short, another line follows: "Then cover $20.00 from".
+- **No "undo" or "release".** The later month is named like any other place:
+  "Gifts in December". This also replaces today's "Undo $X of December's
+  release from Saved". The line above says why: "The $50.00 Gifts had left in
+  November was carried into December. $20.00 of it is spent and $30.00 is
+  still there."
+- **Each line's label is what that place gives**, never what is still short:
+  "Take $12.00 from Available to Assign", then "Take $8.00 from Clothes".
+  Under the lines: "Covers all $50.00", or "$8.00 still to cover".
 - It opens filled in, so usually one tap on Cover and save is enough:
-  1. the undo, when there is one (it uses no money);
+  1. the same envelope in the later month, when it has unspent money;
   2. Available to Assign, when it covers all that is left;
   3. else the first envelope that covers all that is left;
   4. else all of Available to Assign, then 3 again for the rest.
@@ -80,21 +88,19 @@ enough, and it matched today's undo wherever today's is offered.
   If no single envelope covers what is then left, the next line stays empty
   for the user to choose, and Cover and save waits.
 
-- The undo's label is shortened to "Undo Dec release" so that its amount fits
-  beside it on a phone, as on every line.
 - Changing a line works out the lines after it again. Choosing a place that
   covers everything removes them.
-- The list shows places that cover everything left first, then the others
-  with "$12.00, covers part". A place already used is not listed again.
+- The list shows what each place has ("has $12.00"), those that cover
+  everything left first. A place already used is not listed again.
 - "There isn't enough money" shows only when all the places together can't
   cover it.
 
 ## Choices
 
-- **A. Undo plus any places (recommended).** The rule above. The extra lines
+- **A. As many places as it takes (recommended).** The rule above. The extra lines
   appear only when one place isn't enough.
-- **B. Undo plus one place.** At most one place after the undo, and it must
-  cover all the rest. Shorter, but the example stays blocked: no single place
+- **B. The later month plus one place.** That one place must cover all the
+  rest. Shorter, but the example stays blocked: no single place
   has $20.00. Two small envelopes still can't share a cover either.
 - **C. Leave it.** Money is first moved by hand with Move money, then the
   transaction is saved.
