@@ -41,7 +41,7 @@ test("budget: the page, its top and its envelopes", async ({ page }) => {
   await shot(page, "debt", 420);
   await page.mouse.wheel(0, 420);
   await shot(page, "envelopes");
-  // The Everyday group alone: its envelopes' sparkling Saved pills.
+  // The Everyday group alone: its envelopes' Saved, with the gold star.
   const everyday = page.getByRole("region", { name: "Everyday" });
   await everyday.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
