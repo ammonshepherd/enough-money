@@ -14,8 +14,8 @@
  * ask when an agent runs it; its `--read-only` mode may not call
  * export_backup. The statement below only reads, so `--yes` answers for it.
  *
- * Restore: Manage → Restore from a backup in an empty household, choosing
- * that household's file.
+ * Restore: Manage → Restore from Backup, choosing that household's file,
+ * which makes a new budget from it (v0.77.0).
  * Run: npm run backup
  */
 import { execFileSync } from "node:child_process";

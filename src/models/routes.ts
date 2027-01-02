@@ -75,14 +75,14 @@ export function routeHref(route: Route, month: Month): string {
 
 /**
  * The pages listed on Manage, each at its own address ("#manage/tags"),
- * in the list's order (v0.52.0). "groups" is Envelopes; "household" opens
- * the household's rename sheet over the list.
+ * in the list's order (v0.52.0). "groups" is Envelopes; "restore" opens
+ * New budget on its backup file choice.
  */
 export const MANAGE_SECTIONS = [
   "appearance",
   "install",
   "account",
-  "household",
+  "budgets",
   "groups",
   "plan",
   "backup",
@@ -95,10 +95,14 @@ export const MANAGE_SECTIONS = [
   "feedback",
 ] as const;
 
-/** Pages merged into another (v0.52.0): Change password and email are on Account Info. */
+/**
+ * Pages renamed or merged into another: Change password and email are on
+ * Account Info (v0.52.0), and Household became Budgets (v0.77.0).
+ */
 const MERGED_SECTIONS: Record<string, ManageSection> = {
   password: "account",
   email: "account",
+  household: "budgets",
 };
 
 export type ManageSection = (typeof MANAGE_SECTIONS)[number];

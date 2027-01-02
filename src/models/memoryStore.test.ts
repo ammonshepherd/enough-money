@@ -23,7 +23,7 @@ function groupedNames(data: BudgetData): string[] {
 async function setUp() {
   const store = createMemoryStore();
   await store.signIn("test@example.com", "password123");
-  await store.createHousehold("Home");
+  await store.createBudget({ name: "Home" });
   let data = (await store.load())!;
   const householdId = data.household.id;
   const opening = { openingBalance: 100_000, openingDate: "2026-10-01" };
@@ -335,7 +335,7 @@ describe("memory store backup", () => {
     return { store, householdId };
   }
 
-  it("restores an export exactly into an empty household", async () => {
+  it("restores an export exactly into a new budget", async () => {
     const { store, householdId } = await richHousehold();
     const backup = await store.exportBackup(householdId);
     expect(backup.transactions.some((t) => t.reconciled)).toBe(true);
@@ -343,13 +343,18 @@ describe("memory store backup", () => {
 
     const other = createMemoryStore();
     await other.signIn("new@example.com", "password123");
-    await other.createHousehold("New");
-    const target = (await other.load())!.household.id;
-    await other.restoreBackup(target, JSON.parse(JSON.stringify(backup)) as Backup);
+    const first = await other.createBudget({ name: "First" });
+    const target = await other.createBudget({
+      name: "Restored",
+      backup: JSON.parse(JSON.stringify(backup)) as Backup,
+    });
 
     const restored = await other.exportBackup(target);
-    expect(restored.household.name).toBe("Home");
-    expect(canonical(restored)).toEqual(canonical(backup));
+    expect(restored.household.name).toBe("Restored");
+    expect((await other.load(target))!.household.setupStep).toBe("done");
+    // The budget already there keeps its starter envelopes and nothing else.
+    expect((await other.load(first))!.accounts).toEqual([]);
+    expect(canonical(restored)).toEqual(canonical({ ...backup, household: { name: "Restored" } }));
     // Fresh ids: nothing shares an id with the original.
     expect(restored.accounts.map((a) => a.id)).not.toContain(backup.accounts[0]!.id);
   });
@@ -357,7 +362,7 @@ describe("memory store backup", () => {
   it("starts every new budget with the starter envelopes, which a restore replaces", async () => {
     const store = createMemoryStore();
     await store.signIn("new@example.com", "password123");
-    await store.createHousehold("New");
+    await store.createBudget({ name: "New" });
     const fresh = (await store.load())!;
     expect(groupedNames(fresh)).toEqual([
       "Monthly: Rent/Mortgage, Utilities, Phone",
@@ -370,24 +375,9 @@ describe("memory store backup", () => {
     // A budget made as before v0.70.0 (the UI tests' em.memory.bare).
     const older = createMemoryStore({ newBudgetSetup: false });
     await older.signIn("old@example.com", "password123");
-    await older.createHousehold("Old");
+    await older.createBudget({ name: "Old" });
     const old = (await older.load())!;
     expect([old.household.setupStep, old.groups.length]).toEqual(["done", 0]);
-    // Envelopes alone still count as empty: a restore deletes them first.
-    const { store: source, householdId } = await richHousehold();
-    const backup = await source.exportBackup(householdId);
-    await store.restoreBackup(fresh.household.id, JSON.parse(JSON.stringify(backup)) as Backup);
-    const restored = (await store.load())!;
-    expect(restored.groups).toHaveLength(backup.category_groups.length);
-    expect(restored.envelopes).toHaveLength(backup.categories.length);
-  });
-
-  it("refuses to restore into a household that has data", async () => {
-    const { store, householdId } = await richHousehold();
-    const backup = await store.exportBackup(householdId);
-    await expect(store.restoreBackup(householdId, backup)).rejects.toThrow(
-      "only be restored into an empty household",
-    );
   });
 
   it("refuses a broken file without changing anything", async () => {
@@ -396,9 +386,8 @@ describe("memory store backup", () => {
     backup.transaction_allocations[0]!.amount += 1;
     const other = createMemoryStore();
     await other.signIn("new@example.com", "password123");
-    await other.createHousehold("New");
-    await expect(other.restoreBackup("", backup)).rejects.toThrow(UserFacingError);
-    expect((await other.load())!.accounts).toEqual([]);
+    await expect(other.createBudget({ name: "New", backup })).rejects.toThrow(UserFacingError);
+    expect(await other.listBudgets()).toEqual([]);
   });
 });
 

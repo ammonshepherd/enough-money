@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryStore } from "./memoryStore";
 import {
+  BUDGET_MESSAGES,
   checkInvite,
   cleanInviteEmail,
   INVITE_MESSAGES,
   inviteSentMessage,
-  JOIN_MESSAGES,
+  MAX_BUDGETS,
   MAX_HOUSEHOLD_PEOPLE,
   placesLeft,
+  sharedText,
   sortMembers,
   type HouseholdPeople,
 } from "./household";
@@ -69,7 +71,7 @@ describe("memory store invites", () => {
   it("invites, cancels and counts places like the database", async () => {
     const store = createMemoryStore();
     await store.signIn("owner@example.com", "password123");
-    await store.createHousehold("Home");
+    await store.createBudget({ name: "Home" });
     const householdId = (await store.load())!.household.id;
     expect(await store.inviteMember(householdId, "Sam@example.com")).toBe("emailed");
     expect(await store.inviteMember(householdId, "taken@example.com")).toBe("existingAccount");
@@ -82,34 +84,65 @@ describe("memory store invites", () => {
     expect((await store.loadPeople(householdId)).invites).toHaveLength(1);
   });
 
-  it("joins only from an empty household (envelopes don't count), then can leave", async () => {
+  it("joins next to the user's own budget, then can leave", async () => {
     const store = createMemoryStore();
     await store.signIn("Joiner@example.com", "password123");
-    await store.createHousehold("Mine");
-    const mine = (await store.load())!.household.id;
-    // The starter envelopes and an Expected income don't block it (v0.70.0);
-    // a tag does.
-    await store.setExpectedIncome(mine, "2030-01", 100_000);
-    const tag = await store.addTag(mine, { name: "Trip", color: "red" });
+    const mine = await store.createBudget({ name: "Mine" });
+    await store.addTag(mine, { name: "Trip", color: "red" });
     const invite = (await store.incomingInvites())[0]!;
     expect(invite).toMatchObject({ householdName: "The Parkers", invitedBy: "pat@example.com" });
-    await expect(store.acceptInvite(invite.id)).rejects.toThrow(JOIN_MESSAGES.notEmpty);
 
-    await store.deleteTag(tag);
-    await store.acceptInvite(invite.id);
-    const joined = (await store.load())!;
-    expect(joined.household.name).toBe("The Parkers");
-    const { members } = await store.loadPeople(joined.household.id);
+    const joined = await store.acceptInvite(invite.id);
+    expect(await store.listBudgets()).toEqual([
+      { id: joined, name: "The Parkers", role: "member", people: 2 },
+      { id: mine, name: "Mine", role: "owner", people: 1 },
+    ]);
+    const { members } = await store.loadPeople(joined);
     expect(members.map((m) => [m.email, m.role])).toEqual([
       ["pat@example.com", "owner"],
       ["Joiner@example.com", "member"],
     ]);
     expect(await store.incomingInvites()).toEqual([]);
-    await expect(store.inviteMember(joined.household.id, "x@example.com")).rejects.toThrow(
+    await expect(store.inviteMember(joined, "x@example.com")).rejects.toThrow(
       INVITE_MESSAGES.notOwner,
     );
+    await expect(store.deleteBudget(joined)).rejects.toThrow(BUDGET_MESSAGES.notOwner);
 
-    await store.leaveHousehold(joined.household.id);
-    expect(await store.load()).toBeNull();
+    await store.leaveHousehold(joined);
+    expect(await store.load(joined)).toBeNull();
+    expect((await store.load())!.household.id).toBe(mine);
+    expect((await store.load())!.tags).toHaveLength(1);
   });
+
+  it(`stops at ${MAX_BUDGETS} budgets, joined ones counting`, async () => {
+    const store = createMemoryStore();
+    await store.signIn("joiner@example.com", "password123");
+    for (let n = 1; n <= MAX_BUDGETS; n++) await store.createBudget({ name: `Budget ${n}` });
+    await expect(store.createBudget({ name: "One more" })).rejects.toThrow(BUDGET_MESSAGES.tooMany);
+    const invite = (await store.incomingInvites())[0]!;
+    await expect(store.acceptInvite(invite.id)).rejects.toThrow(BUDGET_MESSAGES.tooMany);
+    expect(await store.incomingInvites()).toHaveLength(1);
+  });
+
+  it("brings the other people along, as members", async () => {
+    const store = createMemoryStore();
+    await store.signIn("joiner@example.com", "password123");
+    const shared = await store.acceptInvite((await store.incomingInvites())[0]!.id);
+    const mine = await store.createBudget({ name: "Ours", peopleOf: shared });
+    expect((await store.loadPeople(mine)).members.map((m) => [m.email, m.role])).toEqual([
+      ["joiner@example.com", "owner"],
+      ["pat@example.com", "member"],
+    ]);
+    await expect(store.createBudget({ name: "X", peopleOf: "someone-else" })).rejects.toThrow(
+      BUDGET_MESSAGES.notMember,
+    );
+  });
+});
+
+it("says who a budget is shared with, the user left out", () => {
+  expect([1, 2, 4].map(sharedText)).toEqual([
+    "Only you",
+    "Shared with 1 person",
+    "Shared with 3 people",
+  ]);
 });

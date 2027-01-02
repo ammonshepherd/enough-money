@@ -7,7 +7,13 @@ import type { Backup } from "./backup";
 import type { DueRule } from "./dueDates";
 import type { EmailLink } from "./emailLink";
 import type { EnvelopePlanRow, PlannedAmount } from "./envelopePlan";
-import type { HouseholdPeople, IncomingInvite, InviteOutcome } from "./household";
+import type {
+  BudgetSummary,
+  HouseholdPeople,
+  IncomingInvite,
+  InviteOutcome,
+  NewBudget,
+} from "./household";
 import type { Cents } from "./money";
 import type { Month } from "./month";
 import type { ImportedTransaction, ImportFormat } from "./transactionImport";
@@ -107,10 +113,23 @@ export interface DataStore {
   /** Emails a Reset password link. Says nothing about whether the account exists. */
   sendPasswordReset(email: string): Promise<void>;
 
-  /** The signed-in user's whole budget, or null if they have no household yet. */
-  load(): Promise<BudgetData | null>;
-  createHousehold(name: string): Promise<void>;
-  /** Renames the household (1–100 characters once trimmed; Manage → the household's pencil). */
+  /** The signed-in user's budgets, newest first (v0.77.0); none before they have one. */
+  listBudgets(): Promise<BudgetSummary[]>;
+  /**
+   * One whole budget, and nothing of any other: null when the user isn't in
+   * it (deleted, or they were removed). Without an id, their newest budget,
+   * or null when they have none.
+   */
+  load(householdId?: string): Promise<BudgetData | null>;
+  /**
+   * Makes a budget the user owns, all or nothing, and resolves to its id.
+   * Every row from a backup gets a fresh id. Rejects a file that breaks any
+   * database rule.
+   */
+  createBudget(budget: NewBudget): Promise<string>;
+  /** The owner deletes a budget with everything in it, for everyone. */
+  deleteBudget(householdId: string): Promise<void>;
+  /** Renames the budget (1–100 characters once trimmed; Manage → Budgets). */
   renameHousehold(householdId: string, name: string): Promise<void>;
   /** Moves the budget's one-time setup on (v0.70.0, see setup.ts). */
   setSetupStep(householdId: string, step: SetupStep): Promise<void>;
@@ -128,15 +147,12 @@ export interface DataStore {
   cancelInvite(inviteId: string): Promise<void>;
   /** The owner takes a member (never the owner) out of the household. */
   removeMember(householdId: string, userId: string): Promise<void>;
-  /** A member (not the owner) leaves; afterwards they have no household. */
+  /** A member (not the owner) leaves. */
   leaveHousehold(householdId: string): Promise<void>;
   /** Invites to the signed-in user's email, oldest first. */
   incomingInvites(): Promise<IncomingInvite[]>;
-  /**
-   * Joins the invite's household as a member. The user's own household, if
-   * any, must hold no budget and nobody else (JOIN_MESSAGES); it is deleted.
-   */
-  acceptInvite(inviteId: string): Promise<void>;
+  /** Joins the invite's budget as a member, next to the user's own; resolves to its id. */
+  acceptInvite(inviteId: string): Promise<string>;
   /** Says no to an invite (it is deleted). */
   declineInvite(inviteId: string): Promise<void>;
 
@@ -336,12 +352,6 @@ export interface DataStore {
 
   /** Everything in the household, read as one consistent snapshot (see backup.ts). */
   exportBackup(householdId: string): Promise<Backup>;
-  /**
-   * All or nothing: loads a backup into the household, which must hold no
-   * budget data yet, and renames the household to the backup's name. Every
-   * row gets a fresh id. Rejects a file that breaks any database rule.
-   */
-  restoreBackup(householdId: string, backup: Backup): Promise<void>;
 
   /**
    * Emails the message to the owner (Manage → Send feedback), through the

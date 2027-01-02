@@ -8,11 +8,14 @@ import {
   type IncomingInvite,
 } from "../models/household";
 import type { BudgetData } from "../models/types";
+import { currentMonth } from "../models/month";
+import { routeHref } from "../models/routes";
 import { messageOf } from "./errors";
 import type { Budget } from "./useBudget";
+import { useBudgets } from "./useBudgets";
 
 /**
- * Manage → Household's people: the members and invites, inviting (owner
+ * The open budget's people, on Manage → Budgets: the members and invites, inviting (owner
  * only), cancelling, removing and leaving. Reloaded after every change.
  */
 export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: string) {
@@ -52,7 +55,7 @@ export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: str
 
     /** Resolves to what to tell the owner (an email went out, or not). */
     invite: async (text: string) => {
-      if (!people) throw new Error("Household is not loaded");
+      if (!people) throw new Error("The budget is not loaded");
       const email = checkInvite(people, userId, text);
       try {
         const outcome = await budget.query((store) => store.inviteMember(householdId, email));
@@ -81,21 +84,22 @@ export function useHouseholdPeople(budget: Budget, data: BudgetData, userId: str
       }
     },
 
-    /** Afterwards there is no household: the budget reloads to Create household. */
+    /** Afterwards the newest budget left opens, or Name your budget with none. */
     leave: async () => {
       await budget.query((store) => store.leaveHousehold(householdId));
+      window.location.hash = routeHref("budget", currentMonth());
       await budget.reload();
     },
   };
 }
 
 /**
- * Invites to the signed-in user's email, on Manage → Household and on the
- * Create household page. Joining reloads the budget (now the household
- * joined).
+ * Invites to the signed-in user's email, on Manage → Budgets and on the Name
+ * your budget page. Joining opens the budget joined; the user's own stay.
  */
 export function useIncomingInvites(budget: Budget) {
   const { query } = budget;
+  const { open } = useBudgets(budget, null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
 
   const reload = useCallback(async () => {
@@ -116,9 +120,8 @@ export function useIncomingInvites(budget: Budget) {
 
   return {
     invites,
-    accept: async (inviteId: string) => {
-      await budget.query((store) => store.acceptInvite(inviteId));
-      await budget.reload();
+    accept: async ({ id, householdName }: IncomingInvite) => {
+      await open(await budget.query((store) => store.acceptInvite(id)), `Joined ${householdName}`);
     },
     decline: async (inviteId: string) => {
       try {

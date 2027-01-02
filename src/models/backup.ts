@@ -18,10 +18,9 @@
 import { UserFacingError } from "./dataStore";
 import { dueRuleFrom, isDueDay } from "./dueDates";
 import { goalFrom } from "./goals";
-import { isMonth, monthOf, type Month } from "./month";
+import { formatMonth, isMonth, monthOf, type Month } from "./month";
 import { MAX_PAYEE_NAME, payeeKey } from "./payees";
 import { MAX_TAGS_PER_TRANSACTION, MAX_TAG_NAME, TAG_COLORS, tagKey, type TagColor } from "./tags";
-import type { BudgetData } from "./types";
 
 export const BACKUP_FORMAT = "enough-money-backup";
 /** The format name before v0.59.0 (the app was called Budget Buddy until
@@ -622,53 +621,25 @@ export function summarizeBackup(backup: Backup): BackupSummary {
   };
 }
 
-/**
- * A household can take a restore (or be swapped for an invite) only when it
- * holds no budget beyond its envelopes and groups and what belongs only to
- * them: Planned and Assigned per month, goals, due dates and Expected
- * income. Since v0.70.0 every new budget starts with envelopes
- * (`STARTER_ENVELOPES`), so they don't count; restoring or joining deletes
- * them, after asking (`envelopesToReplace`). Same rule as
- * `private.household_is_empty`.
- */
-export function isEmptyHousehold(data: BudgetData): boolean {
-  return (
-    data.accounts.length === 0 &&
-    data.transactions.length === 0 &&
-    data.incomeRules.length === 0 &&
-    data.tags.length === 0 &&
-    data.payees.length === 0
-  );
-}
+const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
 
-/**
- * What restoring a backup or joining another household would delete from
- * an empty household (v0.70.0): its envelopes and groups. Both zero means
- * nothing to warn about.
- */
-export function envelopesToReplace(data: BudgetData): { groups: number; envelopes: number } {
-  return { groups: data.groups.length, envelopes: data.envelopes.length };
+/** "3 accounts, 40 envelopes, 101 transactions, 1 income rule; August – October 2026" */
+export function describeBackup(summary: BackupSummary): string {
+  const counts = [
+    plural(summary.accounts, "account"),
+    plural(summary.envelopes, "envelope"),
+    plural(summary.transactions, "transaction"),
+    plural(summary.incomeRules, "income rule"),
+  ].join(", ");
+  const { months } = summary;
+  const first = months[0];
+  const last = months[months.length - 1];
+  if (!first || !last) return `${counts}; no months with transactions or plans`;
+  const range =
+    first === last ? formatMonth(first) : `${formatMonth(first)} – ${formatMonth(last)}`;
+  return `${counts}; ${plural(months.length, "month")} with transactions or plans (${range})`;
 }
-
-/**
- * The question asked before a restore or a join deletes an empty
- * household's envelopes and groups (v0.70.0), or null when it has none.
- */
-export function replaceEnvelopesQuestion(
-  data: BudgetData,
-  action: "restore" | "join",
-): string | null {
-  const { groups, envelopes } = envelopesToReplace(data);
-  if (groups === 0 && envelopes === 0) return null;
-  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-  const what = [groups && count(groups, "group"), envelopes && count(envelopes, "envelope")]
-    .filter(Boolean)
-    .join(" and ");
-  const doing = action === "restore" ? "Restoring this backup" : "Joining";
-  return `${doing} deletes this budget’s ${what}, with anything planned in them. Go ahead?`;
-}
-
-export const NOT_EMPTY = "A backup can only be restored into an empty household";
 
 /** "enough-money-backup-2026-10-20.json" */
 export function backupFileName(today: string): string {

@@ -670,11 +670,21 @@ export type Database = {
         Args: { p_invite_id: string }
         Returns: undefined
       }
+      create_budget: {
+        Args: {
+          p_backup?: Json
+          p_name: string
+          p_people_of?: string
+          p_to_assign?: boolean
+        }
+        Returns: string
+      }
       create_household: { Args: { p_name: string }; Returns: string }
       decline_household_invite: {
         Args: { p_invite_id: string }
         Returns: undefined
       }
+      delete_budget: { Args: { p_household_id: string }; Returns: undefined }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
       delete_transactions: { Args: { p_ids: string[] }; Returns: number }
       export_backup: { Args: { p_household_id: string }; Returns: Json }

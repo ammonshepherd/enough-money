@@ -250,7 +250,7 @@ export async function loadSampleData(store: DataStore, now = new Date()): Promis
 
   await store.signIn(SAMPLE_EMAIL, "sample-password");
   await store.setDisplayName("Alex");
-  await store.createHousehold(SAMPLE_HOUSEHOLD);
+  await store.createBudget({ name: SAMPLE_HOUSEHOLD });
   const fresh = async () => {
     const data = await store.load();
     if (!data) throw new Error("The sample household was not created");

@@ -2,13 +2,13 @@
  * Household invites (v0.60.0) in the test database, through the same SQL
  * functions the invite-household-member Edge Function and the app call
  * (the function itself, which sends email, is not called). User A owns
- * Test Household A; user B's household holds a budget, so B cannot join.
+ * Test Household A; B joins it next to their own (v0.77.0), then leaves.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../src/models/database.types";
 import { createSupabaseStore } from "../src/models/supabaseStore";
-import { JOIN_MESSAGES, MAX_HOUSEHOLD_PEOPLE } from "../src/models/household";
+import { INVITE_MESSAGES, MAX_HOUSEHOLD_PEOPLE } from "../src/models/household";
 import { signInAs, skipReason, testEnv } from "./testDb";
 
 type Client = SupabaseClient<Database>;
@@ -43,9 +43,7 @@ describe.skipIf(!!skipReason)("household invites", () => {
     const listed = await a.from("household_invites").select("email");
     expect(listed.data).toEqual([{ email: testEnv.users.b.email.toLowerCase() }]);
     expect((await invite(testEnv.users.b.email)).error?.message).toBe("They are already invited");
-    expect((await invite(testEnv.users.a.email)).error?.message).toBe(
-      "They already belong to this household",
-    );
+    expect((await invite(testEnv.users.a.email)).error?.message).toBe(INVITE_MESSAGES.member);
 
     // B: sees the invite to them, not A's table, people or invites.
     expect((await b.from("household_invites").select("id")).data).toEqual([]);
@@ -64,13 +62,33 @@ describe.skipIf(!!skipReason)("household invites", () => {
         .error?.code,
     ).toBe("42501");
 
-    // B's household holds a budget, so B can't swap it for A's.
+    // B joins next to their own budget, sees both, and can't do the owner's jobs.
     const joined = await b.rpc("accept_household_invite", { p_invite_id: inviteId });
-    expect(joined.error?.message).toBe(JOIN_MESSAGES.notEmpty);
+    expect([joined.error, joined.data]).toEqual([null, householdA]);
+    try {
+      const both = await b.from("households").select("id");
+      expect(both.data!.map((h) => h.id).sort()).toEqual([householdA, householdB].sort());
+      expect((await b.rpc("delete_budget", { p_household_id: householdA })).error?.code).toBe(
+        "42501",
+      );
+      // A new budget of B's with A's people: A is in it, as a member.
+      const ours = await b.rpc("create_budget", { p_name: "Ours", p_people_of: householdA });
+      expect(ours.error).toBeNull();
+      const people = await a.rpc("household_people", { p_household_id: ours.data! });
+      expect(people.data!.map((p) => p.role).sort()).toEqual(["member", "owner"]);
+      expect((await a.rpc("delete_budget", { p_household_id: ours.data! })).error?.code).toBe(
+        "42501",
+      );
+      expect((await b.rpc("delete_budget", { p_household_id: ours.data! })).error).toBeNull();
+    } finally {
+      await b.rpc("leave_household", { p_household_id: householdA });
+    }
     expect((await b.from("households").select("id").single()).data!.id).toBe(householdB);
+    expect((await a.from("household_members").select("user_id")).data).toHaveLength(1);
 
-    // B says no; the invite is gone for A too.
-    expect((await b.rpc("decline_household_invite", { p_invite_id: inviteId })).error).toBeNull();
+    // Invited again, B says no; the invite is gone for A too.
+    const again = (await invite(testEnv.users.b.email)).data!;
+    expect((await b.rpc("decline_household_invite", { p_invite_id: again })).error).toBeNull();
     expect((await a.from("household_invites").select("id")).data).toEqual([]);
   });
 
