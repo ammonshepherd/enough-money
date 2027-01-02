@@ -1,6 +1,6 @@
 # Proposal: delete your account and everything in it
 
-Status: **waiting for the owner's approval, with two open questions.** Written
+Status: **waiting for the owner's approval, with one open question.** Written
 2027-01-02 against v0.77.0.
 
 Picture (made-up people): `docs/mockups/delete-account.png`.
@@ -54,7 +54,8 @@ a deletion.
    - Every budget to be deleted, shared or not, has its own "Type “⟨name⟩” to
      delete it" field, as Delete this budget has (decided 2027-01-01). One
      given away or left needs no typing.
-   - Theirs and shared: question 2.
+   - Theirs and shared: they choose, for each one, to give it to someone who
+     shares it or to delete it for everyone.
    - Someone else's: they leave, and it stays for the others. What they
      entered there stays too, and nothing shows who entered it.
 3. **Their password**, then Delete my account for good, which stays off until
@@ -86,8 +87,10 @@ stay for up to a year.
 
 ### 2. What happens to a shared budget when its owner leaves?
 
+Decided 2027-01-01: A.
+
 - **A. The owner of the budget chooses for each one: give it to someone who
-  shares it, or delete it for everyone. Recommended.** Nothing is chosen
+  shares it, or delete it for everyone.** Nothing is chosen
   beforehand, so it is always a decision. The new owner is told by seeing
   "Owner" in Manage → Budgets.
 - B. It is always deleted for everyone. Simple, but one person's choice can
