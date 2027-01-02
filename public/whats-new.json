@@ -1,4 +1,5 @@
 {
+  "0.78.0": "When an envelope is short, you can now cover it from several places: pick an envelope, enter an amount, and add more until it’s covered.",
   "0.77.0": "You can now have more than one budget: start fresh, copy your accounts and envelopes, or restore a backup. See Manage → Budgets.",
   "0.76.0": "Getting Started on enoughmoney.app is now a full guide with pictures, from setting up to credit cards, bank imports and goals.",
   "0.75.0": "Goals can now come back: set aside or refill an amount every month, or save for a bill that repeats every few months or every year.",
