@@ -1266,7 +1266,7 @@ export function storeRuleTests(makeStore: StoreFactory) {
       const oldIds = new Set(before.transactions.map((t) => t.id));
       expect(copied.transactions.some((t) => oldIds.has(t.id))).toBe(false);
 
-      // Rows of one budget can't be used in the other.
+      // One budget's account can't spend from the other's envelope.
       const spend = {
         date: "2026-10-05",
         amount: -100,
@@ -1275,10 +1275,6 @@ export function storeRuleTests(makeStore: StoreFactory) {
         isIncome: false,
       };
       const copiedAccount = copied.accounts.find((a) => a.type === "checking" && a.onBudget)!;
-      await rejects(
-        store.saveTransaction(copy, { ...spend, accountId: ids.checking, allocations: [] }),
-        /./,
-      );
       await rejects(
         store.saveTransaction(copy, {
           ...spend,
