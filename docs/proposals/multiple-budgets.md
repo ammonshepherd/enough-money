@@ -1,7 +1,7 @@
 # Proposal: more than one budget
 
-Status: **waiting for the owner's approval. Nothing is built.** Written
-2027-01-01 against v0.75.0.
+Status: **approved 2027-01-01 (from scratch, copy and backup file); not built
+yet.** Written 2027-01-01 against v0.75.0.
 
 Picture (made-up figures): `docs/mockups/multiple-budgets.png`.
 
