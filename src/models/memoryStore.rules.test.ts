@@ -6,7 +6,7 @@ describe("memory store follows the database rules", () => {
   storeRuleTests(async () => {
     const store = createMemoryStore();
     await store.signIn("test@example.com", "password123");
-    await store.createHousehold("Home");
+    await store.createBudget({ name: "Home" });
     return store;
   });
 });

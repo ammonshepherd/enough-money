@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collapsedGroupsKey,
+  oldCollapsedGroupsKey,
   loadCollapsedGroups,
   saveCollapsedGroups,
   type KeyValueStorage,
@@ -26,35 +27,44 @@ const throwing: KeyValueStorage = {
 
 describe("collapsed groups", () => {
   it("starts with every group expanded", () => {
-    expect(loadCollapsedGroups(fakeStorage(), "u1")).toEqual([]);
+    expect(loadCollapsedGroups(fakeStorage(), "u1", "h1")).toEqual([]);
   });
 
   it("keeps each user's collapsed group ids under their own key", () => {
     const storage = fakeStorage();
-    saveCollapsedGroups(storage, "u1", ["a"], ["a", "b"]);
-    saveCollapsedGroups(storage, "u2", ["b"], ["a", "b"]);
-    expect(storage.items.get(collapsedGroupsKey("u1"))).toBe('["a"]');
-    expect(loadCollapsedGroups(storage, "u1")).toEqual(["a"]);
-    expect(loadCollapsedGroups(storage, "u2")).toEqual(["b"]);
+    saveCollapsedGroups(storage, "u1", "h1", ["a"], ["a", "b"]);
+    saveCollapsedGroups(storage, "u2", "h1", ["b"], ["a", "b"]);
+    expect(storage.items.get(collapsedGroupsKey("u1", "h1"))).toBe('["a"]');
+    expect(loadCollapsedGroups(storage, "u1", "h1")).toEqual(["a"]);
+    expect(loadCollapsedGroups(storage, "u2", "h1")).toEqual(["b"]);
   });
 
   it("prunes ids of deleted groups when saving", () => {
     const storage = fakeStorage();
-    saveCollapsedGroups(storage, "u1", ["gone", "a", "a"], ["a", "b"]);
-    expect(loadCollapsedGroups(storage, "u1")).toEqual(["a"]);
+    saveCollapsedGroups(storage, "u1", "h1", ["gone", "a", "a"], ["a", "b"]);
+    expect(loadCollapsedGroups(storage, "u1", "h1")).toEqual(["a"]);
   });
 
   it("treats a corrupt value as all expanded", () => {
-    const key = collapsedGroupsKey("u1");
-    expect(loadCollapsedGroups(fakeStorage({ [key]: "{not json" }), "u1")).toEqual([]);
-    expect(loadCollapsedGroups(fakeStorage({ [key]: '{"a":1}' }), "u1")).toEqual([]);
-    expect(loadCollapsedGroups(fakeStorage({ [key]: '["a",3,null]' }), "u1")).toEqual(["a"]);
+    const key = collapsedGroupsKey("u1", "h1");
+    expect(loadCollapsedGroups(fakeStorage({ [key]: "{not json" }), "u1", "h1")).toEqual([]);
+    expect(loadCollapsedGroups(fakeStorage({ [key]: '{"a":1}' }), "u1", "h1")).toEqual([]);
+    expect(loadCollapsedGroups(fakeStorage({ [key]: '["a",3,null]' }), "u1", "h1")).toEqual(["a"]);
   });
 
   it("keeps working when storage is unavailable", () => {
-    expect(loadCollapsedGroups(throwing, "u1")).toEqual([]);
-    expect(() => saveCollapsedGroups(throwing, "u1", ["a"], ["a"])).not.toThrow();
-    expect(loadCollapsedGroups(null, "u1")).toEqual([]);
-    expect(() => saveCollapsedGroups(null, "u1", ["a"], ["a"])).not.toThrow();
+    expect(loadCollapsedGroups(throwing, "u1", "h1")).toEqual([]);
+    expect(() => saveCollapsedGroups(throwing, "u1", "h1", ["a"], ["a"])).not.toThrow();
+    expect(loadCollapsedGroups(null, "u1", "h1")).toEqual([]);
+    expect(() => saveCollapsedGroups(null, "u1", "h1", ["a"], ["a"])).not.toThrow();
+  });
+
+  it("keeps each budget's own, starting from what was saved per user before", () => {
+    const storage = fakeStorage({ [oldCollapsedGroupsKey("u1")]: '["a","b"]' });
+    expect(loadCollapsedGroups(storage, "u1", "h1")).toEqual(["a", "b"]);
+    saveCollapsedGroups(storage, "u1", "h1", ["a"], ["a", "b"]);
+    saveCollapsedGroups(storage, "u1", "h2", ["x"], ["x"]);
+    expect(loadCollapsedGroups(storage, "u1", "h1")).toEqual(["a"]);
+    expect(loadCollapsedGroups(storage, "u1", "h2")).toEqual(["x"]);
   });
 });

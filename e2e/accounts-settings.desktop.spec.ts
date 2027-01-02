@@ -110,13 +110,13 @@ test("Manage keeps its list on the left and opens each option beside it", async 
   await expect(list).toBeVisible();
   await expect(page.locator(".back-link")).toHaveCount(0);
 
-  // Household opens beside the list too; saving says so there.
-  await list.getByRole("link", { name: /^Household/ }).click();
-  const form = page.locator(".manage-detail").getByRole("form", { name: "Rename household" });
-  await form.getByLabel("Household name").fill("The Smiths");
+  // Budgets opens beside the list too; saving says so there.
+  await list.getByRole("link", { name: /^Budgets/ }).click();
+  const form = page.locator(".manage-detail").getByRole("form", { name: "Rename budget" });
+  await form.getByLabel("Budget name").fill("The Smiths");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByRole("status")).toHaveText("The household’s name was saved.");
-  await expect(list.getByRole("link", { name: /^Household/ })).toContainText("The Smiths");
+  await expect(form.getByRole("status")).toHaveText("The budget’s name was saved.");
+  await expect(list.getByRole("link", { name: /^Budgets/ })).toContainText("The Smiths");
 });
 
 test("no page menu on a desktop: sort, order and Sign out stay on the page", async ({ page }) => {

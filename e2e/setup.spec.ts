@@ -192,7 +192,7 @@ test("every setup field shows the app's gold ring while typed in", async ({ page
 
 test("Cancel setup leaves a budget as any new month starts", async ({ page }) => {
   await signInWithHousehold(page, { setup: true });
-  await expect(setupOverlay(page)).toContainText("restoring a backup");
+  await expect(setupOverlay(page)).toContainText("Rather set it up yourself?");
   await cancelSetup(page);
   // The starter envelopes, the usual plan card, and no note to assign.
   await expect(envelope(page, "Groceries")).toBeVisible();

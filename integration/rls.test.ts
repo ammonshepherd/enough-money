@@ -579,6 +579,21 @@ describe.skipIf(!!skipReason)("Row Level Security between test households", () =
               p_user_id: them.userId,
             }),
           ],
+          ["leave_household", me.db.rpc("leave_household", { p_household_id: them.householdId })],
+          ["delete_budget", me.db.rpc("delete_budget", { p_household_id: them.householdId })],
+          [
+            "create_budget (their people)",
+            me.db.rpc("create_budget", { p_name: "Mine", p_people_of: them.householdId }),
+          ],
+          [
+            "move_between_envelopes (out of theirs)",
+            me.db.rpc("move_between_envelopes", {
+              p_from_category_id: them.envelopeId,
+              p_to_category_id: me.envelopeId,
+              p_month: EXTRA_MONTH,
+              p_amount: 1,
+            }),
+          ],
         ];
         for (const [name, call] of calls) expectRefused(name, await call);
       });

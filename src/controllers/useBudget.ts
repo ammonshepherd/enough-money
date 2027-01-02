@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { browserStorage } from "../models/collapsedGroups";
+import { loadCurrentBudget, saveCurrentBudget } from "../models/currentBudget";
 import type { DataStore } from "../models/dataStore";
+import type { BudgetSummary, NewBudget } from "../models/household";
 import type { NoticeLeft } from "../models/notices";
 import type { BudgetData } from "../models/types";
 import { messageOf } from "./errors";
@@ -9,7 +12,8 @@ export type BudgetState =
   | { status: "loading" }
   | { status: "error"; error: string }
   | { status: "noHousehold" }
-  | { status: "ready"; data: BudgetData };
+  /** The open budget, and all of the user's budgets, newest first (it among them). */
+  | { status: "ready"; data: BudgetData; budgets: BudgetSummary[] };
 
 type Notify = (text: string, left?: NoticeLeft | null) => void;
 
@@ -25,11 +29,18 @@ export interface Budget {
     apply: (store: DataStore, data: BudgetData) => Promise<void>,
     predict?: (data: BudgetData) => BudgetData,
   ) => Promise<BudgetData | null>;
-  createHousehold: (name: string) => Promise<void>;
+  /** Makes a budget (v0.77.0) and resolves to its id; it is not opened yet. */
+  createBudget: (budget: NewBudget) => Promise<string>;
+  /** Opens another of the user's budgets on this device, and remembers it. */
+  openBudget: (householdId: string) => Promise<void>;
+  /**
+   * Loads the open budget and the list of budgets again. When the open one
+   * is gone (left or deleted), the newest opens; with none, noHousehold.
+   */
   reload: () => Promise<void>;
   /**
    * Runs something against the store that is not budget data, such as the
-   * household's people (Manage → Household), without reloading the budget.
+   * household's people (Manage → Budgets), without reloading the budget.
    */
   query: <T>(run: (store: DataStore) => Promise<T>) => Promise<T>;
   /** Emails a message to the owner (Manage → Send feedback); changes no data. */
@@ -48,28 +59,58 @@ export interface Budget {
   notify: Notify;
 }
 
-const toState = (data: BudgetData | null): BudgetState =>
-  data ? { status: "ready", data } : { status: "noHousehold" };
+/** The budget with this id, else (gone, or no id) the user's newest, with the list of all. */
+async function loadOpen(store: DataStore, householdId: string | null): Promise<BudgetState> {
+  const [budgets, data] = await Promise.all([
+    store.listBudgets(),
+    householdId === null ? null : store.load(householdId),
+  ]);
+  const newest = budgets[0];
+  const shown = data ?? (newest ? await store.load(newest.id) : null);
+  return shown ? { status: "ready", data: shown, budgets } : { status: "noHousehold" };
+}
 
 /**
- * Loads the signed-in household's budget and applies changes to it. After
- * each change the data is reloaded from the store, so what the pages show is
- * always what was saved.
+ * Loads the signed-in user's open budget (the one last open on this device,
+ * v0.77.0, else the newest) and applies changes to it. After each change the
+ * data is reloaded from the store, so what the pages show is always what was
+ * saved.
  */
-export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
+export function useBudget(store: DataStore, userId: string, notify: Notify = () => {}): Budget {
   const [state, setState] = useState<BudgetState>({ status: "loading" });
+  // The budget to load, and the number of the load asked for last: an
+  // answer to an earlier one is dropped, so a slow reload of one budget
+  // never lands on top of another just opened.
+  const openId = useRef<string | null>(null);
+  const lastLoad = useRef(0);
+
+  // Saved on every load, not only when chosen: a budget someone else shares
+  // later is newer, and must not take this one's place.
+  const remember = useCallback(
+    (householdId: string) => {
+      if (loadCurrentBudget(browserStorage(), userId) !== householdId) {
+        saveCurrentBudget(browserStorage(), userId, householdId);
+      }
+      openId.current = householdId;
+    },
+    [userId],
+  );
 
   /** Loads the data again and shows it; resolves to it, or null if that failed. */
   const refresh = useCallback(async () => {
+    const mine = ++lastLoad.current;
+    let next: BudgetState;
     try {
-      const data = await store.load();
-      setState(toState(data));
-      return data;
+      next = await loadOpen(store, openId.current);
     } catch (error) {
-      setState({ status: "error", error: messageOf(error) });
-      return null;
+      next = { status: "error", error: messageOf(error) };
     }
-  }, [store]);
+    if (mine === lastLoad.current) {
+      if (next.status === "ready") remember(next.data.household.id);
+      setState(next);
+    }
+    return next.status === "ready" ? next.data : null;
+  }, [store, remember]);
   const reload = useCallback(async () => {
     await refresh();
   }, [refresh]);
@@ -77,14 +118,30 @@ export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
   // First load. `active` ignores a result that arrives after unmounting.
   useEffect(() => {
     let active = true;
-    store.load().then(
-      (data) => active && setState(toState(data)),
+    const loads = lastLoad;
+    openId.current = loadCurrentBudget(browserStorage(), userId);
+    const mine = ++loads.current;
+    loadOpen(store, openId.current).then(
+      (next) => {
+        if (!active || mine !== loads.current) return;
+        if (next.status === "ready") remember(next.data.household.id);
+        setState(next);
+      },
       (error: unknown) => active && setState({ status: "error", error: messageOf(error) }),
     );
     return () => {
       active = false;
     };
-  }, [store]);
+  }, [store, userId, remember]);
+
+  const openBudget = useCallback(
+    async (householdId: string) => {
+      remember(householdId);
+      setState({ status: "loading" });
+      await refresh();
+    },
+    [refresh, remember],
+  );
 
   const change = useCallback(
     async (
@@ -92,7 +149,7 @@ export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
       predict?: (data: BudgetData) => BudgetData,
     ) => {
       if (state.status !== "ready") throw new Error("Budget is not loaded");
-      if (predict) setState({ status: "ready", data: predict(state.data) });
+      if (predict) setState({ ...state, data: predict(state.data) });
       try {
         await apply(store, state.data);
       } catch (error) {
@@ -104,12 +161,12 @@ export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
     [store, state, refresh],
   );
 
-  const createHousehold = useCallback(
-    async (name: string) => {
-      await store.createHousehold(requireName(name, "Budget name"));
-      await reload();
+  const createBudget = useCallback(
+    async (budget: NewBudget) => {
+      const name = requireName(budget.name, "Budget name");
+      return store.createBudget({ ...budget, name });
     },
-    [store, reload],
+    [store],
   );
 
   const query = useCallback(<T>(run: (s: DataStore) => Promise<T>) => run(store), [store]);
@@ -142,7 +199,8 @@ export function useBudget(store: DataStore, notify: Notify = () => {}): Budget {
   return {
     state,
     change,
-    createHousehold,
+    createBudget,
+    openBudget,
     reload,
     query,
     sendFeedback,

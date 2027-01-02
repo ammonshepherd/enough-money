@@ -101,7 +101,9 @@ describe("Manage pages", () => {
     expect(manageSection("#manage/nope")).toBeNull();
     expect(manageSection("#budget/groups")).toBeNull();
     expect(manageSection("#manage/account")).toBe("account");
-    expect(manageSection("#manage/household")).toBe("household");
+    expect(manageSection("#manage/budgets")).toBe("budgets");
+    // Named Household before v0.77.0.
+    expect(manageSection("#manage/household")).toBe("budgets");
     expect(manageSection("#manage/about")).toBe("about");
   });
 

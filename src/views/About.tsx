@@ -13,8 +13,8 @@ export function About() {
         waits until its envelope has enough.
       </p>
       <p>
-        Your household’s budget is kept in your account and shared by everyone in the household.
-        Install the app on your phone’s home screen to keep it at hand.
+        Your budget is kept in your account and shared with the people you invite to it. Install the
+        app on your phone’s home screen to keep it at hand.
       </p>
       <p>
         <a href="https://enoughmoney.app/">enoughmoney.app</a> · Version {APP_VERSION}

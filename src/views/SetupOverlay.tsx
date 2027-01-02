@@ -104,10 +104,7 @@ function CancelSetup({ setup }: { setup: Setup }) {
   const cancel = useAsyncAction(setup.cancel);
   return (
     <div className="setup-cancel">
-      <p>
-        Joining someone else’s budget, or restoring a backup? Cancel setup, then go to Manage →
-        Household or Manage → Restore from Backup.
-      </p>
+      <p>Rather set it up yourself? Cancel setup to go straight to the Budget page.</p>
       <button
         className="text-button"
         type="button"

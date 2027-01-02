@@ -1,6 +1,6 @@
 # invite-household-member
 
-The Edge Function behind **Manage → Household → Send invite** (v0.60.0).
+The Edge Function behind **Manage → Budgets → Send invite** (v0.60.0).
 The household's owner invites an email address into the household.
 
 - `index.ts`: the function (Deno).

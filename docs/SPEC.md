@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.76.0.
+Version described: 0.77.0.
 
 ## 1. Purpose
 
@@ -62,9 +62,11 @@ breakpoint and collapsed sidebars).
 `DataStore` (in `dataStore.ts`) is the only way controllers read or write data.
 Two implementations:
 
-- `supabaseStore` — the real one. Loads the whole household at once (`load()`
-  returns `BudgetData`: household, accounts, groups, envelopes, envelope months,
-  transactions with allocations, income rules; each table is read in pages by
+- `supabaseStore` — the real one. Loads one whole household at once
+  (`load(householdId)`; without an id, the user's newest, v0.77.0). Every table
+  is filtered by that id, so two budgets never mix. It returns `BudgetData`:
+  household, accounts, groups, envelopes, envelope months,
+  transactions with allocations, income rules. Each table is read in pages by
   `fetchAll`, since Supabase returns at most 1000 rows per request without
   saying so) and writes through table
   inserts/updates for simple changes and SQL functions for multi-row ones.
@@ -192,8 +194,8 @@ visitors get nothing.
 
 | Table                     | Key columns and rules                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `households`              | name (1–100 chars); `setup_step` ('setup', 'assign' or 'done', default 'done', v0.70.0; see Setup overlay). Created only by `create_household`.                                                                                                                                                                                                                                                                                                                         |
-| `household_members`       | household, user (one household per user), role `owner` (who made it) or `member` (joined by invite, v0.60.0).                                                                                                                                                                                                                                                                                                                                                           |
+| `households`              | name (1–100 chars); `setup_step` ('setup', 'assign' or 'done', default 'done', v0.70.0; see Setup overlay). One budget is one household (the app says "budget", code and database `household`). Created only by `create_household` and `create_budget`.                                                                                                                                                                                                                 |
+| `household_members`       | household, user (each pair once; a user may be in several households since v0.77.0, at most 20, checked by the functions), role `owner` (who made it) or `member` (joined by invite, v0.60.0, or added with `create_budget`).                                                                                                                                                                                                                                           |
 | `accounts`                | name, `type` (`checking`/`credit_card`), `on_budget` (false = a tracking account; only `checking` can be off budget), `opening_balance`, `opening_date`, `closed_at`, `import_format` (JSON, ≤ 8 KB). `type` and `on_budget` never change. Never deleted.                                                                                                                                                                                                               |
 | `category_groups`         | name, `position`. Deletable only when empty.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `categories` (envelopes)  | group, name, `position`, `card_account_id` (set on a card's payment envelope; unique per card), `due_day` (1–31 or null, v0.57.0; display only), and since v0.69.0 `due_repeat`, `due_every`, `due_day2`, `due_on` (how a due date repeats; a `due_day` alone is monthly; `categories_due_rule` checks each kind has exactly its columns). Deletable only with no transactions; deleting removes its months (their Assigned returns to Available to Assign).            |
@@ -218,13 +220,15 @@ has no allocations, is never Income and never a transfer (deferred, v0.34.0).
 Foreign keys that mark something "in use" are deferred `no action`, so deleting
 a whole household cascades but deleting a used account/envelope/group fails.
 
-SQL functions (all `security invoker` except `create_household` and the household people functions, which read Supabase Auth's emails):
+SQL functions (all `security invoker` except `create_household`, `create_budget`, `delete_budget` and the household people functions, which write memberships or read Supabase Auth's emails):
 
 | Function                                                              | Does                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create_household(name)`                                              | Creates a household and makes the caller its owner (refuses a second one), with the starter envelopes and `setup_step` 'setup' (v0.70.0): groups Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General).                                                                                                                                                                                                            |
+| `create_household(name)`                                              | Creates a household and makes the caller its owner (refused when they are in 20 already), with the starter envelopes and `setup_step` 'setup' (v0.70.0): groups Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries, Gas, General).                                                                                                                                                                                             |
+| `create_budget(name, backup, people_of, to_assign)`                   | Makes a budget, all or nothing, and returns its id (v0.77.0). Without `backup`: `create_household`. With one: a new household holding what the file holds (`restore_backup`), named `name`, `setup_step` 'assign' when `to_assign` (a copy), else 'done'. With `people_of` (a household of the caller's), its other members join as members.                                                                                                  |
+| `delete_budget(household)`                                            | The owner deletes a household with everything in it, for everyone (v0.77.0).                                                                                                                                                                                                                                                                                                                                                                  |
 | `adjust_category_month(envelope, month, Δassigned, Δreleased)`        | Adds to (never overwrites) a month's Assigned/Released, creating the row. Either may end up negative (Released since v0.73.0).                                                                                                                                                                                                                                                                                                                |
-| `move_between_envelopes(from, to, month, amount)`                     | Moves Assigned between envelopes in one step.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `move_between_envelopes(from, to, month, amount)`                     | Moves Assigned between two envelopes of one household in one step.                                                                                                                                                                                                                                                                                                                                                                            |
 | `save_transaction(…, allocations, tag_ids, reconciled, on_card_debt)` | Creates/updates one non-transfer transaction and its allocations (≤ 50 lines of `{category_id, amount}`; empty = Uncategorized); turning a transfer side into an ordinary transaction releases the other side. `tag_ids` replaces its tags (null = keep). `reconciled` sets its mark (null = keep; new: off). `on_card_debt` (default false) only on a card purchase with no lines.                                                           |
 | `save_transfer(transfer_id, legs)`                                    | Saves both sides of a transfer (new rows or existing ones, e.g. an imported row being linked); sides the transfer no longer has are released. A side with `reconciled` (true or false) gets that mark, a side without it keeps its own (new: off). A side with `tag_ids` gets those tags; a side without keeps its own.                                                                                                                       |
 | `import_transactions(account, format, rows)`                          | Inserts imported rows (≤ 2000) as `source='csv'`, skipping existing `import_key`s, applies `is_income` (never on cards or tracking accounts); a row with `match_id` gives that typed-in transaction its `import_key` (and `source='csv'`) instead, all or nothing; marks both `reconciled` (§6 step 8); saves the account's `import_format`, returns how many were added or matched.                                                          |
@@ -250,9 +254,9 @@ SQL functions (all `security invoker` except `create_household` and the househol
 | `cancel_household_invite(invite)`                                     | The owner takes an invite back.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `household_people(household)`                                         | The household's members with their emails and roles, owner first (members only).                                                                                                                                                                                                                                                                                                                                                              |
 | `my_household_invites()`                                              | Invites to the signed-in user's email, with the household's name and the inviter's email.                                                                                                                                                                                                                                                                                                                                                     |
-| `accept_household_invite(invite)`                                     | Joins the invite's household as a member. The user's own household, if any, must hold nothing (the tables `restore_backup` checks) and nobody else; it is deleted.                                                                                                                                                                                                                                                                            |
+| `accept_household_invite(invite)`                                     | Joins the invite's household as a member, next to the user's own (v0.77.0; before, their own had to be empty and was deleted). Returns its id.                                                                                                                                                                                                                                                                                                |
 | `decline_household_invite(invite)`                                    | The invited user deletes an invite to them.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `remove_household_member(household, user)`                            | The owner takes a member (never the owner) out; the removed person keeps their sign-in and has no household.                                                                                                                                                                                                                                                                                                                                  |
+| `remove_household_member(household, user)`                            | The owner takes a member (never the owner) out; the removed person keeps their sign-in and their other budgets.                                                                                                                                                                                                                                                                                                                               |
 | `leave_household(household)`                                          | A member (not the owner) leaves.                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 Triggers also: keep an account's `type` and `on_budget` as added;
@@ -540,8 +544,9 @@ These are implemented in `budgetMath.ts` and the controllers:
   `#accounts` (the list), `#accounts/all` (All accounts open),
   `#accounts/<account id>` (one account open), each Accounts route with an
   optional `/YYYY-MM` at the end, and `#manage` (the list) or
-  `#manage/<option>` (`appearance`, `groups`, `plan`, `income-rules`, `tags`, `payees`,
-  `backup`, `restore`; `manageSection`); anything else shows Budget. The old
+  `#manage/<option>` (`appearance`, `budgets`, `groups`, `plan`, `income-rules`, `tags`,
+  `payees`, `backup`, `restore`; `manageSection`; `household` before v0.77.0
+  opens `budgets`); anything else shows Budget. The old
   `#activity` and `#activity/YYYY-MM` open All accounts, and `#settings` and
   `#settings/<option>` (before v0.46.0) open Manage; the address is
   rewritten (`history.replaceState`). Without a month, Budget
@@ -577,7 +582,7 @@ signed out, everything is as above.
   after a gap and a short centred line, the tracking accounts; each shows its balance
   today (red when negative, as in the Accounts list) and opens that account,
   the open one highlighted, long names cut short with "…" so the balance
-  always shows (hidden while the sidebar shows icons only); Install (when offered); the household name and email; and
+  always shows (hidden while the sidebar shows icons only); Install (when offered); the open budget's name (a link to Manage → Budgets, v0.77.0) and the email; and
   "Collapse" (`Collapse sidebar` / `Expand sidebar`), which shrinks it to
   icons (names kept for screen readers). From 1000 to 1199px it always shows
   icons only and has no Collapse button.
@@ -626,12 +631,12 @@ now leaves the token unused and goes to Sign in. After the tap it shows
 "Choose a password" (new password twice, at least
 12 characters, `checkNewPassword`) before anything else. Then the usual
 Create household page follows, so each invited person gets their own
-household. Until the password is saved, a reload or sign-in on that device
+budget or joins one. Until the password is saved, a reload or sign-in on that device
 comes back to it (`em.auth.passwordNeeded.<user>` in localStorage). A used
 or expired link returns to Sign in with "This link has expired or was
 already used…". Adding a user with a password (Add user, "Auto confirm")
 still works too. An invite from the dashboard joins no household; one
-sent from Manage → Household (v0.60.0, below) does.
+sent from Manage → Budgets (v0.60.0, below) does.
 
 Forgot password? (under Sign in) asks for an email and sends Supabase's
 Reset password email (`resetPasswordForEmail`); the page says the same
@@ -679,9 +684,10 @@ changed security notices use the same look and link only to the app.
 ### Create household
 
 "Name your budget" (v0.70.0; "Your household" before): one field, "Budget
-name" (placeholder "Smith Family Budget"), and Create. The name is the
-household's name, which Manage → Household still calls "Household name".
-Shown when the signed-in user has no household yet. A new budget starts
+name" (placeholder "Smith Family Budget"), and Create. Shown
+while the signed-in user has no budget. "Restore from a backup file instead"
+(v0.77.0) takes the form's place with a file to choose, its name and Create
+budget (New budget, below). A new budget starts
 with the starter envelopes (v0.70.0, made by `create_household`;
 `STARTER_ENVELOPES` in `src/models/starterEnvelopes.ts` for the memory
 store): Monthly (Rent/Mortgage, Utilities, Phone) and Frequent (Groceries,
@@ -705,10 +711,9 @@ do, the step, and a bar along the bottom with Back on the left (not on step
    Back shows it filled in. In today's month:
 
 1) **Expected income:** a line on what setup involves, then "Expected
-   income for ⟨month⟩" (above $0.00; saved on Next). Under it: "Joining
-   someone else’s budget, or restoring a backup? Cancel setup, then go to
-   Manage → Household or Manage → Restore from Backup." and **Cancel
-   setup**, the only way out before Finish: 'done', and the Budget page is
+   income for ⟨month⟩" (above $0.00; saved on Next). Under it: "Rather
+   set it up yourself? Cancel setup to go straight to the Budget page."
+   and **Cancel setup**, the only way out before Finish: 'done', and the Budget page is
    as any month starts (the plan card shows).
 2) **Your envelopes:** each group (bold) and its envelopes as name fields
    (saved when left or on Enter), each with up, down and delete buttons, an
@@ -730,7 +735,9 @@ do, the step, and a bar along the bottom with Back on the left (not on step
 
 Finish sets 'assign' and shows the Budget page (remounted, so the plan card
 decided under the overlay is not shown) with the assign notice; the install
-overlay follows. Above it, "Invites to you" (v0.60.0) lists invites to the
+overlay follows. The notice says "Your plan is ready." only when the month
+has a plan: a copied budget (v0.77.0) shows it too, without one. Above the
+Name your budget form, "Invites to you" (v0.60.0) lists invites to the
 user's email ("Join ⟨household⟩", "Invited by ⟨email⟩") with Join and
 Decline; joining opens that household's budget. Nothing shows without an
 invite.
@@ -834,7 +841,8 @@ Mockup: `docs/mockups/budget-screen.html` (design "J"; sample amounts).
   `aria-controls`); open, the bar shows no numbers; collapsed, the chevron
   points right and the bar shows "N envelopes" and the group's total left
   ("$650.33", heard as "$650.33 remaining"). Collapsed groups are kept in
-  localStorage under `em.budget.collapsedGroups.<userId>` (a JSON array of
+  localStorage under `em.budget.collapsedGroups.<userId>.<householdId>` (per budget since
+  v0.77.0; a JSON array of
   group ids; ids of deleted groups are pruned on the next save; unreadable
   storage means all open), so they stay collapsed across reloads, pages,
   months and renames; new groups start open. Collapsing saves an open
@@ -1555,14 +1563,15 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
     Match system, Light or Dark, and the theme colour since v0.49.0; see
     §8), Install on Phone ("Put EnoughMoney on your home screen",
     v0.68.5, below), Account Info ("Your display name, email and password", below),
-    Household (its line is the household's name; below), and Sign Out
+    and Sign Out
     ("Leave EnoughMoney on this device", a button with no chevron; a
     phone also has it in the page menu).
-  - **Budget:** Envelopes (`#manage/groups`, "Add, rename and order groups
+  - **Budget:** Budgets (v0.77.0, Household under Settings before; its
+    line is the open budget's name; below), Envelopes (`#manage/groups`, "Add, rename and order groups
     and envelopes"), Import Envelope Plan ("Upload Planned amounts for a
     month"), Backup ("Save all your data to a file"), and Restore from
-    Backup ("Load a backup file into a new budget"; its name and
-    icon in red, as a warning).
+    Backup ("Make a new budget from a backup file"; no longer red, since it
+    replaces nothing, v0.77.0).
   - **Transactions:** Payees ("Names suggested when you add a
     transaction"), Tags ("Labels for your transactions"), Income Rules
     ("Mark matching deposits as Income").
@@ -1639,24 +1648,61 @@ enough to take the account over.
   old email still signs in (see Sign in). The household's data does not
   store the email, so nothing else changes.
 
-**Household** (`#manage/household`): the household's name in a form
-(Household name, Save, Cancel; 1–100 characters once trimmed,
-`useHousehold`, `renameHousehold`). In a phone's sheet, Save and Cancel
-close the sheet. Beside the desktop list, saving says "The household’s
-name was saved." and Cancel or Escape put the name back.
+**Budgets** (`#manage/budgets`, v0.77.0, Household before;
+`BudgetsPage` in `src/views/Budgets.tsx`, `useBudgets`;
+`docs/proposals/multiple-budgets.md`). A person may have several budgets, each
+a household of its own: no number in one depends on another. Three parts:
+
+- **Your budgets:** each with its name and "Only you" or "Shared with N
+  people", newest first, the open one ticked and marked Open. Tapping
+  another opens it on the Budget page in today's month. Which one is open is
+  remembered per device and user (localStorage `em.budget.open.<userId>`,
+  `src/models/currentBudget.ts`); when it is gone, the newest opens. Opening
+  one remounts the pages (`OpenBudget` in `App.tsx`, keyed by the household),
+  so no sheet, search or draft carries over. With two or more, a phone's
+  header shows the open one's name under "EnoughMoney" (a link here); with
+  one, the header is unchanged.
+- **New budget** (`NewBudget`, in the page's place): how it starts, its name
+  (filled in until typed: last year's year turned over, or the year added,
+  `newBudgetName`), "Share it with the same people" (on, shown when the open
+  budget is shared) and Create budget, which opens it.
+  - **From scratch:** the starter envelopes and the setup overlay.
+  - **Copy my accounts and envelopes** (`src/models/budgetCopy.ts`): the
+    open budget's backup made smaller (`copySetup`), then loaded like any
+    file. It keeps open accounts (tracking ones and CSV settings too), groups,
+    envelopes, due dates, goals still ahead or repeating, tags, payees and
+    income rules; not transactions, Planned, Expected income, Assigned,
+    Saved, statements, closed accounts (with their rules) or archived goals.
+    "Starts on" (today or earlier; the first of this month filled in): each
+    account opens with its balance that morning (`accountBalance`), so what
+    the bank accounts held is all Available to Assign and every envelope,
+    a card's payment envelope too, is at $0.00. The form names both amounts,
+    how many transactions from that day on are not copied, and that the new
+    budget refuses bank rows dated before it starts. Afterwards the assign
+    notice shows.
+  - **From a backup file:** see Restore from Backup, below.
+- **This budget:** its name in a form (Budget name, Save, Cancel; 1–100
+  characters once trimmed, `useHousehold`, `renameHousehold`), its people
+  (below) and, for the owner, "Delete this budget…": what is lost and who
+  else loses it, Save a backup, and Delete for good once the budget's name is
+  typed. The newest budget left opens, or Name your budget.
+
+In a phone's sheet, Save and Cancel under the name close the sheet. Beside
+the desktop list, saving says "The budget’s name was saved." and Cancel or
+Escape put the name back.
 
 Below the name (v0.60.0, `src/models/household.ts`,
 `useHouseholdPeople`, `HouseholdPeople`), **People** ("N of 5") lists the
 members by email (the owner first, "Owner" or "Member", "(you)" after the
 user's own) and then the emails invited ("Invited, not joined yet").
-Everyone in a household sees and changes the same budget; a household
+Everyone in a budget sees and changes the same one; it
 holds at most 5 people, counting invites. Display names are never shown
-to other members. Only the owner (who made the household) sees "Invite
+to other members. Only the owner (who made the budget) sees "Invite
 someone by email" and Send invite, Remove on each member (with a
 confirmation) and Cancel invite on each invite; once full, the form is
-off and says "The household is full: 5 people, counting invites." A
-member sees Leave household instead (with a confirmation), after which
-they have no household (Create household, with any invites). The owner
+off and says "The budget is full: 5 people, counting invites." A
+member sees Leave budget instead (with a confirmation), after which
+their newest budget left opens (or Create household, with any invites). The owner
 cannot leave or be removed, and ownership cannot be handed on.
 
 Send invite calls the `invite-household-member` Edge Function
@@ -1671,15 +1717,11 @@ know."). If the email can't be sent, the invite is taken back.
 
 The invited person follows the link as in Sign in (You're invited, Choose
 a password) and then sees the invite on the Create household page. Someone
-who already has a household sees "Invites to you" on Manage → Household:
-joining swaps their household for the other, so it works only while
-theirs holds no accounts, transactions, income rules, tags or payees and
-nobody else; otherwise it says why. Its envelopes don't count (v0.70.0:
-every new budget has the starter envelopes): Join first asks "Joining
-deletes this budget’s N groups and M envelopes, with anything planned in
-them. Go ahead?" (`replaceEnvelopesQuestion` in `src/models/backup.ts`),
-and the household is then deleted with them. A joined member
-can do everything in the budget, including Backup and Restore.
+who already has a budget sees "Invites to you" on Manage → Budgets. Joining
+adds the budget to theirs and opens it; their own stays as it is (v0.77.0;
+before, their own had to be empty and was deleted). A joined member
+can do everything in the budget but what only the owner may: invite, remove
+people and delete it.
 
 On a phone (v0.52.0) an option opens in a bottom sheet over the list,
 which stays behind it with the greeting and Credit card debt strip: a
@@ -1762,20 +1804,19 @@ none chosen, Envelopes is open.
   has none), and finished bank statements (`account_statements`: account,
   end date, balance and `created_at`, restored as they were even when no
   longer matching; a file from before v0.66.0 has none).
-- **Restore from Backup** (red, under Budget, `BackupRestore`) reads a file, checks every database rule first
+- **Restore from Backup** (`#manage/restore`, `RestorePage`; since v0.77.0
+  the New budget form with From a backup file chosen) makes a new budget from
+  a file and never changes another. It checks every database rule first
   (`validateBackup`: types and limits, unique ids/months/split
   envelopes/import keys per account, tag and payee names ignoring case, tags per
   transaction (≤ 20), links, due dates (`dueRuleFrom`: days 1–31, each kind with exactly its columns, or none), goals (amount above $0.00, each kind with exactly its columns (`goalFrom`; no kind is by a date), one active per
   envelope, never on a payment envelope), one payment envelope per card and
   none allocated to, transfer pairs, split sums and signs, Income and card
-  credits) and shows what it holds. Restore only works while the household
-  has no accounts, transactions, income rules, tags or payees (otherwise
-  the file can still be checked; `isEmptyHousehold`). Since v0.70.0 its
-  envelopes, groups and Expected incomes don't count: Restore first asks
-  "Restoring this backup deletes this budget’s N groups and M envelopes,
-  with anything planned in them. Go ahead?" and `restore_backup` deletes
-  them before loading the file; every row
-  gets a fresh id (`withFreshIds`) and the household takes the backup's name.
+  credits) and shows what it holds (Cancel then makes nothing, so this is also
+  how to check a file). The name is the file's, with "(restored)" when a
+  budget already has it (`restoredName`). Every row gets a fresh id
+  (`withFreshIds`), and `create_budget` makes the household and loads the
+  file in one step, so a refused file leaves no budget behind.
   Collapsed groups and layout preferences (localStorage) are not included.
 - **Give Feedback** (v0.47.0, `useFeedback`, `Feedback` in
   `src/views/Feedback.tsx`, `#manage/feedback`): also opened by the plain
@@ -2009,8 +2050,11 @@ Decided or wanted, but not in the app:
 - Tracking accounts: transfers between two tracking accounts, a total for
   the Tracking group, a net worth figure, closing one with a balance left.
 - Household people (v0.60.0): handing ownership to a member, an email
-  telling someone with an account that they were invited, merging a
-  household that already holds a budget into another.
+  telling someone with an account that they were invited, merging one
+  budget into another.
+- Several budgets (v0.77.0, `docs/proposals/multiple-budgets.md`): keeping
+  each envelope's money in a copied budget; archiving or locking an old one;
+  moving transactions between budgets or showing two side by side.
 - Editing an income rule (delete and re-add instead).
 - Goals: two on one envelope ("$200.00 a month until it holds $5,000.00"),
   and a button that assigns what every goal needs in one tap (left out of

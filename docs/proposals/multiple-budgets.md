@@ -1,7 +1,7 @@
 # Proposal: more than one budget
 
-Status: **approved 2027-01-01 (from scratch, copy and backup file); not built
-yet.** Written 2027-01-01 against v0.75.0.
+Status: **approved 2027-01-01 (from scratch, copy and backup file), shipped in
+v0.77.0.** Written 2027-01-01 against v0.75.0.
 
 Picture (made-up figures): `docs/mockups/multiple-budgets.png`.
 
@@ -92,8 +92,8 @@ statements, closed accounts and archived goals.
 - Each device remembers its own open budget (localStorage, per user). If that
   budget is gone, the newest one opens. So two people can look at different
   years at the same time.
-- Compact rows, the theme and the sidebars stay per person. Collapsed groups
-  and plan drafts are already kept per budget.
+- Compact rows, the theme and the sidebars stay per person. Plan
+  drafts are already kept per budget; collapsed groups are since v0.77.0.
 
 ## People
 
@@ -147,12 +147,14 @@ suggest it each January.
 - Drop the `unique` on `household_members.user_id`, and add a plain index on
   it in its place. The primary key keeps a person once per household.
 - `create_household` loses its "already belong" check and gets the limit of 20.
-- `create_budget(name, backup, people_of)`, new: makes the household, loads the
+- `create_budget(name, backup, people_of, to_assign)`, new: makes the household, loads the
   backup when there is one (through `restore_backup`, in the same transaction),
   and adds the people of `people_of`. It checks that the caller belongs to
   `people_of`, and the limits of 5 and 20.
 - `delete_budget(household)`, new: owner only.
 - `accept_household_invite` only adds the membership.
+- `move_between_envelopes` refuses envelopes of two budgets. It relied on a
+  person having only one.
 - Row Level Security needs no change: every policy already checks membership of
   the row's own household.
 
@@ -163,7 +165,7 @@ suggest it each January.
   balances, no month records. `create_budget` then loads it like any file. So
   balances come from `accountBalance` in `budgetMath.ts`, with no second copy
   of that sum in SQL. A table or column added to Backup later must also say
-  whether copying keeps it, and a unit test fails until it does.
+  whether copying keeps it: the code does not compile until it does.
 - `load()` takes the household id and filters all eleven of its table reads by
   it. Today they rely on the person having only one household, so this is the
   part to test hardest: a missed filter would mix two budgets.

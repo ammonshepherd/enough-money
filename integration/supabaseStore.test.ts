@@ -20,7 +20,7 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
     await store.signIn(email, password);
     expect((await store.getSession())?.email).toBe(email);
 
-    if (!(await store.load())) await store.createHousehold("Integration test");
+    if (!(await store.load())) await store.createBudget({ name: "Integration test" });
     let data = (await store.load())!;
     const householdId = data.household.id;
     const run = `run-${Date.now()}`;
@@ -168,7 +168,7 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
   it("imports an envelope plan, matching existing names", async () => {
     const store = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await store.signIn(email, password);
-    if (!(await store.load())) await store.createHousehold("Integration test");
+    if (!(await store.load())) await store.createBudget({ name: "Integration test" });
     const householdId = (await store.load())!.household.id;
     const run = `plan-${Date.now()}`;
     const month = "2030-01";
@@ -222,7 +222,7 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
   it("imports transactions once, remembering the account's columns", async () => {
     const store = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await store.signIn(email, password);
-    if (!(await store.load())) await store.createHousehold("Integration test");
+    if (!(await store.load())) await store.createBudget({ name: "Integration test" });
     let data = (await store.load())!;
     const run = `import-${Date.now()}`;
     await store.addAccount(data.household.id, {
@@ -372,7 +372,7 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
   it("marks transactions reconciled, keeping the mark through an edit", async () => {
     const store = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await store.signIn(email, password);
-    if (!(await store.load())) await store.createHousehold("Integration test");
+    if (!(await store.load())) await store.createBudget({ name: "Integration test" });
     let data = (await store.load())!;
     const householdId = data.household.id;
     const run = `reconcile-${Date.now()}`;
@@ -422,7 +422,7 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
     await store.closeAccount(account.id);
     await store.signOut();
   }, 30_000);
-  it("exports the whole household and restores only into an empty one", async () => {
+  it("exports the whole household", async () => {
     const store = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await store.signIn(email, password);
     const data = (await store.load())!;
@@ -442,15 +442,10 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
     expect(backup.transactions.some((t) => t.transfer_id !== null)).toBe(true);
     expect(backup.categories.some((c) => c.card_account_id !== null)).toBe(true);
 
-    // Household A has data, so a restore is refused and nothing changes.
-    await expect(store.restoreBackup(data.household.id, backup)).rejects.toThrow(
-      "only be restored into an empty household",
-    );
-    expect((await store.load())!.transactions).toHaveLength(data.transactions.length);
     await store.signOut();
   }, 30_000);
 
-  it("cannot export or restore another household", async () => {
+  it("cannot export another household or bring its people along", async () => {
     const other = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await other.signIn(testEnv.users.b.email, testEnv.users.b.password);
     const householdB = (await other.load())!.household.id;
@@ -459,8 +454,12 @@ describe.skipIf(!!skipReason)("supabaseStore against the test project", () => {
     const store = createSupabaseStore(testEnv.url, testEnv.anonKey);
     await store.signIn(email, password);
     await expect(store.exportBackup(householdB)).rejects.toThrow("not a member");
-    const mine = await store.exportBackup((await store.load())!.household.id);
-    await expect(store.restoreBackup(householdB, mine)).rejects.toThrow("not a member");
+    await expect(store.createBudget({ name: "Mine", peopleOf: householdB })).rejects.toThrow(
+      "not a member",
+    );
+    await expect(store.deleteBudget(householdB)).rejects.toThrow("Only the budget's owner");
+    expect(await store.load(householdB)).toBeNull();
+    expect(await store.listBudgets()).toHaveLength(1);
     await store.signOut();
   }, 30_000);
 });

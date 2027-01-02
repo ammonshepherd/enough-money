@@ -2,13 +2,12 @@ import { useState, type FormEvent } from "react";
 import { useAsyncAction } from "../controllers/useAsyncAction";
 import type { Budget } from "../controllers/useBudget";
 import { useHouseholdPeople, useIncomingInvites } from "../controllers/useHouseholdPeople";
-import { replaceEnvelopesQuestion } from "../models/backup";
 import { MAX_HOUSEHOLD_PEOPLE } from "../models/household";
 import type { BudgetData } from "../models/types";
 import { ErrorMessage } from "./components";
 
 /**
- * Manage → Household's people (v0.60.0): who shares the budget, the emails
+ * The open budget's people (v0.60.0), on Manage → Budgets: who shares it, the emails
  * invited, and (for the owner) the Invite someone form. A member may leave.
  */
 export function HouseholdPeople({
@@ -49,8 +48,8 @@ export function HouseholdPeople({
         )}
       </div>
       <p className="empty-state">
-        Everyone in the household sees and changes the same budget. Up to {MAX_HOUSEHOLD_PEOPLE}{" "}
-        people, counting invites.
+        Everyone here sees and changes this budget. Up to {MAX_HOUSEHOLD_PEOPLE} people, counting
+        invites.
       </p>
       <ErrorMessage error={page.loadError} />
 
@@ -70,7 +69,7 @@ export function HouseholdPeople({
                   onClick={() => {
                     if (
                       window.confirm(
-                        `Remove ${member.email} from ${data.household.name}? They will no longer see its budget.`,
+                        `Remove ${member.email} from ${data.household.name}? They will no longer see it.`,
                       )
                     ) {
                       void remove.run(member.userId);
@@ -130,7 +129,7 @@ export function HouseholdPeople({
           </button>
           <p className="feedback-status" role="status">
             {page.placesLeft === 0
-              ? `The household is full: ${MAX_HOUSEHOLD_PEOPLE} people, counting invites.`
+              ? `The budget is full: ${MAX_HOUSEHOLD_PEOPLE} people, counting invites.`
               : sent}
           </p>
           <ErrorMessage error={invite.error} />
@@ -144,16 +143,12 @@ export function HouseholdPeople({
             type="button"
             disabled={leave.pending}
             onClick={() => {
-              if (
-                window.confirm(
-                  `Leave ${data.household.name}? You will no longer see its budget, and you can start your own household.`,
-                )
-              ) {
+              if (window.confirm(`Leave ${data.household.name}? You will no longer see it.`)) {
                 void leave.run();
               }
             }}
           >
-            Leave household
+            Leave budget
           </button>
           <ErrorMessage error={leave.error} />
         </div>
@@ -164,17 +159,9 @@ export function HouseholdPeople({
 
 /**
  * Invites to the signed-in user, with Join and Decline: on Manage →
- * Household and on the Create household page. Nothing shows without one.
+ * Budgets and on the Name your budget page. Nothing shows without one.
  */
-export function IncomingInvites({
-  budget,
-  data,
-}: {
-  budget: Budget;
-  /** The user's own household, if any: joining replaces it. */
-  data: BudgetData | null;
-}) {
-  const hasHousehold = data !== null;
+export function IncomingInvites({ budget }: { budget: Budget }) {
   const incoming = useIncomingInvites(budget);
   const join = useAsyncAction(incoming.accept);
   const decline = useAsyncAction(incoming.decline);
@@ -185,13 +172,6 @@ export function IncomingInvites({
       <div className="section-heading">
         <h2 id="incoming-title">Invites to you</h2>
       </div>
-      {hasHousehold && (
-        <p className="empty-state">
-          Joining swaps your household for theirs, so it works only while yours has no accounts,
-          transactions or other budget data beyond envelopes, and nobody else in it. Its envelopes
-          are deleted.
-        </p>
-      )}
       <ul className="item-list" aria-label="Invites to you">
         {incoming.invites.map((invite) => (
           <li className="item" key={invite.id}>
@@ -201,12 +181,7 @@ export function IncomingInvites({
                 className="primary-button"
                 type="button"
                 disabled={join.pending || decline.pending}
-                onClick={() => {
-                  // Envelopes (the starter ones, v0.70.0) go with it: ask.
-                  const question = data && replaceEnvelopesQuestion(data, "join");
-                  if (question && !window.confirm(question)) return;
-                  void join.run(invite.id);
-                }}
+                onClick={() => void join.run(invite)}
               >
                 Join
               </button>

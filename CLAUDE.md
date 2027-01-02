@@ -61,7 +61,7 @@ always describes the app as of that version (including §9, not built yet).
   `https://enoughmoney.app/app/`, and the redirect URLs must include it.
   Public sign-up and every provider but email stay off. People are
   invited from the dashboard (Invite user, v0.50.0) or, into a household,
-  from Manage → Household (v0.60.0, the `invite-household-member` Edge
+  from Manage → Budgets (v0.60.0, the `invite-household-member` Edge
   Function, which sends the same Invite user email): the Invite user,
   Reset password and Change email address email templates link to
   `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=invite|recovery|email_change`
@@ -302,8 +302,9 @@ non-card budget balances − all envelope money (P included)`.
   before dealing with real money. Changes save as made; Back bottom left,
   Next (Finish on the last) bottom right, never with the step empty;
   Escape does nothing; only the first screen has Cancel setup ('done',
-  the Budget page as any month starts), and it tells anyone joining or
-  restoring to cancel first. Finish sets 'assign': in today's month a
+  the Budget page as any month starts), for anyone who
+  would rather set up alone. Finish sets 'assign', as a copied budget starts
+  (v0.77.0): in today's month a
   notice above the envelopes asks to assign until Available to Assign is
   $0.00, and goes ('done') once it is or when dismissed. Kept in the
   database, so it never shows again on any device; not in Backup.
@@ -341,7 +342,7 @@ non-card budget balances − all envelope money (P included)`.
   a card icon, framed apart on a phone, and on a desktop it is its own box
   above the envelope table (Card, Available to pay, Remaining debt).
   Collapsed groups are remembered per
-  device and user in localStorage (`src/models/collapsedGroups.ts`, by group
+  device, user and budget in localStorage (`src/models/collapsedGroups.ts`, by group
   id; never in Supabase); envelopes are added
   with each group's + button; groups are added, renamed, reordered and deleted
   in Manage → Envelopes (drag handles; tapping a group opens its sheet, where its
@@ -456,9 +457,9 @@ non-card budget balances − all envelope money (P included)`.
   device by an overlay once the budget is set up (setup finished or
   cancelled), v0.70.0,
   `installOffer` in `src/models/installOffer.ts`; Account Info, one page with
-  Display name, Change email and Change password; Household, whose line is
-  its name; Sign Out), Budget (Envelopes, Import Envelope Plan, Backup,
-  Restore from Backup in red), Transactions (Payees, Tags, Income Rules)
+  Display name, Change email and Change password; Sign Out), Budget
+  (Budgets, whose line is the open one's name, v0.77.0; Envelopes, Import
+  Envelope Plan, Backup, Restore from Backup), Transactions (Payees, Tags, Income Rules)
   and Information (About EnoughMoney, a short page; Getting Started,
   v0.70.0, the setup steps with screenshots, linking to the full guide
   on the landing site, `landing/getting-started.html`, which explains the
@@ -663,13 +664,29 @@ non-card budget balances − all envelope money (P included)`.
 - Backup (decided in v0.28.0, `src/models/backup.ts`): Manage → Backup exports the
   whole household to one JSON file (every column that matters, including
   reconciled, voided, import keys, source, card debt marks, transfer links, closed accounts,
-  CSV mappings, income rules, tags, goals, payees, Expected income, envelope due days and bank statements); Restore from Backup (Manage → Budget, in red) loads such a file only into a
-  household with no accounts, transactions, income rules, tags or payees
-  (`isEmptyHousehold`, `private.household_is_empty`), all or nothing, with
-  fresh ids; since v0.70.0 it first asks, then deletes the household's
-  envelopes, groups and Expected incomes (`replaceEnvelopesQuestion`). When a column or table is added,
+  CSV mappings, income rules, tags, goals, payees, Expected income, envelope due days and bank statements); Restore from Backup makes a
+  new budget from such a file (v0.77.0; only into an empty one before),
+  all or nothing, with fresh ids, and never changes another budget. When a column or table is added,
   add it to `export_backup`, `restore_backup`, the `Backup` types and
-  `validateBackup` (bump the format version if old files need converting).
+  `validateBackup` (bump the format version if old files need converting), and say
+  in `copySetup` (`src/models/budgetCopy.ts`) whether a copied budget keeps it.
+- Several budgets (decided in v0.77.0, `docs/proposals/multiple-budgets.md`,
+  `src/models/household.ts`, `budgetCopy.ts`, `currentBudget.ts`; no budget
+  math: no number in one depends on another). A budget is a household: the
+  app always says "budget", code and database keep `household`. Everything a
+  store reads is filtered by the open household's id, since Row Level
+  Security shows a person the rows of all their budgets; a new table read in
+  `load` needs that filter too. Manage → Budgets (`BudgetsPage`; Household
+  before) lists them, at most 20 a person, to open one; the open one is
+  remembered per device and user in localStorage, else the newest opens. With
+  two or more its name shows under "EnoughMoney" on a phone. New budget
+  starts from scratch (setup follows), as a copy, or from a backup file, and
+  can add the open budget's people at once (`create_budget`). A copy keeps
+  open accounts, each opening with its balance the morning of "Starts on",
+  envelopes, due dates, goals, tags, payees and income rules, never
+  transactions or month records: all its bank money, what was set aside for
+  a card too, is Available to Assign. Only the owner deletes a budget, by
+  typing its name (`delete_budget`); there is no undo.
 - Tags (decided in v0.39.0, `src/models/tags.ts`): the household's own
   labels (`tags`: a name, 1–30 characters, unique ignoring case, and one of
   nine colours) on whole transactions (`transaction_tags`, at most 20 each;
@@ -767,19 +784,16 @@ non-card budget balances − all envelope money (P included)`.
   payee already named so joins in, and every transaction with one of
   their names takes it) and deletes (off the list only). No budget math.
 - Household people (decided in v0.60.0, `src/models/household.ts`):
-  Manage → Household lists the members by email (never display names)
-  and the emails invited. A household holds at most 5 people, counting
+  Manage → Budgets lists the open budget's members by email (never display
+  names) and the emails invited. A budget holds at most 5 people, counting
   invites. Only the owner (who made it) invites (Send invite, through the
   `invite-household-member` Edge Function: it records the invite as the
   user, then Supabase Auth sends its Invite user email; an email that
   already has an account gets none and sees the invite when it signs
   in), cancels invites and removes members; a member may leave; the owner
   never leaves. Invites to the user show on Create household and on
-  Manage → Household with Join and Decline. Joining needs the user's own
-  household (if any) to hold no accounts, transactions, income rules,
-  tags or payees (`private.household_is_empty`, the tables restore
-  checks; envelopes don't count since v0.70.0, and Join asks first) and
-  nobody else; it is then deleted with its envelopes. No data
+  Manage → Budgets with Join and Decline. Joining adds the budget next to the
+  user's own (v0.77.0; their own had to be empty and was deleted before). No data
   is ever merged, and membership changes no budget math. Backup carries
   neither members nor invites.
 - A card payment the cover prompt cannot cover is never suggested as Uncategorized
@@ -811,7 +825,7 @@ The PR #4 prototype was replaced in v0.2.0 by the migrations in
 project's migration history). Tables: households, household_members, accounts,
 category_groups, categories (= envelopes), category_months, transactions,
 transaction_allocations, income_rules, tags, transaction_tags, envelope_goals, payees, month_plans, household_invites, account_statements. Every table has household-scoped RLS; multi-row
-writes go through SQL functions (`create_household`, `save_transaction`,
+writes go through SQL functions (`create_household`, `create_budget`, `delete_budget`, `save_transaction`,
 `adjust_category_month`, `move_between_envelopes`,
 `import_envelope_plan`, `import_transactions`, `save_transfer`, `mark_income`,
 `set_reconciled`, `tag_transactions`, `delete_transaction`, `delete_transactions`,

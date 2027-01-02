@@ -28,7 +28,7 @@ docs, and tell the owner if the code looks wrong instead.
 - Plain English, short sentences, present tense. Say what the user sees or
   what a value means, not how impressive it is. No marketing words.
 - Name things exactly as the app shows them, in its capitals: Available to
-  Assign, Saved, Planned, Spent, Remaining debt, Manage → Household. Money
+  Assign, Saved, Planned, Spent, Remaining debt, Manage → Budgets. Money
   is written `$0.00`. Debt is shown negative.
 - The product is **EnoughMoney**, one word (the domain stays
   `enoughmoney.app`; "Budget Buddy" and "Enough Money" are old names).
