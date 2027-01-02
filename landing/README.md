@@ -58,7 +58,7 @@ memory store by `npm run help:screenshots` (needs `cwebp`, no
 `email/` holds pictures for the emails Supabase sends
 (`supabase/templates/`), as JPEG or PNG because email clients do not show
 WebP. `email/envelopes.jpg` is `images/envelopes.webp` cut to its envelope
-rows (600 × 836); cut it again when that picture is retaken.
+rows (600 × 746); cut it again when that picture is retaken.
 
 ## Videos
 
