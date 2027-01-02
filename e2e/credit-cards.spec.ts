@@ -140,7 +140,7 @@ test("pay a card from checking, covering what the payment envelope lacks", async
   // Visa payment holds only $40, so the other $100 must be covered.
   const cover = dialog.getByRole("alertdialog");
   await expect(cover).toContainText("Visa payment would be $100.00 short");
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Available to Assign");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(dialog).toBeHidden();
 
@@ -199,7 +199,7 @@ test("the cover prompt never takes money set aside for a card", async ({ page })
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const cover = dialog.getByRole("alertdialog");
   await expect(cover).toContainText("Groceries would be $50.00 short");
-  const choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  const choices = await pickerChoices(cover.getByLabel("Cover from 1"));
   await expect(choices.filter({ hasText: "Fun" })).toHaveCount(1);
   await expect(choices.filter({ hasText: "Available to Assign" })).toHaveCount(1);
   await expect(choices.filter({ hasText: "Visa payment" })).toHaveCount(0);

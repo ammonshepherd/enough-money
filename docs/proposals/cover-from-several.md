@@ -1,7 +1,6 @@
 # Proposal: cover a shortfall from several places
 
-Status: **approved 2027-01-01, not built yet.** It changes a budget rule, so it
-is a feature version.
+Status: **approved 2027-01-01, built in v0.78.0.**
 
 Picture (sample figures): `docs/mockups/cover-two-sources.png`.
 
@@ -87,14 +86,13 @@ enough, and it matched today's undo wherever today's is offered.
 - An amount above what the envelope has is refused ("Clothes has $15.00").
   Lines that add up to too much say "$5.00 too much", and Cover and save
   waits. An amount of 0.00 removes the line.
-- The first line opens filled in, with today's first choice: the same
-  envelope in the later month when it has unspent money; Available to Assign
-  when it covers everything; the envelope's own Saved; else the first envelope
-  that covers everything. Later lines start empty.
-- The envelope's own Saved is a line like the others ("Gifts' Saved"), so it
-  can be changed too. Today it is always released before another envelope is
-  used. Two cases keep that: a card payment, and a shortfall where this month
-  and a later one are both short.
+- It opens filled in, in today's order: Available to Assign when it covers
+  everything and no later month can give money back; otherwise the envelope's own Saved, then the same envelope in
+  the later month, then the first place that covers all that is left. When no
+  single place does, that line starts empty.
+- The envelope's own Saved is a line like the others ("Gifts’ Saved"), so it
+  can be changed too. Before, it was always released ahead of another
+  envelope. A card payment still uses its own Saved first.
 - A place already used is not listed again.
 - "There isn't enough money" shows only when all the places together can't
   cover it.

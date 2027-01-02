@@ -7,6 +7,7 @@ import {
   budgetWith,
   buildBudgetMonth,
   coverSources,
+  givable,
   movableFrom,
   transactionShortfalls,
   visibleGroups,
@@ -301,7 +302,8 @@ describe("transactionShortfalls", () => {
         fromSaved: 3_000,
         stillShort: 2_000,
         heldBy: null,
-        releaseCuts: null,
+        later: [],
+        laterGives: 0,
       },
     ]);
   });
@@ -328,7 +330,8 @@ describe("transactionShortfalls", () => {
         fromSaved: 1_000,
         stillShort: 0,
         heldBy: null,
-        releaseCuts: null,
+        later: [],
+        laterGives: 0,
       },
     ]);
     const both = transactionShortfalls(household(), [
@@ -463,7 +466,8 @@ describe("a later month that already released Saved", () => {
         fromSaved: 0,
         stillShort: 2_000,
         heldBy: "2026-11",
-        releaseCuts: null,
+        later: [{ month: "2026-11", short: 2_000, canGive: 0 }],
+        laterGives: 0,
       },
     ]);
   });
@@ -509,7 +513,8 @@ describe("a later month that already released Saved", () => {
       month: "2026-10",
       stillShort: 10_000,
       heldBy: "2026-11",
-      releaseCuts: [{ month: "2026-11", amount: 10_000 }],
+      later: [{ month: "2026-11", short: 10_000, canGive: 10_000 }],
+      laterGives: 10_000,
     });
     // Releasing that much less leaves November at $0.00 Saved and $0.00 Remaining.
     const after = budgetWith(
@@ -529,7 +534,7 @@ describe("a later month that already released Saved", () => {
     expect(fun).toMatchObject({ saved: 0, remaining: 0, released: 0 });
   });
 
-  it("does not offer releasing less when October itself is short", () => {
+  it("offers only November's part when October itself is short too (v0.78.0)", () => {
     const moved = {
       id: "nov",
       accountId: "checking",
@@ -541,7 +546,11 @@ describe("a later month that already released Saved", () => {
       onCardDebt: false,
     };
     const [short] = transactionShortfalls(releasedInNovember(), [moved]);
-    expect(short).toMatchObject({ month: "2026-10", releaseCuts: null });
+    expect(short).toMatchObject({
+      month: "2026-10",
+      stillShort: 15_000,
+      laterGives: 10_000,
+    });
   });
 
   it("gives nothing October's leftover still carries for November", () => {
@@ -555,10 +564,9 @@ describe("a later month that already released Saved", () => {
 });
 
 describe("coverSources", () => {
-  it("lists other envelopes with enough Remaining", () => {
+  it("lists other envelopes with something Remaining", () => {
     const view = buildBudgetMonth(household(), "2026-10");
-    expect(coverSources(view, "food", 2_000).map((e) => e.id)).toEqual(["fun"]);
-    expect(coverSources(view, "food", 20_000)).toEqual([]);
+    expect(coverSources(view, "food").map((e) => e.id)).toEqual(["fun"]);
   });
 
   it("leaves out money a later month already released from Saved", () => {
@@ -570,10 +578,11 @@ describe("coverSources", () => {
       released: 9_000,
       planned: 0,
     });
-    const view = buildBudgetMonth(data, "2026-10");
     // Fun has $100 left in October, but November released $90 of it.
-    expect(coverSources(view, "food", 1_000).map((e) => e.id)).toEqual(["fun"]);
-    expect(coverSources(view, "food", 2_000)).toEqual([]);
+    const [fun] = coverSources(buildBudgetMonth(data, "2026-10"), "food");
+    expect(givable(fun!)).toBe(1_000);
+    data.envelopeMonths.at(-1)!.released = 10_000;
+    expect(coverSources(buildBudgetMonth(data, "2026-10"), "food")).toEqual([]);
   });
 
   it("never offers a card's payment envelope", () => {
@@ -606,7 +615,7 @@ describe("coverSources", () => {
     const view = buildBudgetMonth(data, "2026-10");
     // The card's payment envelope holds $500, more than Fun, but only Fun is offered.
     expect(view.groups[0]!.envelopes.find((e) => e.id === "card-pay")?.remaining).toBe(50_000);
-    expect(coverSources(view, "food", 2_000).map((e) => e.id)).toEqual(["fun"]);
+    expect(coverSources(view, "food").map((e) => e.id)).toEqual(["fun"]);
   });
 });
 

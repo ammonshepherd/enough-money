@@ -51,7 +51,7 @@ test("giving envelopes, covering and refunds move Available to Assign as expecte
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const cover = dialog.getByRole("alertdialog");
   await expect(cover).toContainText("Groceries would be $80.00 short");
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Available to Assign");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(available(page)).toContainText("$320.00");
   await expectAssigned(page, "Groceries", "$180.00");

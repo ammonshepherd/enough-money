@@ -252,23 +252,31 @@ non-card budget balances − all envelope money (P included)`.
 
 - No envelope may go negative. When categorizing a transaction would push
   Remaining below 0, prompt to cover the shortfall, the same for new and
-  edited transactions (order decided in v0.42.0, edits too since v0.71.0):
-  1. when offered, undo later months' releases from Saved (below; it uses
-     no money),
-  2. assign from Available to Assign when it can cover (chosen by default;
-     covering the whole shortfall leaves Saved alone; when it can cover
-     only what Saved leaves, Saved is released first),
-  3. otherwise, or when another choice is picked: release from this
-     envelope's Saved, then move from another envelope (never a card's
-     payment envelope, v0.68.3: that would only add card debt). Available
-     to Assign is listed last, disabled, when it cannot cover.
-     A card payment always uses its payment envelope's own Saved first,
-     since it was set aside to pay the card and a card's row shows it only
-     inside Available to pay: when that Saved covers it, it is released
-     without a prompt (decided in v0.64.0, `quietRelease` in
-     `src/models/coverPlan.ts`, where the prompt's whole order is planned
-     and unit-tested); when it covers only part, the prompt covers the rest,
-     Available to Assign first.
+  edited transactions (order decided in v0.42.0, edits too since v0.71.0).
+  Since v0.78.0 (`docs/proposals/cover-from-several.md`) it can be covered
+  from as many places as it takes: each line is a place and an amount, and
+  another line follows until the whole shortfall is covered, never less and
+  never more. The places:
+  1. the same envelope in a later month ("Gifts in December"): what that
+     month released from Saved and still has unspent goes back (below; it
+     uses no other money),
+  2. Available to Assign,
+  3. this envelope's own Saved,
+  4. another envelope (never a card's payment envelope, v0.68.3: that would
+     only add card debt).
+
+  It opens filled in (`suggestedLines` in `src/models/coverPlan.ts`, where
+  the whole prompt is planned and unit-tested): Available to Assign when it
+  covers everything and no later month can give money back (this leaves
+  Saved alone); otherwise Saved, then the later month, then the first place
+  that covers all the rest, Available to Assign before envelopes. When no
+  single place does, the user chooses. Every line can be changed.
+  A card payment always uses its payment envelope's own Saved first,
+  since it was set aside to pay the card and a card's row shows it only
+  inside Available to pay: when that Saved covers it, it is released
+  without a prompt (decided in v0.64.0, `quietRelease`); when it covers only
+  part, the prompt covers the rest, Available to Assign first.
+
 - The same prompt runs when changing or deleting one transaction takes back
   money it gave an envelope (decided in v0.72.0, `takenBackShortfalls` in
   `budgetMath.ts`): a refund deleted, lowered, redated, moved to another
@@ -280,12 +288,11 @@ non-card budget balances − all envelope money (P included)`.
   month (spending, moving, taking back) may use only what that month leaves
   over beyond what later months already released (`givable` /
   `laterReserve` in `budgetMath.ts`); the cover prompt covers the rest.
-  When only later months are short and they still hold what they released
-  unspent (as when a transaction moves to an earlier month), the prompt
-  offers first to undo that much of those months' releases instead
-  (v0.41.0, named "Undo $X of ⟨month⟩'s release from Saved" since v0.42.0,
-  `laterReleaseCuts`): their Saved stays at $0.00 and their Remaining drops
-  by the same.
+  What later months released and still hold unspent (as when a transaction
+  moves to an earlier month) can go back instead, all of the shortfall
+  (v0.41.0) or part of it (v0.78.0): `laterGives` and `releaseCutsFor`. They
+  release that much less, so their Saved stays at $0.00 and their Remaining
+  drops by the same. The prompt never says "undo" or "release" for it.
 - Assigning is blocked when Available to Assign is insufficient.
 - First-time setup (decided in v0.70.0, `docs/proposals/onboarding.md`,
   `src/models/setup.ts`; no budget math): `create_household` makes every

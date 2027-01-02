@@ -1,10 +1,14 @@
 import { useMemo } from "react";
 import { buildBudgetMonth } from "../models/budgetMath";
 import {
+  AVAILABLE,
   coverFor,
+  LATER,
   nextCover,
+  partsOf,
+  SAVED,
   type Cover,
-  type CoverChoice,
+  type CoverLine,
   type CoverPlan,
   type PendingSave,
 } from "../models/coverPlan";
@@ -84,7 +88,7 @@ export interface TransactionForm {
   onCardDebt: boolean;
 }
 
-export type { Cover, CoverChoice, CoverPlan, PendingSave } from "../models/coverPlan";
+export type { Cover, CoverLine, CoverPlan, PendingSave } from "../models/coverPlan";
 
 export type PrepareResult = { kind: "saved" } | { kind: "cover"; plan: CoverPlan };
 
@@ -273,28 +277,19 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
   /** Makes every cover, then saves the transaction, as one change. */
   const saveCovered = async (save: PendingSave, covered: Cover[]) => {
     const after = await budget.change(async (s) => {
-      for (const cover of covered) {
-        if (cover.fromSaved > 0) {
-          await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
-            released: cover.fromSaved,
-          });
-        }
-        if (cover.stillShort === 0) continue;
-        if (cover.choice && typeof cover.choice === "object" && "releaseCuts" in cover.choice) {
-          for (const cut of cover.choice.releaseCuts) {
-            await s.adjustEnvelopeMonth(cover.envelopeId, cut.month, { released: -cut.amount });
+      for (const { envelopeId, month, parts, releaseCuts } of covered) {
+        for (const { from, amount } of parts) {
+          if (from === SAVED) {
+            await s.adjustEnvelopeMonth(envelopeId, month, { released: amount });
+          } else if (from === LATER) {
+            for (const cut of releaseCuts) {
+              await s.adjustEnvelopeMonth(envelopeId, cut.month, { released: -cut.amount });
+            }
+          } else if (from === AVAILABLE) {
+            await s.adjustEnvelopeMonth(envelopeId, month, { assigned: amount });
+          } else {
+            await s.moveBetweenEnvelopes(from, envelopeId, month, amount);
           }
-        } else if (cover.choice === "available") {
-          await s.adjustEnvelopeMonth(cover.envelopeId, cover.month, {
-            assigned: cover.stillShort,
-          });
-        } else if (cover.choice) {
-          await s.moveBetweenEnvelopes(
-            cover.choice.fromEnvelopeId,
-            cover.envelopeId,
-            cover.month,
-            cover.stillShort,
-          );
         }
       }
       await store(save)(s);
@@ -337,10 +332,8 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
               ...save.input.sides.flatMap((side) => before(side.id)),
             ]
           : [...inEnvelopes(save.input.allocations), ...before(save.input.id)];
-    const sources = covered.flatMap(({ choice }) =>
-      choice && typeof choice === "object" && "fromEnvelopeId" in choice
-        ? [choice.fromEnvelopeId]
-        : [],
+    const sources = covered.flatMap(({ parts }) =>
+      parts.map((part) => part.from).filter((from) => data.envelopes.some((e) => e.id === from)),
     );
     return [...moved, ...sources];
   };
@@ -553,15 +546,12 @@ export function useTransactionEntry(budget: Budget, data: BudgetData) {
       Boolean(data.transactions.find((t) => t.id === form.id)?.importKey),
 
     /**
-     * Covers the shortfall in CLAUDE.md order: Available to Assign when it
-     * can cover it all; else (or when another choice is made) release this
-     * envelope's Saved, then move from another envelope or assign from
-     * Available to Assign.
+     * Covers the shortfall with the prompt's lines, which must add up to it.
      * Returns the prompt for the next short envelope of a split, if any;
      * after the last one, makes every cover and saves the transaction.
      */
-    coverAndSave: async (plan: CoverPlan, choice: CoverChoice): Promise<PrepareResult> => {
-      const cover = coverFor(plan, choice);
+    coverAndSave: async (plan: CoverPlan, lines: CoverLine[]): Promise<PrepareResult> => {
+      const cover = coverFor(plan, partsOf(lines));
       const { plan: next, covered } = nextCover(data, plan.save, [...plan.covered, cover]);
       if (next) return { kind: "cover", plan: next };
       await saveCovered(plan.save, covered);

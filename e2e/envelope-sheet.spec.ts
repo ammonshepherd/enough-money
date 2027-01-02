@@ -172,23 +172,97 @@ test("spending a month's leftover that next month already released asks to cover
   const cover = page.getByRole("alertdialog");
   await expect(cover).toContainText("Gifts would be $20.00 short");
   await expect(cover).toContainText(
-    /has already released, from Saved, the money Gifts leaves over/,
+    /What Gifts had left in .* was carried into .*\. \$20\.00 of it is still there\./,
   );
-  // Next month hasn't spent it, so undoing its release is offered first (it
-  // uses no money), even ahead of Available to Assign on a new transaction.
-  await expect(cover).toContainText("It hasn’t spent it, so that release can be undone instead.");
-  await expect(cover.getByLabel(/cover .* from/i)).toHaveValue(
-    /^Undo \$20\.00 of .*’s release from Saved$/,
-  );
-  const choices = await pickerChoices(cover.getByLabel(/cover .* from/i));
+  // Next month hasn't spent it, so it can go back: offered first (it uses no
+  // other money), even ahead of Available to Assign on a new transaction.
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue(/^Gifts in \w+$/);
+  const choices = await pickerChoices(cover.getByLabel("Cover from 1"));
   await expect(choices.nth(1)).toContainText("Available to Assign");
-  await chooseEnvelope(cover.getByLabel(/cover .* from/i), "Available to Assign");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
 
   // Next month's Saved stays at $0.00 rather than going negative.
   await goTo(page, "Budget");
   await page.getByRole("link", { name: "Next month" }).click();
   await expect(envelope(page, "Gifts")).toContainText("Saved $0.00");
+});
+
+test("a shortfall is covered from several places, an amount from each", async ({ page }) => {
+  await newAccount(page, "Checking", "90");
+  await addGroupWithEnvelopes(page, "Often", ["Gifts", "Clothes", "Gas"]);
+  await editCell(page, "Gifts", "assigned", "50");
+  await editCell(page, "Clothes", "assigned", "15");
+  await editCell(page, "Gas", "assigned", "13");
+
+  // Next month moves the $50 left over into Remaining and spends $20 of it.
+  await page.getByRole("link", { name: "Next month" }).click();
+  const sheet = await openEnvelope(page, "Gifts");
+  const saved = sheet.getByRole("region", { name: "Saved" });
+  await saved.getByRole("button", { name: "Move some into Remaining…" }).click();
+  await saved.getByLabel("Amount to move into Remaining").fill("50");
+  await saved.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(sheet.locator(".sheet-hero-amount")).toHaveText("$50.00");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  const nextMonth = new Date();
+  nextMonth.setDate(1);
+  nextMonth.setMonth(nextMonth.getMonth() + 1);
+  const form = await openAddTransaction(page);
+  await form.getByLabel("Amount").fill("20");
+  await form.getByLabel("Payee").fill("Ribbon");
+  await chooseEnvelope(form.getByLabel("Envelope"), "Gifts");
+  await form.getByLabel("Date").fill(iso(nextMonth));
+  await form.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(form).toBeHidden();
+
+  // $50 spent this month: $30 is still there next month; no one place has the other $20.
+  await addTransaction(page, { amount: "50", payee: "Card shop", envelope: "Gifts" });
+  const cover = page.getByRole("alertdialog");
+  const save = cover.getByRole("button", { name: "Cover and save" });
+  await expect(cover).toContainText("$20.00 of it is spent and $30.00 is still there.");
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue(/^Gifts in \w+$/);
+  await expect(cover.getByLabel("Amount 1")).toHaveValue("30.00");
+  await expect(cover.getByRole("status")).toHaveText("$20.00 still to cover");
+  await expect(save).toBeDisabled();
+
+  // Each pick fills in what it can give; the next line follows while short.
+  await chooseEnvelope(cover.getByLabel("Cover from 2"), "Available to Assign");
+  await expect(cover.getByLabel("Amount 2")).toHaveValue("12.00");
+  await expect(cover.getByRole("status")).toHaveText("$8.00 still to cover");
+  const choices = await pickerChoices(cover.getByLabel("Cover from 3"));
+  await expect(choices).toHaveText(["Clothes has $15.00", "Gas has $13.00"]);
+  await chooseEnvelope(cover.getByLabel("Cover from 3"), "Clothes");
+  await expect(cover.getByLabel("Amount 3")).toHaveValue("8.00");
+  await expect(cover.getByRole("status")).toHaveText("Covers all $50.00");
+  await expect(cover.getByLabel("Cover from 4")).toHaveCount(0);
+
+  // Amounts can be typed: too much is refused, less asks for another line.
+  await cover.getByLabel("Amount 3").fill("16.00");
+  await expect(cover.getByRole("status")).toHaveText("Clothes has $15.00.");
+  await expect(save).toBeDisabled();
+  await cover.getByLabel("Amount 3").fill("9.00");
+  await expect(cover.getByRole("status")).toHaveText("$1.00 too much");
+  await expect(save).toBeDisabled();
+  await cover.getByLabel("Amount 3").fill("5.00");
+  await chooseEnvelope(cover.getByLabel("Cover from 4"), "Gas");
+  await expect(cover.getByLabel("Amount 4")).toHaveValue("3.00");
+  // An amount of nothing takes its line away.
+  await cover.getByLabel("Amount 4").fill("0.00");
+  await cover.getByLabel("Amount 3").fill("8.00");
+  await expect(cover.getByLabel("Cover from 4")).toHaveCount(0);
+  await save.click();
+  await expect(cover).toBeHidden();
+
+  // Each place gave its part: next month (still on screen in Budget), then this one.
+  const left = (name: string) => envelope(page, name).locator(".envelope-remaining");
+  await goTo(page, "Budget");
+  await expect(envelope(page, "Gifts")).toContainText("Saved $0.00");
+  await expect(left("Gifts")).toHaveText("$0.00");
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(left("Clothes")).toHaveText("$7.00");
+  await expect(left("Gas")).toHaveText("$13.00");
+  // The $20 stays here on paper: it is what next month spent.
+  await expect(left("Gifts")).toHaveText("$20.00");
 });
 
 test("the cover prompt uses Available to Assign before Saved", async ({ page }) => {
@@ -209,8 +283,8 @@ test("the cover prompt uses Available to Assign before Saved", async ({ page }) 
   await addTransaction(page, { amount: "30", payee: "Card shop", envelope: "Gifts" });
   let cover = page.getByRole("alertdialog");
   await expect(cover).toContainText("Gifts would be $30.00 short");
-  await expect(cover).not.toContainText("Release $30.00");
-  await expect(cover.getByLabel("Cover $30.00 from")).toHaveValue("Available to Assign");
+  await expect(cover.getByLabel("Cover from 2")).toHaveCount(0);
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue("Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
   await goTo(page, "Budget");
@@ -220,7 +294,7 @@ test("the cover prompt uses Available to Assign before Saved", async ({ page }) 
   // Saved is still there to choose instead.
   await addTransaction(page, { amount: "20", payee: "Wrapping", envelope: "Gifts" });
   cover = page.getByRole("alertdialog");
-  await chooseEnvelope(cover.getByLabel("Cover $20.00 from"), "Release from Saved");
+  await chooseEnvelope(cover.getByLabel("Cover from 1"), "Gifts’ Saved");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
   await goTo(page, "Budget");
@@ -234,12 +308,11 @@ test("the cover prompt uses Available to Assign before Saved", async ({ page }) 
   await form.getByLabel("Amount").first().fill("30");
   await form.getByRole("button", { name: "Save changes" }).click();
   cover = page.getByRole("alertdialog");
-  await expect(cover).not.toContainText("Release $10.00");
-  const from = cover.getByLabel("Cover $10.00 from");
+  const from = cover.getByLabel("Cover from 1");
   await expect(from).toHaveValue("Available to Assign");
   const choices = await pickerChoices(from);
   await expect(choices.nth(0)).toContainText("Available to Assign");
-  await expect(choices.nth(1)).toContainText("Release from Saved");
+  await expect(choices.nth(1)).toContainText("Gifts’ Saved");
   await chooseEnvelope(from, "Available to Assign");
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
@@ -285,9 +358,7 @@ test("moving next month's spending into this month can undo next month's release
   await form.getByRole("button", { name: "Save changes" }).click();
   const cover = page.getByRole("alertdialog");
   await expect(cover).toContainText("Gifts would be $50.00 short");
-  await expect(cover.getByLabel(/cover .* from/i)).toHaveValue(
-    /^Undo \$50\.00 of .*’s release from Saved$/,
-  );
+  await expect(cover.getByLabel("Cover from 1")).toHaveValue(/^Gifts in \w+$/);
   await cover.getByRole("button", { name: "Cover and save" }).click();
   await expect(cover).toBeHidden();
 
