@@ -460,7 +460,9 @@ non-card budget balances − all envelope money (P included)`.
   its name; Sign Out), Budget (Envelopes, Import Envelope Plan, Backup,
   Restore from Backup in red), Transactions (Payees, Tags, Income Rules)
   and Information (About EnoughMoney, a short page; Getting Started,
-  v0.70.0, the setup steps with screenshots, also on the landing site;
+  v0.70.0, the setup steps with screenshots, linking to the full guide
+  on the landing site, `landing/getting-started.html`, which explains the
+  whole app and must be kept in step with it, v0.76.0;
   Give Feedback;
   Version, not a link). Change password and Change email (v0.51.0) both
   check the current password first, an email another account uses is

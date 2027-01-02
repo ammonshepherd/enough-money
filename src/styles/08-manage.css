@@ -476,6 +476,10 @@ button.manage-row:hover {
   margin: 0.4rem 0 0;
 }
 
+.help-page a {
+  color: var(--brand-text);
+}
+
 .help-shot {
   display: block;
   inline-size: min(100%, 18.75rem);

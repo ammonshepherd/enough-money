@@ -167,6 +167,15 @@ test("Manage lists its options; each opens its own page, and Back returns to the
   await expect(page.getByRole("region", { name: "About EnoughMoney" })).toContainText(
     /Version \d+\.\d+\.\d+/,
   );
+
+  // Getting Started has the setup steps and links to the full guide.
+  await page.evaluate(() => (location.hash = "#manage/getting-started"));
+  const help = page.getByRole("region", { name: "Getting started" });
+  await expect(help.getByRole("listitem")).toHaveCount(8);
+  await expect(help.getByRole("link", { name: "The full guide" }).first()).toHaveAttribute(
+    "href",
+    "https://enoughmoney.app/getting-started.html",
+  );
 });
 
 test("Manage → Household renames the household; Save and Cancel close its sheet", async ({

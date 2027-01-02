@@ -9,7 +9,7 @@ sources together are the full picture; when they disagree, fix the docs:
 | `supabase/migrations/*.sql` | The exact database: columns, constraints, SQL, RLS |
 | This file                   | Everything else: structure, screens, import, look  |
 
-Version described: 0.75.0.
+Version described: 0.76.0.
 
 ## 1. Purpose
 
@@ -117,9 +117,11 @@ always show what the store holds.
   spending, and reviewing imported transactions; v0.54.1; since v0.70.0
   set up once is look over your envelopes, then add accounts, with a link
   to Getting started), an FAQ and a closing band, each picture a phone screenshot
-  in `landing/images/` (see Commands). `getting-started.html` (v0.70.0)
-  has the app's Getting Started steps with the app's help pictures
-  (`/app/help/`). `legacy-redirect.js` sends old
+  in `landing/images/` (see Commands). `getting-started.html` is
+  the full how-to guide (v0.76.0; only the setup steps before): 20 topics
+  under a contents list, in four parts (Set up your budget, Every day, Your
+  bank, Each month and beyond), with pictures from `/app/help/` and
+  `landing/images/guide/`. `legacy-redirect.js` sends old
   `/#route` links and home screen icons saved before v0.43.0 to `/app/`,
   but leaves the page's own sections (`#why`, `#how-it-works`, `#faq`); `sw.js` retires
   the service worker the app had at the root before v0.43.0.
@@ -134,8 +136,9 @@ test (= test:unit) | test:ui | test:integration | test:ui:db | db:seed:test |
 backup | landing:screenshots | help:screenshots`. `npm run
 help:screenshots` (v0.70.0) builds with the memory store into
 `dist-help/` (port 4175), walks a brand-new budget at 390×844
-(`playwright.help.config.ts`, `help-screenshots/shots.spec.ts`) and writes
-the help pictures to `public/help/` with `scripts/landing-images.ts`
+(`playwright.help.config.ts`, `help-screenshots/shots.spec.ts`) and the
+sample budget on a fixed day (`help-screenshots/guide.spec.ts`, v0.76.0), and
+writes the pictures to `public/help/` and `landing/images/guide/` with `scripts/landing-images.ts`
 (needs `cwebp`). `npm run landing:screenshots` reseeds the test
 project, builds like `test:ui:db`, and takes the landing page's pictures
 signed in as test user A at 390×844 (2× pixels;
@@ -1571,8 +1574,8 @@ Credit card debt strip, a greeting in large type: "Hi, ⟨display name⟩", or
     to assigning and installing, each with a
     phone screenshot from `public/help/`, made by `npm run
 help:screenshots` from `help-screenshots/shots.spec.ts` on the memory
-    store; the landing site has the same steps at
-    `/getting-started.html`), Give Feedback ("Report a problem or suggest an idea";
+    store; since v0.76.0 it links to the full guide on the landing site,
+    `/getting-started.html`, for everything after setup), Give Feedback ("Report a problem or suggest an idea";
     v0.47.0), and Version with the version number (not a link).
 
 Bank CSVs are imported from each account (Accounts → Import CSV, §6); Manage
@@ -1997,8 +2000,8 @@ Decided or wanted, but not in the app:
   needs the owner's approval as a feature version (wanted 2026-12-15,
   `docs/proposals/onboarding.md`).
 - First-time setup (`docs/proposals/onboarding.md`; built in v0.70.0
-  except): short videos on the help page (screenshots only for now), and
-  steps there for the first bank CSV import.
+  except): short videos on the help page (screenshots only for now). The
+  first bank CSV import is in the full guide since v0.76.0.
 - Security: Supabase leaked-password protection (a paid plan).
 - Maintenance: dependency updates (minor releases of React, supabase-js,
   Vite, Vitest, Playwright, ESLint; TypeScript 7 is a major upgrade for its

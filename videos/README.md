@@ -55,7 +55,7 @@ voice.
 ## Made so far
 
 - `getting-started/`: items 1–9 below as one video (2:41), first draft,
-  2026-12-02.
+  2026-12-02. Chapters 4 to 8 are out of date (see its transcript).
 
 ## Planned videos
 

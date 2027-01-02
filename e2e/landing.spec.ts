@@ -38,13 +38,24 @@ test("the landing page's own section links are not sent to the app", () => {
   }
 });
 
-test("the Getting started page keeps to the policy and shows built pictures", () => {
+test("the guide keeps to the policy, shows built pictures and lists every topic", () => {
   const html = readFileSync("dist-e2e/getting-started.html", "utf8");
   expect(html).not.toMatch(/<script/);
   expect(html).not.toMatch(/<style[\s>]/);
   expect(html).not.toMatch(/\sstyle="/);
   expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);
   const images = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]!);
-  expect(images.length).toBeGreaterThan(5);
+  expect(images.length).toBeGreaterThan(20);
   for (const src of images) expect(existsSync(`dist-e2e${src}`), src).toBe(true);
+  // The contents list and the topics match, in the same order.
+  const contents = html.slice(
+    html.indexOf('class="guide-contents"'),
+    html.indexOf("</nav>", html.indexOf('class="guide-contents"')),
+  );
+  const links = [...contents.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]!);
+  const topics = [...html.matchAll(/<article[^>]*\sid="([^"]+)"/g)].map((m) => m[1]!);
+  expect(topics.length).toBeGreaterThan(15);
+  expect(links).toEqual(topics);
+  // People choose their own theme colour, so the guide never names purple.
+  expect(html).not.toMatch(/purple/i);
 });
