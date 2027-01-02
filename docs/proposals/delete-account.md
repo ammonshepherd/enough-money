@@ -1,6 +1,6 @@
 # Proposal: delete your account and everything in it
 
-Status: **approved 2027-01-02, not built yet.** Written 2027-01-02 against
+Status: **approved 2027-01-02, shipped in v0.79.0.** Written 2027-01-02 against
 v0.77.0.
 
 Picture (made-up people): `docs/mockups/delete-account.png`.
