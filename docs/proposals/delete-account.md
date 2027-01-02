@@ -23,21 +23,21 @@ It wipes everything about them stored anywhere, except on the owner's Mac.
 
 ## Where a person's data is, and what happens to it
 
-| Where                                                                | Today, if only the sign-in is deleted                   | With this                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
-| Their budgets (Supabase)                                             | **Stay**, with nobody able to open them                 | Deleted at once, or given to someone who shares them             |
-| Sign-in: email, password, display name, sessions with IP and browser | Deleted                                                 | Deleted at once                                                  |
-| Leftover sign-in codes (`auth.flow_state`)                           | **Stay**, with the person's id                          | Deleted at once                                                  |
-| Invites sent to their email                                          | **Stay**                                                | Deleted at once                                                  |
-| Budgets someone else owns                                            | They leave; the budget stays                            | The same                                                         |
-| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Question 1                                                       |
-| This device: open budget, layout, theme, unsaved plan                | Stay                                                    | Deleted at once                                                  |
-| Their other devices                                                  | Stay                                                    | Deleted the next time the app opens there and finds them gone    |
-| Feedback and support emails (owner's inbox)                          | Stay                                                    | Deleted by the owner, whom an email reminds                      |
-| Bird (sends the emails)                                              | Expire by themselves                                    | The same. How long still has to be confirmed with Bird           |
-| Supabase's logs                                                      | [1 day](https://supabase.com/docs/guides/platform/logs) | The same                                                         |
-| The owner's Mac (`.backups/`)                                        | Until 5 newer runs replace them                         | The same                                                         |
-| Backup files the person saved                                        | Stay                                                    | The same: they are the person's own, and the last screen says so |
+| Where                                                                | Today, if only the sign-in is deleted                   | With this                                                                                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Their budgets (Supabase)                                             | **Stay**, with nobody able to open them                 | Deleted at once, or given to someone who shares them                                                                               |
+| Sign-in: email, password, display name, sessions with IP and browser | Deleted                                                 | Deleted at once                                                                                                                    |
+| Leftover sign-in codes (`auth.flow_state`)                           | **Stay**, with the person's id                          | Deleted at once                                                                                                                    |
+| Invites sent to their email                                          | **Stay**                                                | Deleted at once                                                                                                                    |
+| Budgets someone else owns                                            | They leave; the budget stays                            | The same                                                                                                                           |
+| Nightly backups (Cloudflare R2, encrypted)                           | Stay up to 35 days, monthly copies 366                  | Question 1                                                                                                                         |
+| This device: open budget, layout, theme, unsaved plan                | Stay                                                    | Deleted at once                                                                                                                    |
+| Their other devices                                                  | Stay                                                    | Deleted the next time the app opens there and finds them gone                                                                      |
+| Feedback and support emails (owner's inbox)                          | Stay                                                    | Deleted by the owner, whom an email reminds                                                                                        |
+| Bird (sends the emails)                                              | Expire by themselves                                    | The same: email content and traffic data after 72 hours, by [its terms](https://bird.com/legal/dpa). Usage records may stay longer |
+| Supabase's logs                                                      | [1 day](https://supabase.com/docs/guides/platform/logs) | The same                                                                                                                           |
+| The owner's Mac (`.backups/`)                                        | Until 5 newer runs replace them                         | The same                                                                                                                           |
+| Backup files the person saved                                        | Stay                                                    | The same: they are the person's own, and the last screen says so                                                                   |
 
 Checked on production: Supabase keeps no sign-in history in the database
 (`auth.audit_log_entries` is empty), and no files are stored in Supabase
