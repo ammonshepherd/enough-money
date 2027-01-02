@@ -51,11 +51,14 @@ a deletion.
    budget finds it on "Name your budget" too.
 2. **Each budget, and what happens to it:**
    - Theirs alone: deleted, with Save a backup beside it.
+   - Every budget to be deleted, shared or not, has its own "Type “⟨name⟩” to
+     delete it" field, as Delete this budget has (decided 2027-01-01). One
+     given away or left needs no typing.
    - Theirs and shared: question 2.
    - Someone else's: they leave, and it stays for the others. What they
      entered there stays too, and nothing shows who entered it.
-3. **Their password**, then Delete my account for good. There is no undo and
-   no waiting period.
+3. **Their password**, then Delete my account for good, which stays off until
+   every name matches. There is no undo and no waiting period.
 4. **A last screen** says it is done and by which date the backups are gone.
 
 They can come back later only if invited again, as a new person.
@@ -109,9 +112,9 @@ Delete again. If step 4 fails, the deletion still counts.
 **Database (one migration, no existing rows change)**
 
 - `delete_account_data(user, choices)`, for the service role only. It refuses
-  when the choices don't match the budgets the person owns now, for example
-  because someone joined one a minute ago, and when the new owner isn't a
-  member.
+  when a typed name isn't the budget's name, when the new owner isn't a
+  member, and when the choices don't match the budgets the person owns now,
+  for example because someone joined one a minute ago.
 - `private.deleted_households`: the random id of each deleted budget and the
   day it was deleted, filled by a trigger, so Delete this budget is covered
   too. No name, no email. A row goes once its last copy is gone.
@@ -148,7 +151,8 @@ message kept about them.
 **Tests**
 
 - Someone who shares a budget, or doesn't, can't delete another person.
-- A wrong password deletes nothing.
+- A wrong password deletes nothing, and neither does a missing or wrong budget
+  name.
 - After a deletion no table holds the person's id or email, checked against
   every table, so a table added later can't be forgotten.
 - A handed-over budget is whole and its new owner can invite and delete.
